@@ -30,3 +30,21 @@ jobs:
       - name: Load portable modules under Node 8
         run: |
           node -e "require('./apps/tubehaus_mgu/compatibility').checkCompatibility({ctx:{}}); require('./apps/tubehaus_mgu/vehicle-state').createState().snapshot(); require('./apps/tubehaus_mgu/playback'); require('./apps/tubehaus_mgu/native-video'); require('./apps/tubehaus_mgu/native-audio'); require('./apps/tubehaus_mgu/local-player.cjs')"
+  portable-codec:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['8.16.2', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leschi/mgu-media-client
+          ref: 78b3a951da22ba338959b92ccbc83ede7cc6289c
+          path: upstream-codec
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm

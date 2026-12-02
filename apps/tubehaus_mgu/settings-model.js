@@ -1,6 +1,6 @@
 'use strict';
-// Categories are from the upstream Android SettingsScreen.kt (TubeHaus 2.5.0).
-// Only implemented functions are interactive; unavailable Android-specific features are not fake toggles.
+// Catalog mapped from official Android SettingsScreen.kt, 2.5.0.
+// Options requiring an unavailable capability are shown as pending, not interactive.
 const categories=[
  ['display','Ecrã e tema','Display & theme'],['language','Idioma e região','Language & region'],
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
@@ -8,20 +8,809 @@ const categories=[
  ['home','Página inicial','Home page'],['integrations','Integrações','Integrations'],
  ['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
 ];
+
 const rows={
- display:[['font','Tamanho da letra','Text size',['normal','large']]],
- language:[['language','Idioma','Language']],
- player:[['autoplay','Reprodução automática','Autoplay',['on','off']],['background','Áudio em segundo plano','Background audio',['on','off']]],
- quality:[],
- music:[['audio','Abrir em modo áudio','Open as audio',['off','on']]],
- focus:[['hideThumbs','Ocultar miniaturas','Hide thumbnails',['off','on']]],
- home:[],
- integrations:[],
- wellbeing:[],
- data:[['server','Servidor TubeHaus (opcional)','Optional TubeHaus server']],
- about:[['version','Versão','Version']]
+  "display": [
+    [
+      "theme",
+      "Tema",
+      "Theme",
+      [
+        "carbon",
+        "dark",
+        "light"
+      ],
+      "carbon"
+    ],
+    [
+      "font",
+      "Tamanho da letra",
+      "Text size",
+      [
+        "normal",
+        "large"
+      ],
+      "normal"
+    ],
+    [
+      "logo",
+      "Logótipo na barra superior",
+      "Logo in top bar",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "musicTab",
+      "Separador Música",
+      "Music tab",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "beside",
+      "Conteúdo ao lado do vídeo",
+      "Beside video",
+      [
+        "next",
+        "comments"
+      ],
+      "next",
+      "engine"
+    ]
+  ],
+  "language": [
+    [
+      "language",
+      "Idioma",
+      "Language",
+      [
+        "pt-PT",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "pl"
+      ],
+      "pt-PT"
+    ],
+    [
+      "region",
+      "Região dos conteúdos",
+      "Region",
+      [
+        "PT",
+        "GB",
+        "US",
+        "ES",
+        "FR",
+        "DE",
+        "BR"
+      ],
+      "PT",
+      "provider"
+    ]
+  ],
+  "player": [
+    [
+      "autoplay",
+      "Reprodução automática",
+      "Autoplay",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "background",
+      "Áudio em segundo plano",
+      "Background audio",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "resume",
+      "Retomar reprodução",
+      "Resume playback",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "speed",
+      "Velocidade de reprodução",
+      "Playback speed",
+      [
+        "0.5",
+        "0.75",
+        "1",
+        "1.25",
+        "1.5",
+        "2"
+      ],
+      "1",
+      "engine"
+    ],
+    [
+      "channelSpeed",
+      "Memorizar velocidade por canal",
+      "Remember channel speed",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "engine"
+    ],
+    [
+      "captions",
+      "Legendas",
+      "Captions",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "engine"
+    ],
+    [
+      "captionSize",
+      "Tamanho das legendas",
+      "Caption size",
+      [
+        "small",
+        "normal",
+        "large"
+      ],
+      "normal",
+      "engine"
+    ],
+    [
+      "captionBg",
+      "Fundo das legendas",
+      "Caption background",
+      [
+        "on",
+        "off"
+      ],
+      "on",
+      "engine"
+    ],
+    [
+      "captionPosition",
+      "Posição das legendas",
+      "Caption position",
+      [
+        "bottom",
+        "top"
+      ],
+      "bottom",
+      "engine"
+    ],
+    [
+      "buffer",
+      "Buffer de reprodução",
+      "Playback buffer",
+      [
+        "auto",
+        "10",
+        "30",
+        "60"
+      ],
+      "auto",
+      "engine"
+    ],
+    [
+      "heatmap",
+      "Momentos mais vistos",
+      "Most replayed",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "summary",
+      "Resumo do vídeo",
+      "Video at a glance",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "ambient",
+      "Modo ambiente",
+      "Ambient mode",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "engine"
+    ]
+  ],
+  "quality": [
+    [
+      "quality",
+      "Qualidade de vídeo",
+      "Video quality",
+      [
+        "auto",
+        "360",
+        "480",
+        "720",
+        "1080"
+      ],
+      "auto",
+      "engine"
+    ],
+    [
+      "mobileQuality",
+      "Qualidade com dados móveis",
+      "Mobile data quality",
+      [
+        "360",
+        "480",
+        "720",
+        "auto"
+      ],
+      "480",
+      "engine"
+    ],
+    [
+      "codec",
+      "Codec de vídeo",
+      "Video codec",
+      [
+        "auto",
+        "h264",
+        "vp9",
+        "av1"
+      ],
+      "h264",
+      "engine"
+    ],
+    [
+      "audioQuality",
+      "Qualidade de áudio",
+      "Audio quality",
+      [
+        "auto",
+        "low",
+        "medium",
+        "high"
+      ],
+      "auto",
+      "engine"
+    ]
+  ],
+  "music": [
+    [
+      "audio",
+      "Só áudio para música",
+      "Audio only for music",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "normalize",
+      "Normalização de volume",
+      "Loudness matching",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "engine"
+    ],
+    [
+      "equalizer",
+      "Equalizador e efeitos",
+      "Equalizer and effects",
+      null,
+      null,
+      "engine"
+    ],
+    [
+      "lyrics",
+      "Letras das músicas",
+      "Lyrics",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "lyricsPosition",
+      "Posição das letras",
+      "Lyrics position",
+      [
+        "side",
+        "below"
+      ],
+      "side",
+      "provider"
+    ],
+    [
+      "clearMusicHistory",
+      "Limpar histórico de música",
+      "Clear music history",
+      null,
+      null,
+      "library"
+    ]
+  ],
+  "focus": [
+    [
+      "calm",
+      "Modo calmo",
+      "Calm mode",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "hideThumbs",
+      "Ocultar miniaturas",
+      "Hide thumbnails",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "hideComments",
+      "Ocultar comentários",
+      "Hide comments",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "hideWatched",
+      "Ocultar vídeos vistos",
+      "Hide watched videos",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "hideShorts",
+      "Ocultar separador Shorts",
+      "Hide Shorts",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "hideRelated",
+      "Ocultar vídeos relacionados",
+      "Hide related videos",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "homeOff",
+      "Desativar feed inicial",
+      "Disable home feed",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "subsFeedOff",
+      "Mostrar apenas canais subscritos",
+      "Subscriptions channels only",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "dimWatched",
+      "Atenuar vídeos vistos",
+      "Fade watched videos",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "groupDays",
+      "Período dos grupos",
+      "Group feed days",
+      [
+        "7",
+        "30"
+      ],
+      "7",
+      "provider"
+    ],
+    [
+      "subsHideAll",
+      "Mostrar apenas os meus grupos",
+      "Only subscription groups",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "notifications",
+      "Notificações de novos vídeos",
+      "New upload notifications",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "bellOff",
+      "Ocultar sino de notificações",
+      "Hide notification bell",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "immersive",
+      "Informações sob o vídeo",
+      "Information under video",
+      null,
+      null,
+      "engine"
+    ]
+  ],
+  "home": [
+    [
+      "homeResume",
+      "Continuar a ver",
+      "Continue watching",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "homeFavorites",
+      "Favoritos na página inicial",
+      "Home favorites",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "homeLater",
+      "Ver mais tarde na página inicial",
+      "Home watch later",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "homeRecommendations",
+      "Recomendações",
+      "Recommendations",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ],
+    [
+      "homeSubscriptions",
+      "Novas subscrições",
+      "Subscription uploads",
+      [
+        "on",
+        "off"
+      ],
+      "on"
+    ]
+  ],
+  "integrations": [
+    [
+      "sponsor",
+      "SponsorBlock",
+      "SponsorBlock",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "sponsorCategories",
+      "Categorias SponsorBlock",
+      "SponsorBlock categories",
+      null,
+      null,
+      "provider"
+    ],
+    [
+      "dearrow",
+      "DeArrow",
+      "DeArrow",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "dearrowThumbs",
+      "Miniaturas DeArrow",
+      "DeArrow thumbnails",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "dislikes",
+      "Return YouTube Dislike",
+      "Return YouTube Dislike",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ]
+  ],
+  "wellbeing": [
+    [
+      "watchTime",
+      "Tempo de visualização",
+      "Watch time",
+      null,
+      null,
+      "engine"
+    ],
+    [
+      "breakReminder",
+      "Lembrete de pausa",
+      "Break reminder",
+      [
+        "off",
+        "30",
+        "60",
+        "90"
+      ],
+      "off",
+      "engine"
+    ],
+    [
+      "bedtime",
+      "Lembrete de hora de dormir",
+      "Bedtime reminder",
+      null,
+      null,
+      "engine"
+    ],
+    [
+      "dailyReminder",
+      "Limite diário",
+      "Daily reminder",
+      [
+        "off",
+        "30",
+        "60",
+        "120"
+      ],
+      "off",
+      "engine"
+    ],
+    [
+      "kids",
+      "Modo infantil",
+      "Kids mode",
+      null,
+      null,
+      "provider"
+    ]
+  ],
+  "data": [
+    [
+      "historyOff",
+      "Pausar histórico",
+      "Pause watch history",
+      [
+        "off",
+        "on"
+      ],
+      "off"
+    ],
+    [
+      "learnOff",
+      "Pausar aprendizagem",
+      "Pause learning",
+      [
+        "off",
+        "on"
+      ],
+      "off",
+      "provider"
+    ],
+    [
+      "learned",
+      "Interesses e recomendações",
+      "Learned interests",
+      null,
+      null,
+      "provider"
+    ],
+    [
+      "import",
+      "Importar dados",
+      "Import data",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "takeout",
+      "Importar Google Takeout",
+      "Import Google Takeout",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "manageSubs",
+      "Gerir subscrições",
+      "Manage subscriptions",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "export",
+      "Exportar dados",
+      "Export data",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "clearHistory",
+      "Limpar histórico",
+      "Clear history",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "profiles",
+      "Perfis",
+      "Profiles",
+      null,
+      null,
+      "library"
+    ],
+    [
+      "server",
+      "Servidor TubeHaus opcional",
+      "Optional TubeHaus server",
+      null,
+      null,
+      "provider"
+    ]
+  ],
+  "about": [
+    [
+      "version",
+      "Versão",
+      "Version",
+      null,
+      null,
+      "info"
+    ],
+    [
+      "update",
+      "Procurar atualizações",
+      "Check for updates",
+      null,
+      null,
+      "store"
+    ],
+    [
+      "engineUpdate",
+      "Atualizar motor multimédia",
+      "Update media engine",
+      null,
+      null,
+      "store"
+    ],
+    [
+      "changelog",
+      "Novidades",
+      "What's new",
+      null,
+      null,
+      "info"
+    ],
+    [
+      "source",
+      "Código-fonte",
+      "Source code",
+      null,
+      null,
+      "info"
+    ],
+    [
+      "disclaimer",
+      "Informação legal",
+      "Disclaimer",
+      null,
+      null,
+      "info"
+    ]
+  ]
 };
-const defaults={font:'normal',autoplay:'on',background:'on',audio:'off',hideThumbs:'off'};
-function valid(key,v){const r=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]).find(x=>x[0]===key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
+const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
+const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
+function find(key){return all.find(r=>r[0]===key);}
+function valid(key,v){const r=find(key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
 function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];return p;}
-module.exports={categories:categories,rows:rows,values:values,valid:valid};
+function available(key,capabilities){const r=find(key);return !!(r&&(!r[5]||r[5]==='info'||capabilities&&capabilities[r[5]]===true));}
+module.exports={categories:categories,rows:rows,values:values,valid:valid,find:find,available:available};

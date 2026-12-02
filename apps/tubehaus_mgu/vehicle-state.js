@@ -24,7 +24,7 @@ function createState(o){
 // notification; notifications can only invalidate a contradictory observation immediately.
 function watchVehicle(ctx,onChange){
  const state=createState(),sig=ctx.signals;
- let running=false,generation=0,timer=null,proxies=[],pending=null;
+ let running=false,generation=0,timer=null,proxies=[];
  function publish(){if(onChange)onChange(state.snapshot());}
  function stop(){
   running=false;generation++;clearTimeout(timer);timer=null;state.clear();
@@ -37,20 +37,20 @@ function watchVehicle(ctx,onChange){
   const groups=[];
   for(const key of Object.keys(FIELDS)){
    const f=FIELDS[key];let group=groups.find(x=>x.iface===f.iface&&x.instance===f.instance);
-   if(!group){group={iface:f.iface,instance:f.instance,keys:[],p:null,available:false};groups.push(group);}
+   if(!group){group={iface:f.iface,instance:f.instance,keys:[],p:null,available:false,epoch:0,revisions:Object.create(null)};groups.push(group);}
    group.keys.push(key);
   }
-  function invalidate(group){group.keys.forEach(state.invalidate);publish();}
+  function invalidate(group){group.epoch++;group.keys.forEach(state.invalidate);publish();}
   for(const group of groups){
    try{
     const p=await sig.proxy(group.iface,group.instance);
     if(!live()){try{await Promise.resolve(p.shutdown&&p.shutdown());}catch(e){}return;}
     group.p=p;proxies.push(p);
-    await sig.onAvailable(p,on=>{if(!live())return;group.available=on===true;if(!group.available)invalidate(group);});
+    await sig.onAvailable(p,on=>{if(!live())return;const available=on===true;if(group.available!==available){group.available=available;invalidate(group);}});
     if(!live())return;
     if(typeof sig.on==='function')for(const key of group.keys){
      if(key==='power')continue;
-     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(key==='speed'?x!==0:x!=='P'){state.invalidate(key);publish();}});}catch(e){}
+     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(key==='speed'?x!==0:x!=='P'){group.revisions[key]=(group.revisions[key]||0)+1;state.invalidate(key);publish();}});}catch(e){}
      if(!live())return;
     }
    }catch(e){if(!live())return;invalidate(group);}
@@ -59,15 +59,16 @@ function watchVehicle(ctx,onChange){
    if(!live())return;
    await Promise.all(groups.map(async group=>{
     if(!group.p||!group.available){invalidate(group);return;}
-    await Promise.all(group.keys.map(async key=>{
-     const started=Date.now();
-     try{const v=await group.p.getValue(FIELDS[key].field,700);if(live()&&group.available)state.observe(key,v,started);}
+    for(const key of group.keys){
+     if(!live()||!group.available)break;
+     const started=Date.now(),epoch=group.epoch,revision=group.revisions[key]||0;
+     try{const v=await group.p.getValue(FIELDS[key].field,700);if(live()&&group.available&&epoch===group.epoch&&revision===(group.revisions[key]||0))state.observe(key,v,started);}
      catch(e){if(live())state.invalidate(key);}
-    }));
+    }
    }));
    if(live()){publish();timer=setTimeout(poll,500);}
   }
-  if(live())pending=poll();
+  if(live())poll();
  }
  return {start:start,stop:stop,snapshot:state.snapshot};
 }

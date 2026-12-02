@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V2.9B",
+  "title": "TubeHaus MGU V2.10B",
   "description": "Experimental independent ID7 media browser with immersive 1920x720 native layer, BMW exit button and parked-state detection. Playback on vehicle unverified.",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V2.9B",
+      "title": "TubeHaus MGU V2.10B",
       "buttons": [
         [
           "BTN_PREV",

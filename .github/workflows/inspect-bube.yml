@@ -1,0 +1,24 @@
+name: Inspect pinned Bube source
+on:
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/inspect-bube.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Read public GPL source without executing it
+        run: |
+          set -eu
+          curl -fL --max-time 45 -o /tmp/bube.tar.gz https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-543a23b.tar.gz
+          echo '540737e538ca176c7d824c259b211ab13561f139f4596929b31f8cc7e65b3df4  /tmp/bube.tar.gz' | sha256sum -c
+          python3 - <<'PY'
+          import tarfile
+          with tarfile.open('/tmp/bube.tar.gz') as t:
+              for m in t.getmembers():
+                  if m.isfile() and m.size<180000 and m.name.endswith(('.js','.json','.md','.py','.c','.h','.go')):
+                      print(m.name, m.size)
+          PY

@@ -79,7 +79,19 @@ const messages={
     "sourceMissing": "No authorized media source",
     "requested": "Playback requested",
     "mediaError": "Playback error",
-    "authorizedSources": "Authorized media"
+    "authorizedSources": "Authorized media",
+    "health": "Compatibility",
+    "runtime": "Node.js runtime",
+    "renderer": "Renderer",
+    "videoRenderer": "Video capability",
+    "decoder": "FFmpeg executable",
+    "signals": "SOME/IP API",
+    "speedSignal": "Speed signal",
+    "gearSignal": "Gear signals",
+    "powerSignal": "Power signal",
+    "platformAuth": "Media authorization API",
+    "present": "Detected",
+    "unverified": "Unverified"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -160,7 +172,19 @@ const messages={
     "sourceMissing": "Sem fonte multimédia autorizada",
     "requested": "Reprodução solicitada",
     "mediaError": "Erro de reprodução",
-    "authorizedSources": "Multimédia autorizada"
+    "authorizedSources": "Multimédia autorizada",
+    "health": "Compatibilidade",
+    "runtime": "Runtime Node.js",
+    "renderer": "Renderer",
+    "videoRenderer": "Capacidade de vídeo",
+    "decoder": "Executável FFmpeg",
+    "signals": "API SOME/IP",
+    "speedSignal": "Sinal de velocidade",
+    "gearSignal": "Sinais da caixa",
+    "powerSignal": "Sinal de alimentação",
+    "platformAuth": "API de autorização multimédia",
+    "present": "Detetado",
+    "unverified": "Por validar"
   },
   "es": {
     "previous": "Anterior",
@@ -241,7 +265,19 @@ const messages={
     "sourceMissing": "Sin fuente multimedia autorizada",
     "requested": "Reproducción solicitada",
     "mediaError": "Error de reproducción",
-    "authorizedSources": "Multimedia autorizada"
+    "authorizedSources": "Multimedia autorizada",
+    "health": "Compatibilidad",
+    "runtime": "Entorno Node.js",
+    "renderer": "Renderizador",
+    "videoRenderer": "Capacidad de vídeo",
+    "decoder": "Ejecutable FFmpeg",
+    "signals": "API SOME/IP",
+    "speedSignal": "Señal de velocidad",
+    "gearSignal": "Señales de marcha",
+    "powerSignal": "Señal de alimentación",
+    "platformAuth": "API de autorización",
+    "present": "Detectado",
+    "unverified": "Sin verificar"
   },
   "fr": {
     "previous": "Précédent",
@@ -322,7 +358,19 @@ const messages={
     "sourceMissing": "Aucune source autorisée",
     "requested": "Lecture demandée",
     "mediaError": "Erreur de lecture",
-    "authorizedSources": "Médias autorisés"
+    "authorizedSources": "Médias autorisés",
+    "health": "Compatibilité",
+    "runtime": "Runtime Node.js",
+    "renderer": "Moteur de rendu",
+    "videoRenderer": "Capacité vidéo",
+    "decoder": "Exécutable FFmpeg",
+    "signals": "API SOME/IP",
+    "speedSignal": "Signal de vitesse",
+    "gearSignal": "Signaux de boîte",
+    "powerSignal": "Signal d’alimentation",
+    "platformAuth": "API d’autorisation",
+    "present": "Détecté",
+    "unverified": "Non vérifié"
   },
   "de": {
     "previous": "Zurück",
@@ -403,7 +451,19 @@ const messages={
     "sourceMissing": "Keine autorisierte Medienquelle",
     "requested": "Wiedergabe angefordert",
     "mediaError": "Wiedergabefehler",
-    "authorizedSources": "Autorisierte Medien"
+    "authorizedSources": "Autorisierte Medien",
+    "health": "Kompatibilität",
+    "runtime": "Node.js-Laufzeit",
+    "renderer": "Renderer",
+    "videoRenderer": "Videofunktion",
+    "decoder": "FFmpeg-Programm",
+    "signals": "SOME/IP-API",
+    "speedSignal": "Geschwindigkeitssignal",
+    "gearSignal": "Gangsignale",
+    "powerSignal": "Stromstatus",
+    "platformAuth": "Medienfreigabe-API",
+    "present": "Erkannt",
+    "unverified": "Ungeprüft"
   },
   "it": {
     "previous": "Indietro",
@@ -484,7 +544,19 @@ const messages={
     "sourceMissing": "Nessuna fonte autorizzata",
     "requested": "Riproduzione richiesta",
     "mediaError": "Errore di riproduzione",
-    "authorizedSources": "Media autorizzati"
+    "authorizedSources": "Media autorizzati",
+    "health": "Compatibilità",
+    "runtime": "Runtime Node.js",
+    "renderer": "Renderer",
+    "videoRenderer": "Funzione video",
+    "decoder": "Eseguibile FFmpeg",
+    "signals": "API SOME/IP",
+    "speedSignal": "Segnale velocità",
+    "gearSignal": "Segnali cambio",
+    "powerSignal": "Segnale alimentazione",
+    "platformAuth": "API autorizzazione",
+    "present": "Rilevato",
+    "unverified": "Non verificato"
   },
   "nl": {
     "previous": "Vorige",
@@ -565,7 +637,19 @@ const messages={
     "sourceMissing": "Geen toegestane mediabron",
     "requested": "Afspelen aangevraagd",
     "mediaError": "Afspeelfout",
-    "authorizedSources": "Toegestane media"
+    "authorizedSources": "Toegestane media",
+    "health": "Compatibiliteit",
+    "runtime": "Node.js-runtime",
+    "renderer": "Renderer",
+    "videoRenderer": "Videofunctie",
+    "decoder": "FFmpeg-programma",
+    "signals": "SOME/IP-API",
+    "speedSignal": "Snelheidssignaal",
+    "gearSignal": "Versnellingssignalen",
+    "powerSignal": "Voedingssignaal",
+    "platformAuth": "Media-autorisatie-API",
+    "present": "Gedetecteerd",
+    "unverified": "Niet geverifieerd"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -646,7 +730,19 @@ const messages={
     "sourceMissing": "Brak autoryzowanego źródła",
     "requested": "Żądanie odtwarzania",
     "mediaError": "Błąd odtwarzania",
-    "authorizedSources": "Autoryzowane media"
+    "authorizedSources": "Autoryzowane media",
+    "health": "Zgodność",
+    "runtime": "Środowisko Node.js",
+    "renderer": "Renderer",
+    "videoRenderer": "Obsługa wideo",
+    "decoder": "Program FFmpeg",
+    "signals": "API SOME/IP",
+    "speedSignal": "Sygnał prędkości",
+    "gearSignal": "Sygnały skrzyni",
+    "powerSignal": "Sygnał zasilania",
+    "platformAuth": "API autoryzacji mediów",
+    "present": "Wykryto",
+    "unverified": "Niezweryfikowane"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

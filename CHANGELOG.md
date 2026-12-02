@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.5-dev — 2026-12-02
+- Imported original MIT-licensed Media Client shared-memory frame writer and license; blob pinned.
+- Five 720p frames, stale reference rejection and cleanup verified against mock filesystem, real desktop filesystem bench added but not executed.
+- Documented on-unit SDK linking via MGU Store; no installable manifest yet.
+- Excluded upstream unsafe parked-state override and unnecessary dependencies.
+
+
 ## 0.0.4-dev — 2026-12-02
 - Native renderer message framing and capability parser; offline MGVF/I420 fixture format with 720p support.
 - Twelve codec assertions passed in JS; FFmpeg helper not exercised; no live renderer connection.

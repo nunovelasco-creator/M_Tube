@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.3-dev — 2026-12-02
+- Browser preview with local file library, search, transport controls and fullscreen modes.
+- Native adapter contract: parked/foreground/awake checks, cancellation and automatic expiry.
+- Ten simulated controller scenarios pass in a JS environment; browser JS syntax checked. Actual DOM, codecs, Node 8 runtime and vehicle behavior not tested.
+- No media provider, native renderer adapter or vehicle installer.
+
+## 0.0.2-dev — 2026-12-02
+- Fullscreen geometry (Fit, Fill, Stretch) and renderer references.
+
+
 ## 0.0.1-dev — 2026-12-02
 - Independent desktop simulation of playback session lifecycle.
 - Eight local tests passed; not tested on a vehicle.

@@ -253,14 +253,24 @@ class Display {
     }
     cinemaArea() {
         if (!this.tubeCinema || !this.own() || !this.active()) return null;
-        const pl = this.place, x = Math.max(0, HMI.left - pl.x), y = this.headH();
+        const pl = this.place;
+        if (pl.tubeArea) return { x: 0, y: 0, w: pl.w, h: pl.h };
+        const x = Math.max(0, HMI.left - pl.x), y = this.headH();
         return { x, y, w: pl.w - x, h: pl.h - y };
     }
 
     /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */
     own() { return !!(this.gpu && this.gpu.ready && !this.blocked && this.gpu.native && this.gpu.touch && this.place && this.place.full); }
+    // Match Bube's documented native layer placement: use only the renderer-reported app area.
+    tubeArea() {
+        const g=this.gpu, a=g&&g.area, scr=g&&g.screen;
+        if (this.spec.id !== 'tubehaus_mgu' || !g || !g.ready || !g.native || !g.touch || !g.info || !g.info.frontGate || !a || !scr) return null;
+        if (![a.x,a.y,a.w,a.h,scr.w,scr.h].every(Number.isInteger) || a.x<0 || a.y<0 || a.w<640 || a.h<240 || a.x+a.w>scr.w || a.y+a.h>scr.h) return null;
+        return a;
+    }
     /** own() but for the placement, which depends on it (the bar's height): the renderer and layout allow it. */
     ownable() {
+        if (this.tubeArea()) return true;
         const g = this.gpu;
         const h = geometryFor(g && g.screen);
         return !!(g && g.ready && g.native && g.touch && this.layout() === 'full' && g.screen.w === h.screen.w && g.screen.h === h.screen.h);
@@ -539,6 +549,11 @@ class Display {
         const pl = this.place;
         const logical = (q) => (r ? q : { i: q.i, x: (q.x - pl.ox) / pl.scale, y: (q.y - pl.oy) / pl.scale, w: q.w / pl.scale, h: q.h / pl.scale });
         this.tabs = (rects || []).map(logical);
+        if (pl.tubeArea && this.own()) {
+            this.tabs=[];
+            this.gpu.claim([logical({x:0,y:0,w:pl.w,h:pl.h})]);
+            return;
+        }
         if (this.tubeCinema && this.own()) {
             this.tabs = [];
             const a = this.cinemaArea();
@@ -607,7 +622,11 @@ class Display {
         HMI = geometryFor(scr);
         let pl;
         // iDrive 8 has only the full layout (no HMI page box of iDrive 7's size to sit in)
-        if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
+        const tube=this.tubeArea();
+        if (tube) {
+            const scale=Math.min(tube.w/1600,tube.h/570);
+            pl={x:tube.x,y:tube.y,w:tube.w,h:tube.h,scale,ox:Math.round((tube.w-1600*scale)/2),oy:Math.round((tube.h-570*scale)/2),full:true,tubeArea:true};
+        } else if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
             pl = { x: HMI7.img.x, y: HMI7.img.y, w: HMI7.img.w, h: HMI7.img.h, scale: 1, ox: 0, oy: 0, full: false };
         } else {
             // iDrive 7: the surface covers the whole screen, so the HMI's own bar can't show under the back
@@ -887,6 +906,7 @@ class Display {
         const pl = this.place, t = this.theme(), W = pl.w, H = pl.h;
         const c = this.chromeRec || (this.chromeRec = new Recorder(W, H));
         c.reset();
+        if (pl.tubeArea && this.own()) { c.tabRects=[]; return; }
         if (this.tubeCinema && this.own()) {
             // No app title, controls or focus rings; keep OEM status and back/home clear.
             const hx = Math.max(0, HMI.left - pl.x);
@@ -984,7 +1004,7 @@ class Display {
      * bar buttons still exist in the HMI under the surface, for focus and taps, but aren't drawn).
      */
     barH() {
-        if (this.tubeCinema) return 0;
+        if (this.tubeCinema || this.tubeArea()) return 0;
         if (this.screen && (this.screen.bar === false || this.screen.chrome === false)) return 0;
         // the kit's bar with nothing left on it (its buttons on the page, Settings a tab): no bar
         return this.ownable() && !this.buttons().length ? 0 : FULL.barH;

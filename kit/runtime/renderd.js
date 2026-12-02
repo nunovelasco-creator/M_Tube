@@ -30,7 +30,7 @@ const SOCKET = SOCKETS[0];
 // without this the app finds no renderer, draws in software and gets no touch)
 const isPipe = (p) => process.platform === 'win32' && String(p).toLowerCase().indexOf('\\\\.\\pipe\\') === 0;
 const isSocket = (p) => { if (isPipe(p)) return true; try { return fs.statSync(p).isSocket(); } catch (e) { return false; } };
-const M = { HELLO: 1, PLACE: 2, SHOW: 3, ATLAS: 4, RAMP: 5, LAYER: 6, FRAME: 7, DROP_LAYER: 8, IMAGE: 9, GRAB: 10, VIDEO: 13, DROP_VIDEO: 14 };
+const M = { HELLO: 1, PLACE: 2, SHOW: 3, ATLAS: 4, RAMP: 5, LAYER: 6, FRAME: 7, DROP_LAYER: 8, IMAGE: 9, GRAB: 10, NATIVE_IMAGE: 10, DROP_IMAGE: 11, VIDEO: 13, DROP_VIDEO: 14 };
 const E = { READY: 101, TICK: 102, ERROR: 103, STATS: 104, CCU: 105 };
 // touch (mgu-render, IterioDev's mgu-renderd): message 9 is CLAIM there; 105 and 106 come back as TOUCH and CLOSED
 const CLAIM = 9, TOUCH = 105, CLOSED = 106;
@@ -329,8 +329,24 @@ class RenderClient extends EventEmitter {
         this.sent.video.delete(id);
         if (this.native && this.info && this.info.video) this._write(this._u32msg(M.DROP_VIDEO, [id]));
     }
+    dropNativeImage(id) {
+        if (this.sent.image.delete(id) && this.native && this.ready) this._write(this._u32msg(M.DROP_IMAGE,[id]));
+    }
     _ensureImage(id) {
-        if (this.native) { if (!this.imgWarned) { this.imgWarned = true; this.log.warn('renderd: pixel images need the upstream dialect'); } return; }
+        if (this.native) {
+            if (this.appId !== 'tubehaus_mgu' || !this.info || !this.info.frontGate) return;
+            const im=rec.imageById.get(id);
+            if (!im || !im.data || im.w<1 || im.h<1 || im.w>320 || im.h>180 || im.data.length!==im.w*im.h*4) return;
+            if (this.sent.image.get(id)===im.ver) return;
+            if (this.sent.image.has(id)) this.dropNativeImage(id);
+            const head=Buffer.alloc(12); head.writeUInt32LE(id,0); head.writeUInt32LE(im.w,4); head.writeUInt32LE(im.h,8);
+            if (this.ready && (this.connected || this.fd!==null)) {
+                // net.write(false) means the bytes were queued; it is not a failed send.
+                this._write(msg(M.NATIVE_IMAGE,Buffer.concat([head,Buffer.from(im.data)])));
+                this.sent.image.set(id,im.ver);
+            }
+            return;
+        }
         const im = rec.imageById.get(id);
         if (!im || !im.data) return;
         if (this.sent.image.get(id) === im.ver) return;

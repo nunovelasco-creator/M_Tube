@@ -129,6 +129,13 @@ class Recorder {
         this.videos.add(id);
         this.n += 7; return this;
     }
+    // Native mgu-render/1 IMAGE layout differs from the upstream dialect.
+    nativeImage(id, x, y, w, h) {
+        if (!imageById.has(id) || !(w>0 && h>0)) return this;
+        this._grow(7); const f=this.f,i=this.n;
+        this.u[i]=OP.IMAGE; f[i+1]=x; f[i+2]=y; f[i+3]=w; f[i+4]=h; f[i+5]=0; this.u[i+6]=id;
+        this.images.add(id); this.n+=7; return this;
+    }
     image(id, x, y, w, h) {
         const im = imageById.get(id);
         if (!im || !(w > 0 && h > 0)) return this;

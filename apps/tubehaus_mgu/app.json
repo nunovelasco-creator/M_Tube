@@ -1,0 +1,43 @@
+{
+  "id": "tubehaus_mgu",
+  "title": "TubeHaus MGU",
+  "description": "Experimental native media browser. Playback not enabled.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "OATH",
+  "iconGlyph": "TH",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": false,
+  "internet": true,
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "TubeHaus MGU",
+      "buttons": [
+        [
+          "BTN_PREV",
+          "Previous"
+        ],
+        [
+          "BTN_NEXT",
+          "Next"
+        ],
+        [
+          "BTN_OPEN",
+          "Details"
+        ],
+        [
+          "BTN_PAGE",
+          "Page"
+        ],
+        [
+          "BTN_REFRESH",
+          "Refresh"
+        ]
+      ]
+    }
+  ]
+}

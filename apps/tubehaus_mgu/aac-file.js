@@ -63,6 +63,6 @@ function start(o){
   }catch(e){return {reason:stopped?reason:'audio-source-error'};}
   finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null};
+ return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }
 module.exports={info:info,start:start};

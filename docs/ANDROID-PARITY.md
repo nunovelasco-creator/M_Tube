@@ -25,7 +25,7 @@ The native Android app uses shared Kotlin code and platform-specific players. It
 | Offline downloads | conditional | Only media for which downloading is permitted; bounded storage, foreground/manual jobs, clean removal. |
 | SponsorBlock / DeArrow / dislike metadata | review | Confirm exact Android release feature set and service policies, optional lookups and privacy. |
 | Background / PiP / external links / TV remote | adapt | Do not port Android background video or PiP into driving HMI. Preserve OEM restrictions, no wake timers. Adapt input to iDrive and touch. |
-| Settings / language / update | partial | English native demo; Portuguese, preference persistence, optional sync settings, diagnostics and Store update/rollback pending. |
+| Settings / language / update | partial | Eight language options in native manifest; current canvas and buttons localized, mock navigation verified. Real settings persistence, fonts, framework localization, optional sync, diagnostics and Store update/rollback pending. |
 
 ## Non-negotiable MGU adaptations
 - Motorsport-inspired original interface and icon; no climate controls, no cluster/HUD video. Fullscreen means the permitted foreground CID region; preserve OEM safety overlays and original Back/Home behavior.

@@ -29,7 +29,7 @@ function startNativeAudio(o){
  // The task owns connection setup and cleanup even if cancellation arrives while connect() is pending.
  async function run(){
   try{
-   am=await o.sig.proxy(AM,'1');check();
+   check();am=await o.sig.proxy(AM,'1');check();
    const sources=list(await call(am,'getListMainSources'));check();
    const sinks=list(await call(am,'getListMainSinks'));check();
    const connections=list(await call(am,'getListMainConnections'));check();
@@ -52,9 +52,10 @@ function startNativeAudio(o){
      if(busy)return;busy=true;
      try{
       const current=list(await call(am,'getListMainConnections'));
-      if(!current.some(c=>c.mainConnectionID===conn)){stopped=true;reason='audio-focus-lost';}
+      if(stopped)return;
+      if(!current.some(c=>c.mainConnectionID===conn)){conn=null;stopped=true;reason='audio-focus-lost';return;}
       if(mp&&typeof mp.getValue==='function'){
-       const v=JSON.stringify(await mp.getValue('playerState',3000));
+       const v=JSON.stringify(await mp.getValue('playerState',3000));if(stopped)return;
        if(/PLAYER_STATE_PLAY/.test(v))seenPlaying=true;
        else if(seenPlaying&&/PLAYER_STATE_(STOP|END|IDLE)/.test(v)){stopped=true;reason='ended';}
        else if(!seenPlaying&&Date.now()-started>10000){stopped=true;reason='audio-start-timeout';}

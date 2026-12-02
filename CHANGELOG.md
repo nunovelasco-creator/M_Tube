@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3-dev — 2026-12-02
+- Native mini-player layout, restore and audio-only preview controls, explicit session shutdown; eight locales.
+- Separate background audio session controller; mock navigation and shutdown tests passed, native audio unconnected.
+- HTTPS direct MP4 backend for authorized sources; mock cancellation and authorization checks passed; no native online playback.
+- Store source candidate manifest, staging tool and CI workflow; build not verified, not installable release.
+
+
 ## 0.1.2-dev — 2026-12-02
 - Eight selectable languages in native settings, translation tables and runtime canvas/button updates; fallback English.
 - Mock canvas navigation verified in all eight locales; real App Kit runtime, fonts and persistent settings not yet tested.

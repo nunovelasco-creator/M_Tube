@@ -14,7 +14,7 @@ on:
       - 'tools/verify-store-package.py'
       - '.github/workflows/store-candidate.yml'
 concurrency:
-  group: tubehaus-store-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: tubehaus-store-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   stage:

@@ -30,6 +30,7 @@ function createPlayback(o){
  }
  function hidden(){if(active&&active.kind==='video'){if(allowed('audio')&&active.handle&&typeof active.handle.hideVideo==='function'&&active.handle.hideVideo()===true){active.kind='audio';notify();return true;}stop('hidden');}return !!(active&&active.kind==='audio');}
  function check(){if(active&&!allowed(active.kind)){if(active.kind==='video'&&hidden())return;stop('authorization-lost');}}
- return {start:start,stop:stop,hidden:hidden,check:check,snapshot:snapshot,allowed:allowed};
+ function ownsAudioFocus(){try{return !!(active&&active.handle&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
+ return {start:start,stop:stop,hidden:hidden,check:check,snapshot:snapshot,allowed:allowed,ownsAudioFocus:ownsAudioFocus};
 }
 module.exports={createPlayback:createPlayback};

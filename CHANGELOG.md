@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2-dev — 2026-12-02
+- Eight selectable languages in native settings, translation tables and runtime canvas/button updates; fallback English.
+- Mock canvas navigation verified in all eight locales; real App Kit runtime, fonts and persistent settings not yet tested.
+- Video-in-motion restrictions unchanged; no installable release.
+
+
 ## 0.1.1-dev — 2026-12-02
 - Native OAP browser source with motorsport palette and fullscreen preview; no climate controls.
 - Experimental metadata-only HTTPS client using existing MGU Store connectivity.

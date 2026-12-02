@@ -72,7 +72,14 @@ const messages={
     "focus": "Focus mode",
     "calm": "Calm mode",
     "sync": "Server sync",
-    "backup": "Backup"
+    "backup": "Backup",
+    "play": "Play",
+    "stop": "Stop",
+    "blocked": "Waiting for verified vehicle authorization",
+    "sourceMissing": "No authorized media source",
+    "requested": "Playback requested",
+    "mediaError": "Playback error",
+    "authorizedSources": "Authorized media"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -146,7 +153,14 @@ const messages={
     "focus": "Modo Focus",
     "calm": "Modo Calm",
     "sync": "Sincronização",
-    "backup": "Cópia de segurança"
+    "backup": "Cópia de segurança",
+    "play": "Reproduzir",
+    "stop": "Parar",
+    "blocked": "A aguardar autorização validada do veículo",
+    "sourceMissing": "Sem fonte multimédia autorizada",
+    "requested": "Reprodução solicitada",
+    "mediaError": "Erro de reprodução",
+    "authorizedSources": "Multimédia autorizada"
   },
   "es": {
     "previous": "Anterior",
@@ -220,7 +234,14 @@ const messages={
     "focus": "Modo Focus",
     "calm": "Modo Calm",
     "sync": "Sincronizar",
-    "backup": "Copia de seguridad"
+    "backup": "Copia de seguridad",
+    "play": "Reproducir",
+    "stop": "Detener",
+    "blocked": "Esperando autorización del vehículo",
+    "sourceMissing": "Sin fuente multimedia autorizada",
+    "requested": "Reproducción solicitada",
+    "mediaError": "Error de reproducción",
+    "authorizedSources": "Multimedia autorizada"
   },
   "fr": {
     "previous": "Précédent",
@@ -294,7 +315,14 @@ const messages={
     "focus": "Mode Focus",
     "calm": "Mode Calm",
     "sync": "Synchronisation",
-    "backup": "Sauvegarde"
+    "backup": "Sauvegarde",
+    "play": "Lire",
+    "stop": "Arrêter",
+    "blocked": "Autorisation du véhicule en attente",
+    "sourceMissing": "Aucune source autorisée",
+    "requested": "Lecture demandée",
+    "mediaError": "Erreur de lecture",
+    "authorizedSources": "Médias autorisés"
   },
   "de": {
     "previous": "Zurück",
@@ -368,7 +396,14 @@ const messages={
     "focus": "Fokusmodus",
     "calm": "Ruhemodus",
     "sync": "Synchronisierung",
-    "backup": "Sicherung"
+    "backup": "Sicherung",
+    "play": "Abspielen",
+    "stop": "Stopp",
+    "blocked": "Fahrzeugfreigabe ausstehend",
+    "sourceMissing": "Keine autorisierte Medienquelle",
+    "requested": "Wiedergabe angefordert",
+    "mediaError": "Wiedergabefehler",
+    "authorizedSources": "Autorisierte Medien"
   },
   "it": {
     "previous": "Indietro",
@@ -442,7 +477,14 @@ const messages={
     "focus": "Modalità Focus",
     "calm": "Modalità Calm",
     "sync": "Sincronizzazione",
-    "backup": "Backup"
+    "backup": "Backup",
+    "play": "Riproduci",
+    "stop": "Arresta",
+    "blocked": "Autorizzazione veicolo in attesa",
+    "sourceMissing": "Nessuna fonte autorizzata",
+    "requested": "Riproduzione richiesta",
+    "mediaError": "Errore di riproduzione",
+    "authorizedSources": "Media autorizzati"
   },
   "nl": {
     "previous": "Vorige",
@@ -516,7 +558,14 @@ const messages={
     "focus": "Focusmodus",
     "calm": "Rustmodus",
     "sync": "Synchronisatie",
-    "backup": "Back-up"
+    "backup": "Back-up",
+    "play": "Afspelen",
+    "stop": "Stoppen",
+    "blocked": "Wacht op voertuigautorisatie",
+    "sourceMissing": "Geen toegestane mediabron",
+    "requested": "Afspelen aangevraagd",
+    "mediaError": "Afspeelfout",
+    "authorizedSources": "Toegestane media"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -590,7 +639,14 @@ const messages={
     "focus": "Tryb Focus",
     "calm": "Tryb Calm",
     "sync": "Synchronizacja",
-    "backup": "Kopia zapasowa"
+    "backup": "Kopia zapasowa",
+    "play": "Odtwarzaj",
+    "stop": "Zatrzymaj",
+    "blocked": "Oczekiwanie na autoryzację pojazdu",
+    "sourceMissing": "Brak autoryzowanego źródła",
+    "requested": "Żądanie odtwarzania",
+    "mediaError": "Błąd odtwarzania",
+    "authorizedSources": "Autoryzowane media"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

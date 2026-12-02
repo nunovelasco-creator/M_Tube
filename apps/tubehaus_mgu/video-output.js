@@ -10,7 +10,7 @@ function createVideoOutput(o){
  const permitted=()=>{try{return o.allowed()===true;}catch(e){return false;}};
  if(!permitted())throw Error('Video not authorized');
  let id;do{id=crypto.randomBytes(4).readUInt32LE(0);}while(id===0||o.record.videoById.has(id));
- const file=path.join(o.root||'/dev/shm','tubehaus-'+crypto.randomBytes(12).toString('hex')+'.mgvf');
+ const file=path.join(o.root||'/dev/shm','mgu-video-tubehaus-'+crypto.randomBytes(12).toString('hex'));
  let fd=null,closed=false,seq=0,slot=0,registered=false;
  const head=Buffer.alloc(HEAD),black=Buffer.alloc(bytes,128),small=Buffer.alloc(4);
  black.fill(16,0,w*h);

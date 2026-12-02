@@ -55,23 +55,3 @@ jobs:
 
 
 
-  standalone-player:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build independent MGU player dependencies from pinned upstream sources
-        run: bash tools/build-player-deps.sh "$RUNNER_TEMP/tubehaus-player"
-      - name: Exercise standalone video decoder on synthetic H264
-        run: |
-          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x96:rate=10 -t 1 -c:v libx264 -movflags +faststart -an "$RUNNER_TEMP/test.mp4"
-          cat "$RUNNER_TEMP/test.mp4" | "$RUNNER_TEMP/tubehaus-player/tubehaus-ffmpeg" -nostdin -hide_banner -loglevel error -protocol_whitelist pipe -f mov -i pipe:0 -map 0:v:0 -an -sn -dn -vf 'fps=24,scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,scale=640:360:out_color_matrix=bt709:out_range=tv,format=yuv420p' -f rawvideo -pix_fmt yuv420p pipe:1 > "$RUNNER_TEMP/test.i420"
-          test "$(stat -c%s "$RUNNER_TEMP/test.i420")" -ge 829440
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TubeHaus-Player-independent-candidate
-          path: ${{ runner.temp }}/tubehaus-player/
-          if-no-files-found: error

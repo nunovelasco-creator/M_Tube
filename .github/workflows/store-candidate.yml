@@ -9,6 +9,8 @@ on:
       - 'apps/tubehaus_mgu/**'
       - 'packaging/**'
       - 'tools/stage-store.py'
+      - 'tools/build-player-deps.sh'
+      - 'native/tubehaus-player/**'
       - 'tools/verify-store-package.py'
       - '.github/workflows/store-candidate.yml'
 concurrency:
@@ -19,7 +21,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +48,15 @@ jobs:
         run: |
           python3 -m pip install Pillow==11.3.0
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || sudo apt-get install -y fonts-dejavu-core
-      - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate --beta
+      - name: Build independent MGU player dependencies from pinned upstream sources
+        run: bash tools/build-player-deps.sh "$RUNNER_TEMP/tubehaus-player"
+      - name: Exercise standalone video decoder on synthetic H264
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x96:rate=10 -t 1 -c:v libx264 -movflags +faststart -an "$RUNNER_TEMP/test.mp4"
+          cat "$RUNNER_TEMP/test.mp4" | "$RUNNER_TEMP/tubehaus-player/tubehaus-ffmpeg" -nostdin -hide_banner -loglevel error -protocol_whitelist pipe -f mov -i pipe:0 -map 0:v:0 -an -sn -dn -vf 'fps=24,scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,scale=640:360:out_color_matrix=bt709:out_range=tv,format=yuv420p' -f rawvideo -pix_fmt yuv420p pipe:1 > "$RUNNER_TEMP/test.i420"
+          test "$(stat -c%s "$RUNNER_TEMP/test.i420")" -ge 829440
+      - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate --beta --player "$RUNNER_TEMP/tubehaus-player"
       - name: Verify native Bube-inspired renderer protocol and geometry
         run: |
           # Keep the CommonJS MGU runtime isolated from the development package's ESM setting.
@@ -85,7 +95,7 @@ jobs:
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         run: |
           git fetch --no-tags --depth=1 origin 7545a8b5c2178e9e4e3df7fe8b0f75a5411b9719
-          git diff --exit-code 7545a8b5c2178e9e4e3df7fe8b0f75a5411b9719 HEAD -- apps packaging tools test src ui server package.json
+          git diff --exit-code 7545a8b5c2178e9e4e3df7fe8b0f75a5411b9719 HEAD -- apps packaging tools test src ui server native package.json
       - uses: actions/setup-node@v4
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         with:
@@ -115,7 +125,7 @@ jobs:
           cp -a store-candidate/. "$target/"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
           cp store-package/verification.json "$target/verification.json"
-          printf '%s\n' '# TubeHaus MGU V2.5B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.5: Native app-area layout and IMAGE wire protocol; optional installed Bube service for thumbnails and parked-only video. Real vehicle confirmation uses positive Park, zero speed and parking brake when no external authorization port exists. Bube audio remains off; video and rendering on a car remain unverified. No Bube binaries or credentials are redistributed. No PiP or video-in-motion override.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus MGU V2.6B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.6: Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.' > "$target/README.md"
           git -C "$target" add -A
           git -C "$target" diff --cached --quiet || git -C "$target" commit -m "Experimental Store beta from $SOURCE_SHA"
           git -C "$target" push origin HEAD:refs/heads/store-beta

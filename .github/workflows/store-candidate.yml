@@ -9,6 +9,7 @@ on:
       - 'apps/tubehaus_mgu/**'
       - 'packaging/**'
       - 'tools/stage-store.py'
+      - 'tools/verify-store-package.py'
       - '.github/workflows/store-candidate.yml'
 jobs:
   stage:
@@ -34,6 +35,21 @@ jobs:
           path: upstream-codec
           persist-credentials: false
       - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate
+      - name: Build full OAP archive without proprietary SDK
+        run: |
+          cd store-candidate
+          python3 kit/tools/build.py --sdk-free tubehaus_mgu
+      - name: Verify install package format
+        run: |
+          mkdir -p store-package
+          cp store-candidate/dist/tubehaus_mgu@*.tgz store-package/
+          python3 tools/verify-store-package.py store-package/*.tgz --out store-package/verification.json
+          rm -rf store-candidate/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TubeHaus-MGU-OAP-candidate
+          path: store-package/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: TubeHaus-MGU-UI-source-candidate

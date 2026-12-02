@@ -11,3 +11,29 @@ test('stale gear is not refreshed by fresh speed',()=>{const x=setup();park(x);x
 test('late read and provider loss invalidate observation',()=>{const x=setup();park(x);x.advance(1600);assert.equal(x.s.observe('speed',{speedVehicleCentreOfGravity:0},1000),false);park(x);x.s.invalidate('gearbox');assert.equal(x.s.snapshot().parked,false);});
 test('power recorded without guessing enum semantics',()=>{const x=setup();x.s.observe('power',{state:999},x.now());assert.equal(x.s.snapshot().power,'{"state":999}');assert.equal(x.s.snapshot().parked,false);});
 test('stop clears observations, missing native API fails closed',async()=>{const v=vehicle.watchVehicle({},()=>{});await v.start();assert.equal(v.snapshot().parked,false);v.stop();assert.equal(v.snapshot().speedKmh,null);});
+
+test('live observer rejects a delayed zero-speed response after movement notification',async()=>{
+ let notifySpeed,finishSpeed;
+ let disposed=0;
+ const sig={
+  proxy:async iface=>({iface,shutdown:async()=>{disposed++;},getValue:async field=>{
+   if(field==='statusCarSpeed2')return new Promise(resolve=>{finishSpeed=resolve;});
+   if(field==='statusGearboxDrive')return {statusActualStageDrive:1};
+   if(field==='DataPowerTrain2')return {statusGearSelectionDrive:3};
+   return {state:'unverified'};
+  }}),
+  onAvailable:async(p,cb)=>{cb(true);},
+  on:async(p,field,cb)=>{if(field==='statusCarSpeed2')notifySpeed=cb;}
+ };
+ const observer=vehicle.watchVehicle({signals:sig},()=>{});
+ try{
+  await observer.start();
+  assert.equal(typeof finishSpeed,'function');
+  notifySpeed({speedVehicleCentreOfGravity:64});
+  finishSpeed({speedVehicleCentreOfGravity:0});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(observer.snapshot().speedKmh,null);
+  assert.equal(observer.snapshot().parked,false);
+ }finally{observer.stop();}
+ assert.equal(disposed,3);
+});

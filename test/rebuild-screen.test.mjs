@@ -22,3 +22,16 @@ test('playing video stays in Home; touch and iDrive center toggle only presentat
  assert.equal(starts,0);
  ui.confirm();ui.draw(cv,data);ui.draw(cv,{media:{state:'idle'}});assert.equal(ui.fullScreen(),false);
 });
+
+test('search and updated results preserve playing video, theme and touch targets',()=>{
+ const n=navigation.createNavigation(),frames=[],selected=[],events=[],labels=[],cv={fillRect(){},roundRect(){},line(){},circle(){},arc(){},text(s){labels.push(s);}};
+ const item={id:'abcdefghijk',title:'Current video'},next={id:'lmnopqrstuv',title:'Search result'};
+ const media={kind:'video',state:'playing',item};
+ const ui=screen.createScreen({navigation:n,search:()=>{events.push('search');n.open('search',{query:'Jazz'});},shutdown(){},setting(){},video:v=>selected.push(v.id),drawVideo:(cv,r)=>frames.push({...r})});
+ ui.draw(cv,{media});ui.tap(600,37);
+ const targets=ui.draw(cv,{media,query:'Jazz',items:[next]});
+ assert.equal(n.current().route,'search');assert.ok(targets.some(b=>b.id==='video-window'));assert.ok(targets.some(b=>b.id==='item-'+next.id));assert.ok(targets.some(b=>b.id==='rail-library'));assert.ok(labels.includes('Resultados da pesquisa'));
+ assert.deepEqual(frames.at(-1),{x:246,y:135,w:768,h:432});assert.deepEqual(selected,[]);
+ ui.draw(cv,{media,query:'Jazz',items:[]});assert.deepEqual(frames.at(-1),{x:246,y:135,w:768,h:432});
+ ui.draw(cv,{media,query:'Jazz',items:[next]});ui.tap(1100,155);assert.deepEqual(selected,[next.id]);assert.deepEqual(events,['search']);
+});

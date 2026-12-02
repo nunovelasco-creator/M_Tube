@@ -1,6 +1,7 @@
 'use strict';
 // Metadata only; no extraction, downloads or media-stream URLs.
 const https=require('https');
+const uplink=require('./uplink');
 const URL=require('url').URL;
 const LIMIT=512*1024;
 function clean(s,n){return typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,n):'';}
@@ -24,7 +25,7 @@ function search(base,q){
   finish=(err,value)=>{if(closed)return;closed=true;clearTimeout(deadline);if(err)reject(err);else resolve(value);};
   // Reuse existing system network / mgu-uplink; no Wi-Fi management.
   // Options-object form for compatibility with the native Node 8 runtime.
-  req=https.get({hostname:dest.hostname,port:dest.port||443,path:dest.pathname+dest.search,headers:{Accept:'application/json'},rejectUnauthorized:true,agent:false},res=>{
+  req=https.get({hostname:dest.hostname,port:dest.port||443,path:dest.pathname+dest.search,headers:{Accept:'application/json'},rejectUnauthorized:true,agent:false,lookup:uplink.lookup},res=>{
    if(res.statusCode!==200){res.destroy();finish(Error('Server returned HTTP '+res.statusCode));return;}
    let size=0,parts=[];
    res.on('data',b=>{size+=b.length;if(size>LIMIT){res.destroy();finish(Error('Catalog response exceeds limit'));return;}parts.push(b);});

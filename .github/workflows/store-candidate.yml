@@ -12,6 +12,9 @@ on:
       - 'tools/build-player-deps.sh'
       - 'native/tubehaus-player/**'
       - 'tools/verify-store-package.py'
+      - 'tools/verify-bube-renderer.cjs'
+      - 'test/**'
+      - 'package.json'
       - '.github/workflows/store-candidate.yml'
 concurrency:
   group: tubehaus-store-${{ github.event.pull_request.head.ref || github.ref_name }}

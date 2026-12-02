@@ -11,6 +11,9 @@ on:
       - 'tools/stage-store.py'
       - 'tools/verify-store-package.py'
       - '.github/workflows/store-candidate.yml'
+concurrency:
+  group: tubehaus-store-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: false
 jobs:
   stage:
     permissions:
@@ -38,6 +41,10 @@ jobs:
           ref: 78b3a951da22ba338959b92ccbc83ede7cc6289c
           path: upstream-codec
           persist-credentials: false
+      - name: Prepare font build dependencies
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || sudo apt-get install -y fonts-dejavu-core
       - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate --beta
       - name: Build full OAP archive without proprietary SDK
         run: |
@@ -68,16 +75,23 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Confirm unchanged tested multimedia implementation
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]'))))) && steps.publish_intent.outputs.publish == 'true'
         run: |
-          git fetch --no-tags --depth=1 origin a90749a6f650902236f3b652b2c8caf58e31f593
-          git diff --exit-code a90749a6f650902236f3b652b2c8caf58e31f593 HEAD -- apps packaging tools test src ui server package.json
+          git fetch --no-tags --depth=1 origin 20adfdc9427fd8681182f8add0b1650c73b4021a
+          git diff --exit-code 20adfdc9427fd8681182f8add0b1650c73b4021a HEAD -- apps packaging tools test src ui server package.json
+      - name: Verify software before publishing
+        if: steps.publish_intent.outputs.publish == 'true'
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/verify-server-bridge.py
+          npm test
+          npm run bench:shm
       - uses: actions/setup-node@v4
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]'))))) && steps.publish_intent.outputs.publish == 'true'
         with:
           node-version: '8.16.2'
       - name: Publish verified experimental Store source tree
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]'))))) && steps.publish_intent.outputs.publish == 'true'
         env:
           SOURCE_SHA: ${{ github.sha }}
         run: |
@@ -100,7 +114,7 @@ jobs:
           cp -a store-candidate/. "$target/"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
           cp store-package/verification.json "$target/verification.json"
-          printf '%s\n' '# TubeHaus MGU V2.3B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.3: Clean cinema layout hides app chrome and returns by touch or iDrive press to a persistent in-app player window. BMW status/back controls retained. UI behavior verified with mocked playback; on-car renderer and complete video playback remain unverified. Direct public search and AAC audio candidate retained; video authorization unchanged. No PiP or video-in-motion override.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus MGU V2.4B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.4: Portuguese Latin glyphs, no bottom command bar, Store uplink DNS and direct JSON search diagnostics. Search response and renderer behavior on the car remain unverified; full video playback pending. Video authorization unchanged. No PiP or video-in-motion override.' > "$target/README.md"
           git -C "$target" add -A
           git -C "$target" diff --cached --quiet || git -C "$target" commit -m "Experimental Store beta from $SOURCE_SHA"
           git -C "$target" push origin HEAD:refs/heads/store-beta

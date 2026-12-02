@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -58,7 +60,7 @@ jobs:
           path: store-candidate/
           if-no-files-found: error
       - name: Validate beta before publishing
-        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -66,15 +68,17 @@ jobs:
           npm run bench:shm
           node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
       - uses: actions/setup-node@v4
-        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         with:
           node-version: '8.16.2'
       - name: Publish verified experimental Store source tree
-        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         env:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -eu
+          SOURCE_SHA=$(git rev-parse HEAD)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git log -1 --format=%B | grep -Fq '[publish-store-beta]'; then echo 'No explicit beta publication marker'; exit 0; fi
           for f in apps/tubehaus_mgu/*.js apps/tubehaus_mgu/*.cjs; do node --check "$f"; done
           node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
           git config user.name "TubeHaus build"

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6-dev — 2026-12-02
+- Patch pinned App Kit with documented native video resource support without replacing original lifecycle or foreground gate.
+- Connect authorized HTTPS decoder to guarded I420 video output, add DROP_VIDEO cleanup.
+- Add native BMW audio-only adapter and optional OAP audio interfaces; four mock call scenarios passed.
+- Three desktop FFmpeg/file integration tests passed on initial output module; no live renderer or BMW audio test.
+- Store staging applies verified source patch; package build and real-car UI playback remain unvalidated.
+
+
 ## 0.1.5-dev — 2026-12-02
 - Ten Android-inspired navigation sections in all eight languages; native canvas keyboard and user-triggered metadata search.
 - Persistent bounded local library, favorites, watch later, saved playlist, channel subscriptions, plus history/resume and multiple-playlist model APIs.

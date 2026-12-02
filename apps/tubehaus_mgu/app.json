@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Experimental native media browser. Playback not enabled.",
-  "version": "0.1.0",
+  "description": "Experimental native media browser with motorsport theme and fullscreen preview. Playback disabled.",
+  "version": "0.1.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -31,7 +31,11 @@
         ],
         [
           "BTN_PAGE",
-          "Page"
+          "View"
+        ],
+        [
+          "BTN_MODE",
+          "Fit / Fill"
         ],
         [
           "BTN_REFRESH",

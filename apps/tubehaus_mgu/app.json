@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU V2.7B",
-  "description": "Experimental ID7: independent thumbnails and TubeHaus video worker. Requires own player dependencies; no Bube installation. In-car playback and sound not verified.",
+  "description": "Independent ID7 media browser with full-width native layer, automatic BMW parked-state detection and direct thumbnails. In-car playback and audio remain unverified.",
   "version": "0.2.7",
   "vendor": "custom",
   "loggingId": "OATH",
@@ -145,8 +145,8 @@
     },
     "de.bmw.infrastructure.VehicleInformation": {
       "_instances": "1",
-      "statusGearboxDrive": "s",
-      "DataPowerTrain2": "s",
+      "statusGearboxDrive": "rs",
+      "DataPowerTrain2": "rs",
       "_optional": "read-only gearbox and selector position; getters subject to firmware"
     },
     "de.bmw.infotainment.lifecycle.lifecycle.Lifecycle": {

@@ -1,4 +1,4 @@
-# TubeHaus-MGU — 0.0.4-dev
+# TubeHaus-MGU — 0.0.5-dev
 
 Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. No installable MGU application, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
 
@@ -28,5 +28,9 @@ No third-party source is included. Choose and document compatible license and at
 
 The independent MGVF/I420 codec and offline fixture helper implement the documented renderer format without connecting to a vehicle. See [native protocol milestone](docs/NATIVE-PROTOCOL.md). Twelve simulated codec assertions passed; actual renderer and FFmpeg CLI interoperability have not been tested.
 
+## Upstream reuse
+
+The original MIT ShmVideo module is vendored with its license and source blob SHA. Five 720p frames, stale reference rejection and cleanup passed with an in-memory filesystem substitute. Run `node tools/shm-bench.cjs` on a desktop for the real filesystem check (not executed yet). See [integration notes](docs/UPSTREAM-INTEGRATION.md). Store source builds can link against the stock BMW SDK on the unit; an installable source manifest is not ready.
+
 ## Release status
-0.0.4-dev: desktop preview, fullscreen geometry, fail-closed adapter contract and offline native frame codec. No native firmware validation, YouTube integration or MGU Store manifest yet.
+0.0.5-dev: desktop preview, fullscreen geometry, fail-closed adapter contract and offline native frame codec. No native firmware validation, YouTube integration or MGU Store manifest yet.

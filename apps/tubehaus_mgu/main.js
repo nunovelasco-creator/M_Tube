@@ -12,6 +12,7 @@ const playback=require('./playback');
 const sources=require('./media-sources');
 const nativeVideo=require('./native-video');
 const nativeAudio=require('./native-audio');
+const vehicleState=require('./vehicle-state');
 const W=1600,H=520;
 const demo=[{id:'sample00001',title:'Panoramic player — Fit / Fill / Stretch',author:'Local UI demo',seconds:0},{id:'sample00002',title:'Media library',author:'Local UI demo',seconds:0}];
 mgu.run({async start(ctx){
@@ -33,10 +34,13 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  function useKey(i){const k=keys[i];if(k==='enter'){refresh();return;}if(k==='clear')query='';else if(k==='backspace')query=query.slice(0,-1);else if(query.length<120)query+=k==='space'?' ':k;dirty();}
  function dirty(){rev++;}
  const media=mediaSession.createMediaSession(dirty),view=playerView.createPlayerView();
- // App Kit currently has no verified mediaAuthorization provider. Missing or unknown authorization denies playback.
+ // Live BMW observation is separate from the independent platform authorization port.
+ // Do not assume a power enum or treat the application being open as permission.
  let globalStopped=false,closed=false;
  const platformAuthorization=ctx.mediaAuthorization;
- const authorization={allowed:kind=>!globalStopped&&!closed&&!!platformAuthorization&&typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed(kind)===true,audioOnly:f=>!!platformAuthorization&&typeof platformAuthorization.audioOnly==='function'&&platformAuthorization.audioOnly(f)===true};
+ let observedVehicle={speedKmh:null,gearbox:null,selection:null,power:null,parked:false};
+ const vehicle=vehicleState.watchVehicle(ctx,v=>{const changed=JSON.stringify(v)!==JSON.stringify(observedVehicle);observedVehicle=v;if(changed){dirty();player.check();}});
+ const authorization={allowed:kind=>!globalStopped&&!closed&&!!platformAuthorization&&typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed(kind)===true&&(kind!=='video'||vehicle.snapshot().parked===true),audioOnly:f=>!!platformAuthorization&&typeof platformAuthorization.audioOnly==='function'&&platformAuthorization.audioOnly(f)===true};
  const native=nativeVideo.createNativeVideo({ctx:ctx,authorization:{allowed:()=>!!authorization&&authorization.allowed('video')===true&&page==='fullscreen'},record:require('./kit/record'),redraw:dirty});
  const player=playback.createPlayback({authorization:authorization,sources:()=>sourceRows,change:dirty,ended:r=>{status=r&&r.reason==='ended'?'stopped':'mediaError';dirty();},open:(kind,source,permit)=>{
   if(kind==='video'){const done=native.start(source.video);return {done:done,stop:()=>native.stop()};}
@@ -46,14 +50,14 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  ui.onClick('BTN_PLAY',()=>requestPlay(page==='audio'?'audio':'video'));
  ui.onClick('BTN_STOP',()=>{player.stop('user-stop');status='stopped';dirty();});
  function go(p){if(p!=='fullscreen'&&player.snapshot()&&player.snapshot().kind==='video')player.stop('view-changed');page=view.set(p);if(p!=='details')actionIndex=-1;dirty();}
- function shutdown(){closed=true;cancel();player.stop('shutdown');media.close();go('library');status='stopped';try{if(ctx.controller)ctx.controller.grab(false);}catch(e){}try{if(ui.close)Promise.resolve(ui.close('MAIN')).catch(()=>{});}catch(e){}}
+ function shutdown(){closed=true;vehicle.stop();cancel();player.stop('shutdown');media.close();go('library');status='stopped';try{if(ctx.controller)ctx.controller.grab(false);}catch(e){}try{if(ui.close)Promise.resolve(ui.close('MAIN')).catch(()=>{});}catch(e){}}
  ui.onClick('BTN_SHUTDOWN',shutdown);
  ui.onClick('BTN_AUDIO',()=>{go(view.closeVideo());requestPlay('audio');});
  ui.onClick('BTN_SECTION',()=>selectSection(sections[(sections.indexOf(section)+1)%sections.length]));
  ui.onClick('BTN_ACTION',()=>{if(section==='search'&&page==='library'){editing=!editing;dirty();return;}if(rows[selected]&&demo.indexOf(rows[selected])<0){go('details');actionIndex=rows[selected].channel?3:0;dirty();}});
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(page!=='fullscreen'&&x>=20&&x<=90&&y>=10&&y<=65){shutdown();return;}if(page==='fullscreen'){if(y>=H-52&&x>=W-230){go(view.closeVideo());requestPlay('audio');}return;}if(x<220&&y>=80&&y<500){selectSection(sections[Math.floor((y-80)/42)]);return;}if(page==='audio'&&x>=284&&x<=584&&y>=312&&y<=370){requestPlay('video');return;}if(page==='library'&&section==='search'&&editing&&x>=246&&x<1546&&y>=186&&y<426){const i=Math.floor((y-186)/60)*10+Math.floor((x-246)/130);if(i<keys.length)useKey(i);return;}if(page==='library'&&section==='search'&&y>=80&&y<130&&x>=246){editing=true;dirty();return;}if(page==='library'&&!editing&&x>=246&&x<886&&y>=131&&y<461){const i=Math.floor(selected/5)*5+Math.floor((y-131)/66);if(rows[i]){selected=i;go('details');}return;}if(page==='details'&&x>=1200&&x<1570&&y>=225&&y<425){const i=Math.floor((y-225)/50);if(i<actions.length)doAction(i);}});
- if(ctx.app&&typeof ctx.app.on==='function')ctx.app.on('shutdown',()=>{closed=true;cancel();player.stop('shutdown');media.close();});
- if(typeof ctx.onPanic==='function')ctx.onPanic(on=>{globalStopped=on!==false;media.globalStop(on);if(on){cancel();player.stop('global-stop');status='stopped';dirty();}});
+ if(ctx.app&&typeof ctx.app.on==='function')ctx.app.on('shutdown',()=>{closed=true;vehicle.stop();cancel();player.stop('shutdown');media.close();});
+ if(typeof ctx.onPanic==='function')ctx.onPanic(on=>{globalStopped=on!==false;media.globalStop(on);if(on!==false){vehicle.stop();cancel();player.stop('global-stop');status='stopped';dirty();}else if(visible()&&!closed)vehicle.start().catch(()=>vehicle.stop());});
  function cancel(){generation++;if(request){request.cancel();request=null;}}
  function visible(){return typeof ui.isVisible==='function'&&ui.isVisible('MAIN')===true;}
  function refresh(){
@@ -72,10 +76,11 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  ui.onClick('BTN_PAGE',()=>{go(view.cycle());});
  ui.onClick('BTN_MODE',()=>{mode=(mode+1)%3;dirty();});
  ui.onClick('BTN_REFRESH',()=>{if(section==='search')refresh();else selectSection(section);});
- if(typeof ui.onVisible==='function')ui.onVisible((name,on)=>{if(name==='MAIN'){media.visibility(on);if(!on){cancel();player.hidden();go(view.hide());if(!media.state().shutdown)status='hidden';}else if(media.state().shutdown){closed=false;media.reopen();}drawn=-1;dirty();}});
+ if(typeof ui.onVisible==='function')ui.onVisible((name,on)=>{if(name==='MAIN'){media.visibility(on);if(!on){vehicle.stop();cancel();player.hidden();go(view.hide());if(!media.state().shutdown)status='hidden';}else {if(media.state().shutdown){closed=false;media.reopen();}if(!globalStopped&&!closed)vehicle.start().catch(()=>vehicle.stop());}drawn=-1;dirty();}});
  settings.onChange(()=>{translateButtons();dirty();});
  translateButtons();
  selectSection('home');
+ if(visible()&&!globalStopped&&!closed)vehicle.start().catch(()=>vehicle.stop());
  if(lib.loadError()){status='saveError';dirty();}
  function render(){
   if(!visible()){cancel();player.hidden();return;}
@@ -114,7 +119,9 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    label('⏻',41,43,23);stripe(26,54,53,3);
    label('TubeHaus MGU',99,47,37);
    label(t('browser'),530,46,19,C.dim);
-   stripe(1300,18,240,37);
+   stripe(1460,18,100,37);
+   const v=vehicle.snapshot(),speed=v.speedKmh===null?'—':v.speedKmh.toFixed(2),gear=v.gearbox==='P'&&v.selection==='P'?'P':v.gearbox&&v.selection?'—':'?';
+   label(speed+' km/h  ·  '+gear,1120,47,19,v.parked?C.cyan:C.dim);
    rect(0,75,220,H-75,C.panel);
    sections.forEach((name,i)=>{
     const y=80+i*42,active=section===name;

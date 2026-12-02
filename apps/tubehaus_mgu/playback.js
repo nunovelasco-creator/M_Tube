@@ -7,7 +7,7 @@ function createPlayback(o){
  function allowed(kind){
   try{return o.authorization&&o.authorization.allowed(kind)===true;}catch(e){return false;}
  }
- function stop(reason){const a=active;active=null;serial++;if(a&&a.handle)a.handle.stop(reason||'stopped');notify();}
+ function stop(reason){const a=active;active=null;serial++;if(a&&a.handle){a.handle.stop(reason||'stopped');notify();return Promise.resolve(a.handle.done).catch(()=>{});}notify();return Promise.resolve();}
  function start(item,kind){
   if(kind!=='video'&&kind!=='audio')throw Error('Invalid media kind');
   if(!item||!allowed(kind))throw Error('Playback not authorized');

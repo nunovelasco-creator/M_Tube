@@ -1,6 +1,6 @@
 {
   "name": "tubehaus-mgu-prototype",
-  "version": "0.2.10-dev",
+  "version": "0.3.1-dev",
   "private": true,
   "type": "module",
   "engines": {

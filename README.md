@@ -1,3 +1,3 @@
-# TubeHaus MGU V2.9B — experimental independent build
+# Retired TubeHaus MGU Store beta
 
-Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.9: Local H264 self-test with no display, one-second native audio test, exact network error diagnostics, physical screen and parking-brake reporting. Immersive 1920x720 ID7 layer, BMW exit control, fresh subscribed park evidence and playback-blocking diagnostics. Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer; unknown or moving vehicle state fails closed. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.
+No applications or components are advertised by this catalog. The previous V2.9B build is retained only as historical reference in `legacy-store-beta`. Active development: `v3.1-rebuild`. There is no installable V3.1 release yet.

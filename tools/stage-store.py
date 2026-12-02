@@ -2,6 +2,7 @@
 """Stage a private, unvalidated Store source-tree candidate; never install or publish."""
 import argparse, base64, hashlib, json, pathlib, shutil, subprocess
 PIN = "3ec77496db8683bb3d24ad3ac6facb05022625c4"
+CODEC_PIN = "78b3a951da22ba338959b92ccbc83ede7cc6289c"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 def patch_video_kit(out):
     manifest=json.loads((ROOT/"packaging"/"video-kit-patch.json").read_text(encoding="utf-8"))
@@ -20,18 +21,30 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--kit", required=True, type=pathlib.Path)
     p.add_argument("--out", required=True, type=pathlib.Path)
+    p.add_argument("--codec", required=True, type=pathlib.Path)
     a=p.parse_args()
     kit=a.kit.resolve(); out=a.out.resolve()
     if out.exists(): raise SystemExit("Output must not exist")
     actual=subprocess.check_output(["git","-C",str(kit),"rev-parse","HEAD"],text=True).strip()
     if actual!=PIN: raise SystemExit("Wrong App Kit revision")
     if subprocess.check_output(["git","-C",str(kit),"status","--porcelain"],text=True).strip(): raise SystemExit("App Kit checkout must be clean")
+    codec=a.codec.resolve()
+    if subprocess.check_output(["git","-C",str(codec),"rev-parse","HEAD"],text=True).strip()!=CODEC_PIN: raise SystemExit("Wrong codec revision")
+    if subprocess.check_output(["git","-C",str(codec),"status","--porcelain"],text=True).strip(): raise SystemExit("Codec checkout must be clean")
+    wasm=(codec/"apps"/"media"/"h264.wasm").read_bytes()
+    if not wasm.startswith(b"\x00asm\x01\x00\x00\x00") or len(wasm)>1024*1024: raise SystemExit("Invalid decoder WASM")
+    blob=hashlib.sha1(b"blob "+str(len(wasm)).encode()+b"\x00"+wasm).hexdigest()
+    if blob!=subprocess.check_output(["git","-C",str(codec),"rev-parse",CODEC_PIN+":apps/media/h264.wasm"],text=True).strip(): raise SystemExit("Codec binary hash mismatch")
     out.mkdir(parents=True)
     shutil.copytree(kit/"kit",out/"kit",ignore=shutil.ignore_patterns("__pycache__","oap-sdk",".git","node_modules"))
     shutil.copy2(kit/"LICENSE",out/"LICENSE-AppKit")
     patch_video_kit(out)
     shutil.copy2(ROOT/"packaging"/"LICENSE-MediaClient",out/"LICENSE-MediaClient")
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu",out/"apps"/"tubehaus_mgu")
+    adir=out/"apps"/"tubehaus_mgu"
+    (adir/"h264.wasm").write_bytes(wasm)
+    (adir/"NOTICE").write_text("Bundled decoder code: MGU Media Client, MIT; tinyh264 WASM, Apache-2.0.\nPinned source: "+CODEC_PIN+"\n\n"+(ROOT/"packaging"/"LICENSE-MediaClient").read_text(encoding="utf-8")+"\n"+(ROOT/"packaging"/"LICENSE-tinyh264").read_text(encoding="utf-8"),encoding="utf-8")
+    shutil.copy2(ROOT/"packaging"/"LICENSE-tinyh264",out/"LICENSE-tinyh264")
     shutil.copy2(ROOT/"packaging"/"mgu-repo.json",out/"mgu-repo.json")
     shutil.copy2(ROOT/"packaging"/"README.md",out/"README.md")
     # The upstream builder copies .js only, so stage the CommonJS local decoder under that extension.

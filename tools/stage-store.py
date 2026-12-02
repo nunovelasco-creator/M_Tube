@@ -1,8 +1,21 @@
 #!/usr/bin/env python3
 """Stage a private, unvalidated Store source-tree candidate; never install or publish."""
-import argparse, base64, json, pathlib, shutil, subprocess
+import argparse, base64, hashlib, json, pathlib, shutil, subprocess
 PIN = "3ec77496db8683bb3d24ad3ac6facb05022625c4"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+def patch_video_kit(out):
+    manifest=json.loads((ROOT/"packaging"/"video-kit-patch.json").read_text(encoding="utf-8"))
+    if manifest["baseRevision"]!=PIN: raise SystemExit("Video patch revision mismatch")
+    for item in manifest["files"]:
+        target=out/item["path"]
+        raw=target.read_bytes()
+        blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()
+        if blob!=item["baseBlob"]: raise SystemExit("Unexpected App Kit file: "+item["path"])
+        content=raw.decode("utf-8")
+        for op in item["operations"]:
+            if content.count(op["old"])!=op["count"]: raise SystemExit("Video patch does not apply: "+item["path"])
+            content=content.replace(op["old"],op["new"])
+        target.write_bytes(content.encode("utf-8"))
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--kit", required=True, type=pathlib.Path)
@@ -16,9 +29,14 @@ def main():
     out.mkdir(parents=True)
     shutil.copytree(kit/"kit",out/"kit",ignore=shutil.ignore_patterns("__pycache__","oap-sdk",".git","node_modules"))
     shutil.copy2(kit/"LICENSE",out/"LICENSE-AppKit")
+    patch_video_kit(out)
+    shutil.copy2(ROOT/"packaging"/"LICENSE-MediaClient",out/"LICENSE-MediaClient")
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu",out/"apps"/"tubehaus_mgu")
     shutil.copy2(ROOT/"packaging"/"mgu-repo.json",out/"mgu-repo.json")
     shutil.copy2(ROOT/"packaging"/"README.md",out/"README.md")
+    # The upstream builder copies .js only, so stage the CommonJS local decoder under that extension.
+    decoder=out/"apps"/"tubehaus_mgu"/"local-player.cjs"
+    if decoder.exists(): decoder.rename(decoder.with_suffix(".js"))
     icon=out/"apps"/"tubehaus_mgu"/"icon.png.b64"
     data=base64.b64decode(icon.read_text(encoding="ascii").strip(),validate=True)
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data)>128*1024: raise SystemExit("Invalid Store icon")

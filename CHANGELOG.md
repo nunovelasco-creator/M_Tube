@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1-dev — 2026-12-02
+- Native OAP browser source with motorsport palette and fullscreen preview; no climate controls.
+- Experimental metadata-only HTTPS client using existing MGU Store connectivity.
+- Owner reported Windows preview appeared to work; no independent native build/renderer tests.
+- Android 2.5.0 parity matrix; correct Android GPL-3.0 vs server AGPL-3.0 distinction.
+- Actual playback, icon packaging, supported media integration and MGU Store package pending.
+
+
 ## 0.0.5-dev — 2026-12-02
 - Imported original MIT-licensed Media Client shared-memory frame writer and license; blob pinned.
 - Five 720p frames, stale reference rejection and cleanup verified against mock filesystem, real desktop filesystem bench added but not executed.

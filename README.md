@@ -1,5 +1,5 @@
-# TubeHaus-MGU
+# TubeHaus MGU — previous development retired
 
-Experimental independent development project for BMW iDrive 7 MGU. Not affiliated with BMW, TubeHaus or YouTube.
+Active development: [V3.1 rebuild](https://github.com/nunovelasco-creator/TubeHaus-mgu/tree/v3.1-rebuild).
 
-The `main` branch is reserved for validated releases. Development takes place on `develop`. No installable release is available yet. Do not deploy experimental builds to the vehicle.
+The previous experimental implementation is frozen at [legacy-v3.1](https://github.com/nunovelasco-creator/TubeHaus-mgu/tree/legacy-v3.1). Do not install or publish it. The new project is not yet installable.

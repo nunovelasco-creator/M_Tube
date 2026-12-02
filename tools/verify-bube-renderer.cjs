@@ -16,7 +16,7 @@ const msg=packets[0];assert.strictEqual(msg.readUInt32LE(0),10);assert.strictEqu
 client.dropNativeImage(id);assert.strictEqual(packets[1].readUInt32LE(0),11);
 const display=Object.create(Display.prototype);
 display.spec={id:'tubehaus_mgu'};display.gpu={ready:true,native:true,touch:true,info:{frontGate:true},area:{x:130,y:82,w:1790,h:638},screen:{w:1920,h:720},place:p=>{display.placement=p},claim:()=>{}};
-display.layout=()=> 'full';display._grab=()=>{};display._hmiBar=()=>{};display.recorders=new Map();display.log={info(){}};display.layoutHandlers=[];display.screen={name:'MAIN',bar:false};display.ui={isVisible:()=>true,hasFocus:()=>true};display.buttons=()=>[];
+display.layout=()=> 'full';display._grab=()=>{};display._hmiBar=()=>{};display.recorders=new Map();display.log={info(){}};display.layoutHandlers=[];display.screen={name:'MAIN',bar:false};display.ui={isVisible:name=>name==='MAIN',hasFocus:()=>true};display.buttons=()=>[];
 display._place();assert.strictEqual(display.place.tubeArea,true);assert.deepStrictEqual([display.place.x,display.place.y,display.place.w,display.place.h],[130,82,1790,638]);assert.strictEqual(display.barH(),0);display.tubeCinema=true;assert.deepStrictEqual(display.cinemaArea(),{x:0,y:0,w:1790,h:638});
 display.gpu.area={x:0,y:0,w:9999,h:9999};assert.strictEqual(display.tubeArea(),null);
 console.log('Native IMAGE wire format, single upload under socket backpressure, removal, app area 1790x638 and cinema geometry passed.');

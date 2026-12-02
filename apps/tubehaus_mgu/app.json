@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU",
-  "description": "Experimental ID7 beta: cinema playback layout and touch/iDrive return to in-app player. Direct search and AAC candidate; vehicle playback unverified.",
+  "title": "TubeHaus MGU V2.3B",
+  "description": "Experimental ID7: cinema playback layout and touch/iDrive return to in-app player. Direct search and AAC candidate; vehicle playback unverified.",
   "version": "0.2.3",
   "vendor": "custom",
   "loggingId": "OATH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU",
+      "title": "TubeHaus MGU V2.3B",
       "buttons": [
         [
           "BTN_PREV",

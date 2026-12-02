@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8-dev — 2026-12-02
+- Read-only SOME/IP observation of speed, both selector/gearbox fields and power state.
+- Fresh zero speed plus explicit P in both fields required for the candidate parked state; stale, conflicting and invalid values denied.
+- Reject delayed replies after contradictory movement events; release signal proxies on hide and shutdown.
+- UI shows observed speed and P; 10 mocked checks passed. Independent platform authorization, power mapping, physical MGU validation and installable package remain pending.
+
+
 ## 0.1.7-dev — 2026-12-02
 - Prior CI confirmed 82/82 tests and Store source candidate staging success.
 - Connect native Play/Stop/audio/shutdown to playback adapters and explicit authorized source catalog.

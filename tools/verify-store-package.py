@@ -20,7 +20,7 @@ with tarfile.open(a.archive,"r:gz") as t:
     assert pkg["mguHmi"]==["ID7"]
     assert pkg.get("mguAppStartType")!="autostart"
     assert pkg["main"]=="javascript/app.js"
-    for n in ("manifest.json","permissions.json","config/base.json","javascript/app.js","javascript/kit/mgu.js","javascript/native-audio.js","javascript/clip-session.js","javascript/clip-worker.js","javascript/portable-codec.js","javascript/NOTICE","javascript/h264.wasm","rhmiData/uiDescriptions/ID7/application.xml","rhmiData/uiDescriptions/ID7/uiDescription.json"):
+    for n in ("manifest.json","permissions.json","config/base.json","javascript/app.js","javascript/kit/mgu.js","javascript/native-audio.js","javascript/public-media.js","javascript/aac-file.js","javascript/server-media.js","javascript/clip-session.js","javascript/clip-worker.js","javascript/portable-codec.js","javascript/NOTICE","javascript/h264.wasm","rhmiData/uiDescriptions/ID7/application.xml","rhmiData/uiDescriptions/ID7/uiDescription.json"):
         assert len(read(n))>0,n
     assert read("javascript/h264.wasm")[:8]==b"\x00asm\x01\x00\x00\x00"
     app=json.loads(read("rhmiData/application.json"))["application"]

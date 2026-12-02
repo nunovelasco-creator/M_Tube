@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7-dev — 2026-12-02
+- Prior CI confirmed 82/82 tests and Store source candidate staging success.
+- Connect native Play/Stop/audio/shutdown to playback adapters and explicit authorized source catalog.
+- Require real platform authorization; no bypass or guessed state. Current App Kit does not supply this port; actual media starts remain blocked.
+- Add controller, source validation and native entrypoint tests; new CI unverified.
+
+
 ## 0.1.6-dev — 2026-12-02
 - Patch pinned App Kit with documented native video resource support without replacing original lifecycle or foreground gate.
 - Connect authorized HTTPS decoder to guarded I420 video output, add DROP_VIDEO cleanup.

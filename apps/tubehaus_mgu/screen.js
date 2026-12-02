@@ -22,6 +22,10 @@ function createScreen(o){
    nav.library.forEach((k,i)=>add('library-'+k,246,135+i*80,1320,68,title(k),k,()=>n.open(k)));
   }else if(cur.route==='settings'){
    (data.categories||[]).slice(0,12).forEach((r,i)=>add('settings-'+r[0],246+i%3*444,135+Math.floor(i/3)*94,430,80,pt()?r[1]:r[2],'settings',()=>o.setting(r[0])));
+  }else if(cur.route==='search'&&playing(data)){
+   add('video-window',246,135,768,432,'','',toggleVideo,true);
+   const items=Array.isArray(data.items)?data.items:[],start=Math.floor(cur.selection/5)*5;
+   items.slice(start,start+5).forEach((v,i)=>add('item-'+v.id,1040,135+i*82,526,74,String(v.title||''),'',()=>{n.select(start+i);o.video(v);}));
   }else if(cur.route==='home'){
    const shelves=nav.homeRows(data);
    if(playing(data)){
@@ -45,6 +49,7 @@ function createScreen(o){
   function label(s,x,y,size,color){cv.text(s,x,y,size,color,{literal:true});}
   label('TubeHaus',28,45,34,'#f2f5fa');label('MGU V3.1',225,45,19,'#9eb0c4');
   const cur=n.current();label(title(cur.route),246,113,28,'#f2f5fa');
+  if(playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,113,24,'#f2f5fa');
   targets.forEach(b=>{
    const focus=b.id===focusId;
    if(b.id==='video-window'){theme.panel(cv,b.x-3,b.y-3,b.w+6,b.h+6,10,focus);cv.fillRect(b.x,b.y,b.w,b.h,'#000000');o.drawVideo(cv,{x:b.x,y:b.y,w:b.w,h:b.h});return;}

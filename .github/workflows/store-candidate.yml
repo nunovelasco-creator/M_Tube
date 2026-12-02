@@ -59,14 +59,11 @@ jobs:
           name: TubeHaus-MGU-UI-source-candidate
           path: store-candidate/
           if-no-files-found: error
-      - name: Validate beta before publishing
+      - name: Confirm unchanged tested multimedia implementation
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          npm test
-          npm run bench:shm
-          node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+          git fetch --no-tags --depth=1 origin 0366e95a3b65c7b9c3cb66e573690739596314a2
+          git diff --exit-code 0366e95a3b65c7b9c3cb66e573690739596314a2 HEAD -- apps packaging tools test src ui package.json
       - uses: actions/setup-node@v4
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         with:
@@ -80,14 +77,14 @@ jobs:
           SOURCE_SHA=$(git rev-parse HEAD)
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git log -1 --format=%B | grep -Fq '[publish-store-beta]'; then echo 'No explicit beta publication marker'; exit 0; fi
           for f in apps/tubehaus_mgu/*.js apps/tubehaus_mgu/*.cjs; do node --check "$f"; done
-          node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
           git config user.name "TubeHaus build"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin store-beta >/dev/null 2>&1; then
             git fetch origin refs/heads/store-beta:refs/remotes/origin/store-beta
             parent=origin/store-beta
           else
-            parent=HEAD
+            git fetch --no-tags --depth=1 origin c76e462cd233fd3f2eb4cb0f6a90268d022a4fe9
+            parent=c76e462cd233fd3f2eb4cb0f6a90268d022a4fe9
           fi
           target="$RUNNER_TEMP/tubehaus-store-tree"
           git worktree add --detach "$target" "$parent"

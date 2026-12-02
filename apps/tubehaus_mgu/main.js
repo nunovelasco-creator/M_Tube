@@ -14,6 +14,9 @@ const nativeVideo=require('./native-video');
 const nativeAudio=require('./native-audio');
 const vehicleState=require('./vehicle-state');
 const compatibility=require('./compatibility');
+const audioPolicy=require('./audio-policy');
+const onlineAudio=require('./online-audio');
+const clips=require('./clip-session');
 const W=1600,H=520;
 const demo=[{id:'sample00001',title:'Panoramic player — Fit / Fill / Stretch',author:'Local UI demo',seconds:0},{id:'sample00002',title:'Media library',author:'Local UI demo',seconds:0}];
 mgu.run({async start(ctx){
@@ -41,22 +44,32 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  const platformAuthorization=ctx.mediaAuthorization;
  let observedVehicle={speedKmh:null,gearbox:null,selection:null,power:null,parked:false};
  const vehicle=vehicleState.watchVehicle(ctx,v=>{const changed=JSON.stringify(v)!==JSON.stringify(observedVehicle);observedVehicle=v;if(changed){dirty();player.check();}});
- const authorization={allowed:kind=>!globalStopped&&!closed&&!!platformAuthorization&&typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed(kind)===true&&(kind!=='video'||vehicle.snapshot().parked===true),audioOnly:f=>!!platformAuthorization&&typeof platformAuthorization.audioOnly==='function'&&platformAuthorization.audioOnly(f)===true};
+ const authorization={allowed:kind=>{if(globalStopped||closed)return false;const v=vehicle.snapshot();if(kind==='audio')return audioPolicy.awake(v.power)&&!!ctx.signals&&typeof ctx.signals.proxy==='function'&&typeof ctx.signals.call==='function'&&(!platformAuthorization||(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('audio')===true));return !!platformAuthorization&&typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('video')===true&&v.parked===true;},audioOnly:f=>{try{return onlineAudio.waveInfo(fs.readFileSync(f)).seconds>0;}catch(e){return false;}}};
+ let activeClip=null;
+ function openAudio(o){return nativeAudio.startNativeAudio({sig:ctx.signals,root:o.root,file:o.file,allowed:o.allowed,audioOnly:o.audioOnly});}
  const native=nativeVideo.createNativeVideo({ctx:ctx,authorization:{allowed:()=>!!authorization&&authorization.allowed('video')===true&&page==='fullscreen'},record:require('./kit/record'),redraw:dirty});
- const player=playback.createPlayback({authorization:authorization,sources:()=>sourceRows,change:dirty,ended:r=>{status=r&&r.reason==='ended'?'stopped':'mediaError';dirty();},open:(kind,source,permit)=>{
-  if(kind==='video'){const done=native.start(source.video);return {done:done,stop:()=>native.stop()};}
-  return nativeAudio.startNativeAudio({sig:ctx.signals,root:path.join(ctx.dataDir,'audio'),file:path.join(ctx.dataDir,'audio',source.audio),allowed:permit,audioOnly:f=>!!authorization&&typeof authorization.audioOnly==='function'&&authorization.audioOnly(f)===true});
+ const player=playback.createPlayback({authorization:authorization,sources:()=>sourceRows,change:()=>{dirty();},ended:r=>{activeClip=null;if(!visible())vehicle.stop();status=r&&r.reason==='ended'?'stopped':'mediaError';dirty();},open:(kind,source,permit)=>{
+  if(kind==='video'){
+   if(source.videoFormat==='ts'){
+    const h=clips.startClip({root:ctx.dataDir,videoUrl:source.video,audioUrl:source.audioUrl,videoAllowed:()=>native.allowed(),audioAllowed:()=>authorization.allowed('audio'),record:require('./kit/record'),redraw:dirty,drop:id=>{const g=ctx.display.gpu;if(g&&typeof g.dropVideo==='function')g.dropVideo(id);},openAudio:openAudio});
+    activeClip=h;h.done.then(()=>{if(activeClip===h){activeClip=null;dirty();}});return h;
+   }
+   const done=native.start(source.video);return {done:done,stop:()=>native.stop()};
+  }
+  if(source.audioUrl)return onlineAudio.startOnlineAudio({root:ctx.dataDir,url:source.audioUrl,allowed:permit,open:openAudio});
+  return openAudio({root:path.join(ctx.dataDir,'audio'),file:path.join(ctx.dataDir,'audio',source.audio),allowed:permit,audioOnly:authorization.audioOnly});
  }});
  function requestPlay(kind){const item=rows[selected];if(!item||item.channel)return;try{sourceRows=sources.readSources(ctx.dataDir);}catch(e){status='mediaError';dirty();return;}if(!sourceRows.some(v=>v.id===item.id&&v[kind])){status='sourceMissing';dirty();return;}if(!player.allowed(kind)){status='blocked';dirty();return;}go(kind==='video'?'fullscreen':'audio');try{player.start(item,kind);status='requested';}catch(e){status='mediaError';}dirty();}
  ui.onClick('BTN_PLAY',()=>requestPlay(page==='audio'?'audio':'video'));
  ui.onClick('BTN_STOP',()=>{player.stop('user-stop');status='stopped';dirty();});
- function go(p){if(p!=='fullscreen'&&player.snapshot()&&player.snapshot().kind==='video')player.stop('view-changed');page=view.set(p);if(p!=='details')actionIndex=-1;dirty();}
- function shutdown(){closed=true;vehicle.stop();cancel();player.stop('shutdown');media.close();go('library');status='stopped';try{if(ctx.controller)ctx.controller.grab(false);}catch(e){}try{if(ui.close)Promise.resolve(ui.close('MAIN')).catch(()=>{});}catch(e){}}
+ function go(p){if(p!=='fullscreen'&&player.snapshot()&&player.snapshot().kind==='video')player.hidden();page=view.set(p);if(p!=='details')actionIndex=-1;dirty();}
+ function shutdown(){closed=true;vehicle.stop();cancel();player.stop('shutdown');media.close();go('library');status='stopped';try{if(ui.close)Promise.resolve(ui.close('MAIN')).catch(()=>{});}catch(e){}}
  ui.onClick('BTN_SHUTDOWN',shutdown);
- ui.onClick('BTN_AUDIO',()=>{go(view.closeVideo());requestPlay('audio');});
+ function audioOnly(){const continuing=player.hidden();go(view.closeVideo());if(!continuing)requestPlay('audio');}
+ ui.onClick('BTN_AUDIO',audioOnly);
  ui.onClick('BTN_SECTION',()=>selectSection(sections[(sections.indexOf(section)+1)%sections.length]));
  ui.onClick('BTN_ACTION',()=>{if(section==='search'&&page==='library'){editing=!editing;dirty();return;}if(rows[selected]&&demo.indexOf(rows[selected])<0){go('details');actionIndex=rows[selected].channel?3:0;dirty();}});
- if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(page!=='fullscreen'&&x>=20&&x<=90&&y>=10&&y<=65){shutdown();return;}if(page==='fullscreen'){if(y>=H-52&&x>=W-230){go(view.closeVideo());requestPlay('audio');}return;}if(x<220&&y>=80&&y<500){selectSection(sections[Math.floor((y-80)/38)]);return;}if(page==='audio'&&x>=284&&x<=584&&y>=312&&y<=370){requestPlay('video');return;}if(page==='library'&&section==='search'&&editing&&x>=246&&x<1546&&y>=186&&y<426){const i=Math.floor((y-186)/60)*10+Math.floor((x-246)/130);if(i<keys.length)useKey(i);return;}if(page==='library'&&section==='search'&&y>=80&&y<130&&x>=246){editing=true;dirty();return;}if(page==='library'&&!editing&&x>=246&&x<886&&y>=131&&y<461){const i=Math.floor(selected/5)*5+Math.floor((y-131)/66);if(rows[i]){selected=i;go('details');}return;}if(page==='details'&&x>=1200&&x<1570&&y>=225&&y<425){const i=Math.floor((y-225)/50);if(i<actions.length)doAction(i);}});
+ if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(page!=='fullscreen'&&x>=20&&x<=90&&y>=10&&y<=65){shutdown();return;}if(page==='fullscreen'){if(y>=H-52&&x>=W-230){audioOnly();}return;}if(x<220&&y>=80&&y<500){selectSection(sections[Math.floor((y-80)/38)]);return;}if(page==='audio'&&x>=284&&x<=584&&y>=312&&y<=370){requestPlay('video');return;}if(page==='library'&&section==='search'&&editing&&x>=246&&x<1546&&y>=186&&y<426){const i=Math.floor((y-186)/60)*10+Math.floor((x-246)/130);if(i<keys.length)useKey(i);return;}if(page==='library'&&section==='search'&&y>=80&&y<130&&x>=246){editing=true;dirty();return;}if(page==='library'&&!editing&&x>=246&&x<886&&y>=131&&y<461){const i=Math.floor(selected/5)*5+Math.floor((y-131)/66);if(rows[i]){selected=i;go('details');}return;}if(page==='details'&&x>=1200&&x<1570&&y>=225&&y<425){const i=Math.floor((y-225)/50);if(i<actions.length)doAction(i);}});
  if(ctx.app&&typeof ctx.app.on==='function')ctx.app.on('shutdown',()=>{closed=true;vehicle.stop();cancel();player.stop('shutdown');media.close();});
  if(typeof ctx.onPanic==='function')ctx.onPanic(on=>{globalStopped=on!==false;media.globalStop(on);if(on!==false){vehicle.stop();cancel();player.stop('global-stop');status='stopped';dirty();}else if(visible()&&!closed)vehicle.start().catch(()=>vehicle.stop());});
  function cancel(){generation++;if(request){request.cancel();request=null;}}
@@ -77,7 +90,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  ui.onClick('BTN_PAGE',()=>{go(view.cycle());});
  ui.onClick('BTN_MODE',()=>{mode=(mode+1)%3;dirty();});
  ui.onClick('BTN_REFRESH',()=>{if(section==='search')refresh();else selectSection(section);});
- if(typeof ui.onVisible==='function')ui.onVisible((name,on)=>{if(name==='MAIN'){media.visibility(on);if(!on){vehicle.stop();cancel();player.hidden();go(view.hide());if(!media.state().shutdown)status='hidden';}else {if(media.state().shutdown){closed=false;media.reopen();}if(!globalStopped&&!closed)vehicle.start().catch(()=>vehicle.stop());}drawn=-1;dirty();}});
+ if(typeof ui.onVisible==='function')ui.onVisible((name,on)=>{if(name==='MAIN'){media.visibility(on);if(!on){cancel();player.hidden();go(view.hide());if(!player.snapshot())vehicle.stop();if(!media.state().shutdown)status='hidden';}else {if(media.state().shutdown){closed=false;media.reopen();}if(!globalStopped&&!closed)vehicle.start().catch(()=>vehicle.stop());}drawn=-1;dirty();}});
  settings.onChange(()=>{translateButtons();dirty();});
  translateButtons();
  selectSection('home');
@@ -111,7 +124,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    label(t('noMedia'),x+w-140,y+h-16,18,C.dim);
   }
   if(page==='fullscreen'){
-   if(!native.draw(cv,0,0,W,H-52))drawPreview(0,0,W,H);
+   if(!(activeClip&&activeClip.draw(cv,0,0,W,H-52))&&!native.draw(cv,0,0,W,H-52))drawPreview(0,0,W,H);
    rect(0,H-52,W,52,C.panel);label(t(status),20,H-16,20,C.dim);
    rect(W-230,H-52,230,52,C.blue);label(t('audioOnly'),W-215,H-16,20);
   }else{
@@ -167,5 +180,5 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
   return ui.image('MAIN_GFX',cv);
  }
  ctx.loop('MAIN',4,render);
- if(log&&log.info)log.info('TubeHaus native browser ready; video disabled');
+ if(log&&log.info)log.info('TubeHaus media browser ready; playback requires native authorization');
 }});

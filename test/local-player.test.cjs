@@ -1,0 +1,10 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {startLocalVideo}=require('../apps/tubehaus_mgu/local-player.cjs');const fs=require('fs');const os=require('os');const path=require('path');const {spawnSync}=require('child_process');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'th-local-'));const file=path.join(root,'sample.mp4');const x=spawnSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=320x180:rate=15','-t','1','-c:v','libx264','-pix_fmt','yuv420p',file]);assert.equal(x.status,0,String(x.stderr));
+const opts={root,file,width:320,height:180,fps:15,allowed:()=>true,frame:()=>true,blank:()=>{}};
+test('real H264 to I420 playback, exact frames and cleanup',async()=>{let n=0,blank=0;const p=startLocalVideo({...opts,frame:(b,m)=>{assert.equal(b.length,86400);assert.equal(m.seq,++n);return true},blank:()=>blank++});const r=await p.done;assert.equal(r.reason,'ended');assert.equal(n,15);assert.equal(blank,1)});
+test('interlock loss stops real decoder',async()=>{let allowed=true,n=0,blank=0;const p=startLocalVideo({...opts,allowed:()=>allowed,frame:()=>{n++;allowed=false;return true},blank:()=>blank++});const r=await p.done;assert.equal(r.reason,'interlock');assert.equal(n,1);assert.equal(blank,1)});
+test('missing permission denies start',()=>assert.throws(()=>startLocalVideo({...opts,allowed:()=>false}),/not permitted/));
+test('reject outside media root',()=>assert.throws(()=>startLocalVideo({...opts,root:path.join(root,'sample.mp4')}),/outside library/));
+test('bad dimensions denied',()=>assert.throws(()=>startLocalVideo({...opts,width:321}),/format/));
+test('sink refusal terminates decoder',async()=>{const p=startLocalVideo({...opts,frame:()=>false});assert.equal((await p.done).reason,'sink-refused')});
+process.on('exit',()=>fs.rmSync(root,{recursive:true,force:true}));

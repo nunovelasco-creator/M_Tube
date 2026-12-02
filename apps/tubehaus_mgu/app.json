@@ -2,7 +2,7 @@
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
   "description": "Native media browser with searchable catalog and local library. Playback disabled pending native integration.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -105,5 +105,29 @@
         ]
       ]
     }
-  ]
+  ],
+  "signals": {
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "connect",
+        "disconnect",
+        "getListMainSources",
+        "getListMainSinks",
+        "getListMainConnections"
+      ],
+      "_optional": "native audio playback, own connection only"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": "OapGenericMedia",
+      "playerState": "r",
+      "currentItemTime": "r",
+      "_methods": [
+        "playFile",
+        "sendButtonEvent",
+        "setTime"
+      ],
+      "_optional": "native audio playback"
+    }
+  }
 }

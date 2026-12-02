@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9-dev — 2026-12-02
+- In-app, read-only compatibility report in eight languages; runtime, renderer, viewport, decoder and BMW signal availability.
+- Node 8.16.2 CI syntax and module-load checks; six simulated compatibility assertions passed, CI pending.
+- Public compatibility matrix and privacy-preserving community issue template; no public release or blanket support claim.
+
+
 ## 0.1.8-dev — 2026-12-02
 - Read-only SOME/IP observation of speed, both selector/gearbox fields and power state.
 - Fresh zero speed plus explicit P in both fields required for the candidate parked state; stale, conflicting and invalid values denied.

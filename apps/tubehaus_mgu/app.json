@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU — Beta",
-  "description": "Experimental independent ID7 media beta. Authorized PCM audio on compatible firmware; video authorization pending. Not validated on a vehicle.",
-  "version": "0.2.1",
+  "description": "Experimental independent ID7 beta. Direct public search, compatible AAC audio candidate, optional TubeHaus server. Native playback unverified; video pending.",
+  "version": "0.2.2",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

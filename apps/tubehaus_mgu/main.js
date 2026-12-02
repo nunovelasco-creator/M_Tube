@@ -93,7 +93,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  function go(p){if(p!=='fullscreen')cinema(false);if(p!=='fullscreen'&&p!=='player'&&player.snapshot()&&player.snapshot().kind==='video')player.hidden();page=view.set(p);if(p!=='details')actionIndex=-1;if(p==='fullscreen'||p==='player')sectionFocus=false;dirty();}
  function playerWindow(){if(page==='fullscreen'){go('player');return true;}return false;}
  function restoreVideo(){const a=player.snapshot();if(a&&a.kind==='video'&&player.allowed('video')){go('fullscreen');return;}requestPlay('video');}
- function stopPlayback(){cancel();player.stop('user-stop');if(page==='fullscreen')go('player');status='stopped';dirty();}
+ function stopPlayback(){cancel();player.stop('user-stop');if(page==='fullscreen')go('player');engineError='';status='stopped';dirty();}
  function shutdown(){closed=true;releaseController();vehicle.stop();cancel();player.stop('shutdown');media.close();go('library');status='stopped';try{if(ui.close)Promise.resolve(ui.close('MAIN')).catch(()=>{});}catch(e){}}
  ui.onClick('BTN_SHUTDOWN',shutdown);
  function audioOnly(){const continuing=player.hidden();go(view.closeVideo());if(!continuing)requestPlay('audio');}

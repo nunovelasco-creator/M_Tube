@@ -1,11 +1,5 @@
-# Mini-player and background audio — 0.1.3-dev
+# Playback views and background audio — 0.1.4-dev
 
-The native canvas now has a mini-player preview, restore-to-fullscreen control, close-video/audio-only view, and shutdown control (header icon and native action). All eight locales include these labels. These controls are layout prototypes, not a connected media player. Closing the preview does not demonstrate uninterrupted audio from a real video.
+The owner explicitly removed Picture-in-Picture (PiP) from the release scope. No floating window within TubeHaus or over BMW menus. The supported UI layouts are library, details, fullscreen and audio-only. Close video selects the audio-only view; restore selects fullscreen. A separate shutdown action stops the session and closes the page. These are currently previews; the actual audio/video backend is not connected.
 
-The separate media-session controller permits a previously started audio session to survive UI navigation only while platform power and audio focus are valid. Unknown power/focus denies starts. Shutdown, power loss and global stop revoke sessions; reopen never restarts one. Native power/focus/audio ports are not connected. Real video requires separate trusted parked-state authorization and must remain within the renderer's permitted foreground region.
-
-At pinned App Kit revision 3ec77496db8683bb3d24ad3ac6facb05022625c4, kit/runtime/display.js checks foreground visibility and focus (including HMI popups); cross-application floating windows are not supported by this integration. Do not bypass the renderer foreground gate, alter inputgate, or cover original BMW safety displays. The mini-player is currently only inside TubeHaus. A cross-app PiP would need an explicitly supported platform surface, independent parked-only enforcement and lifecycle validation.
-
-Mock canvas checks passed: fullscreen to mini, restore, close to audio-only view, restore from audio view, hide resets layout, shutdown closes page; mock audio session survives navigation and stops on shutdown. No native renderer, actual audio continuity or vehicle execution was tested.
-
-Online backend: authorized HTTPS direct MP4 video module added, mock network tests passed (HTTP rejected, denied permission, cancellation, redirects rejected, authorization loss terminates decoder and network). No real online playback yet. Store source candidate staging and CI workflow added, actual source build not verified. Do not deploy.
+Background audio is intended to continue when navigating away, only while the BMW platform permits it and power/audio focus remain valid. No autostart, forced wake or video outside the permitted foreground. Native audio, vehicle state, renderer, streaming playback and Store build are not validated. Do not deploy yet.

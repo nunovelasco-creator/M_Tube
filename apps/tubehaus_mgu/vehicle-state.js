@@ -50,8 +50,7 @@ function watchVehicle(ctx,onChange){
     await sig.onAvailable(p,on=>{if(!live())return;const available=on===true;if(group.available!==available){group.available=available;invalidate(group);}});
     if(!live())return;
     if(typeof sig.on==='function')for(const key of group.keys){
-     if(key==='power')continue;
-     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(key==='speed'?x!==0:x!=='P'){group.revisions[key]=(group.revisions[key]||0)+1;state.invalidate(key);publish();}});}catch(e){}
+     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(key==='power'||(key==='speed'?x!==0:x!=='P')){group.revisions[key]=(group.revisions[key]||0)+1;state.invalidate(key);publish();}});}catch(e){}
      if(!live())return;
     }
    }catch(e){if(!live())return;invalidate(group);}

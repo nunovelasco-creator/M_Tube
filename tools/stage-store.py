@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage a private, unvalidated Store source-tree candidate; never install or publish."""
+"""Stage an experimental Store source tree with a reproducible SDK-free package check."""
 import argparse, base64, hashlib, json, pathlib, shutil, subprocess
 PIN = "3ec77496db8683bb3d24ad3ac6facb05022625c4"
 CODEC_PIN = "78b3a951da22ba338959b92ccbc83ede7cc6289c"
@@ -22,6 +22,7 @@ def main():
     p.add_argument("--kit", required=True, type=pathlib.Path)
     p.add_argument("--out", required=True, type=pathlib.Path)
     p.add_argument("--codec", required=True, type=pathlib.Path)
+    p.add_argument("--beta", action="store_true")
     a=p.parse_args()
     kit=a.kit.resolve(); out=a.out.resolve()
     if out.exists(): raise SystemExit("Output must not exist")
@@ -57,10 +58,25 @@ def main():
     icon.unlink()
     spec=out/"apps"/"tubehaus_mgu"/"app.json"
     app=json.loads(spec.read_text(encoding="utf-8"))
-    app["title"]="TubeHaus MGU — UI Preview"
-    app["description"]="Experimental UI only. Native video and audio disabled. Not a validated in-car release."
+    app["title"]="TubeHaus MGU — Beta" if a.beta else "TubeHaus MGU — UI Preview"
+    app["description"]="Experimental independent ID7 media beta. Authorized PCM audio on compatible firmware; video authorization pending. Not validated on a vehicle." if a.beta else "Experimental media source candidate; not validated on a vehicle."
     spec.write_text(json.dumps(app,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    subprocess.run(["python3",str(out/"kit"/"tools"/"build.py"),"--preview-only","tubehaus_mgu"],cwd=out,check=True)
+    # Keep normal builds dependent on the real donor SDK. The desktop path omits it,
+    # as permitted by the Store publishing protocol; it never creates a fake SDK.
+    builder=out/"kit"/"tools"/"build.py"
+    code=builder.read_text(encoding="utf-8")
+    def replace_once(old,new):
+        nonlocal code
+        if code.count(old)!=1: raise SystemExit("Unexpected builder source: "+old)
+        code=code.replace(old,new)
+    replace_once("def build(app_id, language='en', preview_only=False):","def build(app_id, language='en', preview_only=False, sdk_free=False):")
+    replace_once("if not preview_only and not all(","if not preview_only and not sdk_free and not all(")
+    replace_once("    if spec.get('autostart'):\n","    pkg['mguHmi'] = spec.get('mguHmi', ['ID7'])\n    if spec.get('internet'):\n        pkg['mguInternet'] = True\n    if spec.get('autostart'):\n")
+    replace_once("    shutil.copy(os.path.join(SDK, 'index.js'), os.path.join(src, 'node_modules', 'oap-sdk', 'index.js'))\n    shutil.copy(os.path.join(SDK, 'package.json'), os.path.join(src, 'node_modules', 'oap-sdk', 'package.json'))","    if sdk_free:\n        shutil.rmtree(os.path.join(src, 'node_modules'))\n    else:\n        shutil.copy(os.path.join(SDK, 'index.js'), os.path.join(src, 'node_modules', 'oap-sdk', 'index.js'))\n        shutil.copy(os.path.join(SDK, 'package.json'), os.path.join(src, 'node_modules', 'oap-sdk', 'package.json'))")
+    replace_once("    parser.add_argument('--preview-only',","    parser.add_argument('--sdk-free', action='store_true', help='Build archives without redistributing BMW SDK')\n    parser.add_argument('--preview-only',")
+    replace_once("build(i, args.language, preview_only=args.preview_only)","build(i, args.language, preview_only=args.preview_only, sdk_free=args.sdk_free)")
+    builder.write_text(code,encoding="utf-8")
+    subprocess.run(["python3",str(builder),"--preview-only","tubehaus_mgu"],cwd=out,check=True)
     shutil.rmtree(out/"dist",ignore_errors=True)
     print("Staged source candidate; not an installable release:",out)
 if __name__=="__main__": main()

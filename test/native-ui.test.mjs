@@ -35,17 +35,16 @@ test('BMW native speller edits server address and returns focus to application',
   function req(n){if(n==='./kit/mgu')return {run:x=>start=x.start};if(n==='./kit/record')return {};if(n==='./native-video')return {createNativeVideo:()=>({stop(){},draw:()=>false})};if(n==='./native-speller')return {spell:async(app,title)=>{assert.equal(app,ctx.app);titles.push(title);return typed;}};return requireApp(n);}
   vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
   await start(ctx);
-  tap(1320,40);draw();assert.ok(labels.includes('Optional TubeHaus server'));
+  tap(100,540);draw();assert.ok(labels.includes('Your data'));
+  tap(280,445);draw();assert.ok(labels.includes('Optional TubeHaus server'));
   tap(270,175);await new Promise(r=>setImmediate(r));draw();
   assert.deepEqual(titles,['Server address']);assert.equal(JSON.parse(fs.readFileSync(path.join(root,'tubehaus.json'),'utf8')).server,'https://example.org/');
   assert.ok(!labels.includes('Q'));typed=null;tap(270,175);await new Promise(r=>setImmediate(r));
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,'tubehaus.json'),'utf8')).server,'https://example.org/');
-  tap(900,40);assert.deepEqual(grabs,[true]);
-  input({frontRotaryEncoderOperation:10,frontRotaryEncoderPushButton:0});
-  input({frontRotaryEncoderOperation:11,frontRotaryEncoderPushButton:0});
-  input({frontRotaryEncoderOperation:11,frontRotaryEncoderPushButton:1});
-  labels=[];draw();assert.ok(labels.includes('HOME  /  0 VIDEOS'));
-  focus('MAIN',false);assert.deepEqual(grabs,[true,false]);
+  tap(1400,40);labels=[];draw();assert.ok(labels.includes('Your data'));
+  tap(1400,40);labels=[];draw();assert.ok(labels.includes('HOME  /  0 VIDEOS'));
+  assert.ok(!labels.some(x=>x.includes('iDrive ')));assert.ok(!labels.includes('Compatibility'));
+  focus('MAIN',false);assert.equal(grabs.at(-1),false);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 

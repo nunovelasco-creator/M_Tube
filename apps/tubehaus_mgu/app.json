@@ -2,7 +2,7 @@
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
   "description": "Native media browser with read-only BMW vehicle observation. Playback requires independently validated platform authorization.",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

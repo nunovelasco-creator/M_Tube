@@ -37,7 +37,8 @@ function info(b){
  if(channels<1||channels>2||rate<8000||rate>48000)throw Error('Unsupported AAC parameters');
  const config=boxes(entry.p+28,entry.end);one(config,'esds');
  if(config.some(x=>['esds','btrt'].indexOf(x.type)<0))throw Error('Unsupported audio protection or sample entry');
- if(stbl.some(x=>['senc','saiz','saio','sbgp','sgpd'].indexOf(x.type)>=0))throw Error('Unsupported sample groups');
+ if(stbl.some(x=>['senc','saiz','saio'].indexOf(x.type)>=0))throw Error('Unsupported sample encryption');
+ for(const g of stbl.filter(x=>x.type==='sbgp'||x.type==='sgpd')){if(g.end-g.p<8||['roll','prol'].indexOf(b.toString('ascii',g.p+4,g.p+8))<0)throw Error('Unsupported sample group');}
  // Check every chunk offset points into the only in-file mdat.
  const stco=one(stbl,'stco'),n=u32(stco.p+4,stco.end);
  if(!n||n>250000||stco.end-stco.p!==8+n*4)throw Error('Invalid audio chunks');

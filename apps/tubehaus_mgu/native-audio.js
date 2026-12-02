@@ -9,7 +9,7 @@ function startNativeAudio(o){
  if(!o.sig||typeof o.allowed!=='function'||typeof o.audioOnly!=='function'||o.allowed()!==true)throw Error('Native audio authorization required');
  const root=fs.realpathSync(o.root),file=fs.realpathSync(o.file),rel=path.relative(root,file);
  if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)||!fs.statSync(file).isFile()||o.audioOnly(file)!==true)throw Error('Validated audio-only file required');
- let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null;
+ let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null,focusAt=0;
  const connected=c=>c&&c.mainConnectionID===conn&&(c.connectionState==='CS_CONNECTED'||c.connectionState===2);
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function position(){if(stopped||!clock)return null;const age=Date.now()-clock.at;return age>=0&&age<=1000?clock.ms+age:null;}
@@ -63,8 +63,8 @@ function startNativeAudio(o){
       if(!current.some(connected)){clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(mp&&typeof mp.getValue==='function'){
        const v=JSON.stringify(await mp.getValue('playerState',3000));if(stopped)return;
-       if(/"PLAYER_STATE_PLAY"/.test(v)){seenPlaying=true;const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
-       else if((clock=null,seenPlaying)&&/PLAYER_STATE_(STOP|END|IDLE)/.test(v)){stopped=true;reason='ended';}
+       if(/"PLAYER_STATE_PLAY"/.test(v)){focusAt=Date.now();seenPlaying=true;const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
+       else if((focusAt=0,clock=null,seenPlaying)&&/PLAYER_STATE_(STOP|END|IDLE)/.test(v)){stopped=true;reason='ended';}
        else if(!seenPlaying&&Date.now()-started>10000){stopped=true;reason='audio-start-timeout';}
       }else if(Date.now()-started>10000){stopped=true;reason='audio-state-unavailable';}
      }catch(e){stopped=true;reason='audio-state-unavailable';}
@@ -78,6 +78,6 @@ function startNativeAudio(o){
  }
  let wakeStop=()=>{};
  Promise.resolve().then(run);
- return {done:done,position:position,stop:r=>{stop(r);wakeStop();}};
+ return {done:done,position:position,ownsAudioFocus:()=>!stopped&&conn!==null&&focusAt>0&&Date.now()-focusAt<=1000,stop:r=>{stop(r);wakeStop();}};
 }
 module.exports={startNativeAudio:startNativeAudio};

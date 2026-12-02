@@ -40,6 +40,18 @@ def main():
     shutil.copytree(kit/"kit",out/"kit",ignore=shutil.ignore_patterns("__pycache__","oap-sdk",".git","node_modules"))
     shutil.copy2(kit/"LICENSE",out/"LICENSE-AppKit")
     patch_video_kit(out)
+    # Bake Latin glyphs before distribution; no font rasterizer needed on the MGU.
+    import importlib.util
+    bake_path=out/'kit'/'tools'/'bake_fonts.py'
+    spec_bake=importlib.util.spec_from_file_location('bake_latin',bake_path)
+    baker=importlib.util.module_from_spec(spec_bake); spec_bake.loader.exec_module(baker)
+    font=pathlib.Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+    if not font.is_file(): raise SystemExit('DejaVu Sans build font missing')
+    chars=baker.TEXT+''.join(chr(c) for c in range(0xc0,0x250))+'⏻'
+    sizes=[baker.bake(str(font),None,n,chars) for n in (18,24,32,44)]
+    assert all(all(ord(c) in v['glyphs'] and v['glyphs'][ord(c)][2]>0 for c in 'ãõÃÕáàâéêíóôúçÇ') for v in sizes)
+    (out/'kit'/'runtime'/'fonts'/'latin.json').write_text(json.dumps({'family':'latin','source':'DejaVu Sans','cacheKey':'tubehaus-latin-v1','sizes':sizes},separators=(',',':')),encoding='utf-8')
+    shutil.copy2('/usr/share/doc/fonts-dejavu-core/copyright',out/'LICENSE-LatinAtlas')
     shutil.copy2(ROOT/"packaging"/"LICENSE-MediaClient",out/"LICENSE-MediaClient")
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu",out/"apps"/"tubehaus_mgu")
     adir=out/"apps"/"tubehaus_mgu"
@@ -59,7 +71,7 @@ def main():
     spec=out/"apps"/"tubehaus_mgu"/"app.json"
     app=json.loads(spec.read_text(encoding="utf-8"))
     app["title"]=app["title"] if a.beta else "TubeHaus MGU — UI Preview"
-    app["description"]="Experimental ID7: clean cinema layout and in-app player window. Direct search, AAC candidate, optional server. Vehicle playback unverified; complete video pending." if a.beta else "Experimental media source candidate; not validated on a vehicle."
+    app["description"]="Experimental ID7: Latin text, no bottom command bar, direct search diagnostics. Vehicle playback unverified; complete video pending." if a.beta else "Experimental media source candidate; not validated on a vehicle."
     spec.write_text(json.dumps(app,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     # Keep normal builds dependent on the real donor SDK. The desktop path omits it,
     # as permitted by the Store publishing protocol; it never creates a fake SDK.

@@ -35,7 +35,13 @@ const messages={
     "modeLabel": "Mode",
     "previewOnly": "Preview only",
     "shutdown": "Shutdown",
-    "stopped": "Playback stopped"
+    "stopped": "Playback stopped",
+    "mini": "Mini player",
+    "audioOnly": "Audio only",
+    "restore": "Restore full screen",
+    "closeVideo": "Close video",
+    "audioPreview": "Audio-only preview",
+    "audioUnavailable": "No audio connected"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -72,7 +78,13 @@ const messages={
     "modeLabel": "Formato",
     "previewOnly": "Apenas pré-visualização",
     "shutdown": "Encerrar",
-    "stopped": "Reprodução terminada"
+    "stopped": "Reprodução terminada",
+    "mini": "Mini leitor",
+    "audioOnly": "Só áudio",
+    "restore": "Repor ecrã inteiro",
+    "closeVideo": "Fechar vídeo",
+    "audioPreview": "Pré-visualização de áudio",
+    "audioUnavailable": "Áudio não ligado"
   },
   "es": {
     "previous": "Anterior",
@@ -109,7 +121,13 @@ const messages={
     "modeLabel": "Formato",
     "previewOnly": "Solo vista previa",
     "shutdown": "Cerrar",
-    "stopped": "Reproducción detenida"
+    "stopped": "Reproducción detenida",
+    "mini": "Mini reproductor",
+    "audioOnly": "Solo audio",
+    "restore": "Pantalla completa",
+    "closeVideo": "Cerrar vídeo",
+    "audioPreview": "Vista previa de audio",
+    "audioUnavailable": "Audio no conectado"
   },
   "fr": {
     "previous": "Précédent",
@@ -146,7 +164,13 @@ const messages={
     "modeLabel": "Format",
     "previewOnly": "Aperçu uniquement",
     "shutdown": "Fermer",
-    "stopped": "Lecture arrêtée"
+    "stopped": "Lecture arrêtée",
+    "mini": "Mini lecteur",
+    "audioOnly": "Audio seul",
+    "restore": "Plein écran",
+    "closeVideo": "Fermer la vidéo",
+    "audioPreview": "Aperçu audio",
+    "audioUnavailable": "Audio non connecté"
   },
   "de": {
     "previous": "Zurück",
@@ -183,7 +207,13 @@ const messages={
     "modeLabel": "Format",
     "previewOnly": "Nur Vorschau",
     "shutdown": "Beenden",
-    "stopped": "Wiedergabe beendet"
+    "stopped": "Wiedergabe beendet",
+    "mini": "Miniplayer",
+    "audioOnly": "Nur Audio",
+    "restore": "Vollbild",
+    "closeVideo": "Video schließen",
+    "audioPreview": "Audiovorschau",
+    "audioUnavailable": "Audio nicht verbunden"
   },
   "it": {
     "previous": "Indietro",
@@ -220,7 +250,13 @@ const messages={
     "modeLabel": "Formato",
     "previewOnly": "Solo anteprima",
     "shutdown": "Chiudi",
-    "stopped": "Riproduzione terminata"
+    "stopped": "Riproduzione terminata",
+    "mini": "Mini player",
+    "audioOnly": "Solo audio",
+    "restore": "Schermo intero",
+    "closeVideo": "Chiudi video",
+    "audioPreview": "Anteprima audio",
+    "audioUnavailable": "Audio non collegato"
   },
   "nl": {
     "previous": "Vorige",
@@ -257,7 +293,13 @@ const messages={
     "modeLabel": "Formaat",
     "previewOnly": "Alleen voorbeeld",
     "shutdown": "Afsluiten",
-    "stopped": "Afspelen gestopt"
+    "stopped": "Afspelen gestopt",
+    "mini": "Minispeler",
+    "audioOnly": "Alleen audio",
+    "restore": "Volledig scherm",
+    "closeVideo": "Video sluiten",
+    "audioPreview": "Audiovoorbeeld",
+    "audioUnavailable": "Audio niet verbonden"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -294,7 +336,13 @@ const messages={
     "modeLabel": "Format",
     "previewOnly": "Tylko podgląd",
     "shutdown": "Zakończ",
-    "stopped": "Odtwarzanie zatrzymane"
+    "stopped": "Odtwarzanie zatrzymane",
+    "mini": "Miniodtwarzacz",
+    "audioOnly": "Tylko audio",
+    "restore": "Pełny ekran",
+    "closeVideo": "Zamknij wideo",
+    "audioPreview": "Podgląd audio",
+    "audioUnavailable": "Dźwięk niepodłączony"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

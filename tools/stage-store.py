@@ -59,7 +59,7 @@ def main():
     spec=out/"apps"/"tubehaus_mgu"/"app.json"
     app=json.loads(spec.read_text(encoding="utf-8"))
     app["title"]="TubeHaus MGU — Beta" if a.beta else "TubeHaus MGU — UI Preview"
-    app["description"]="Experimental independent ID7 media beta. Authorized PCM audio on compatible firmware; video authorization pending. Not validated on a vehicle." if a.beta else "Experimental media source candidate; not validated on a vehicle."
+    app["description"]="Experimental independent ID7 beta. Direct public search, compatible AAC audio candidate, optional TubeHaus server. Native playback unverified; video pending." if a.beta else "Experimental media source candidate; not validated on a vehicle."
     spec.write_text(json.dumps(app,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     # Keep normal builds dependent on the real donor SDK. The desktop path omits it,
     # as permitted by the Store publishing protocol; it never creates a fake SDK.

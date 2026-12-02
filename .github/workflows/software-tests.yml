@@ -64,19 +64,17 @@ jobs:
           python3 - <<'PY'
           import tarfile
           with tarfile.open('/tmp/bube.tar.gz') as t:
-              for m in t.getmembers():
-                  if m.isfile() and m.size<180000 and m.name.endswith(('.js','.json','.md','.py','.c','.h','.go')):
-                      print(m.name, m.size)
-              for m in t.getmembers():
-                  if not m.isfile() or not 0<m.size<180000 or not m.name.endswith(('.js','.py','.md','.c','.h','.go')): continue
-                  if not any(x in m.name.lower() for x in ('youtube','ytplay','plumbing')): continue
-                  lines=t.extractfile(m).read().decode('utf-8','replace').splitlines()
-                  selected=set()
-                  for i,line in enumerate(lines):
-                      if any(x in line.lower() for x in ('thumbnail','fullscreen','full screen','ctl.sock','videooutput','video by','setvideo','renderclient','playfile','registervideo')):
-                          selected.update(range(max(0,i-3),min(len(lines),i+5)))
-                  if selected:
-                      print('---',m.name)
-                      for i in sorted(selected)[:100]:
+              ranges={
+                  'apps/drake1804_youtube/src/player_client.js':[(1,170)],
+                  'apps/drake1804_youtube/src/controller.js':[(270,345)],
+                  'apps/drake1804_youtube/src/drawn.js':[(1,175),(190,345)],
+                  'apps/drake1804_youtube/lib/mgu_render_client.js':[(1,95),(170,325),(340,440)],
+                  'native/ytplay/README.md':[(1,55)],
+              }
+              for name, spans in ranges.items():
+                  lines=t.extractfile(name).read().decode('utf-8','replace').splitlines()
+                  print('---',name)
+                  for a,b in spans:
+                      for i in range(a-1,min(b,len(lines))):
                           print(str(i+1)+': '+lines[i])
           PY

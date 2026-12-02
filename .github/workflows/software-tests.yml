@@ -6,17 +6,19 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: python3 tools/verify-server-bridge.py
       - run: npm test
       - run: npm run bench:shm
   node8:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +35,7 @@ jobs:
           node -e "require('./apps/tubehaus_mgu/compatibility').checkCompatibility({ctx:{}}); require('./apps/tubehaus_mgu/vehicle-state').createState().snapshot(); require('./apps/tubehaus_mgu/playback'); require('./apps/tubehaus_mgu/native-video'); require('./apps/tubehaus_mgu/native-audio'); require('./apps/tubehaus_mgu/local-player.cjs')"
   portable-codec:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     strategy:
       matrix:
         node: ['8.16.2', '22']
@@ -47,34 +50,6 @@ jobs:
           ref: 78b3a951da22ba338959b92ccbc83ede7cc6289c
           path: upstream-codec
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
 
-  inspect-bube:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-    steps:
-      - name: Read pinned public Bube archive
-        run: |
-          set -eu
-          curl -fL --max-time 45 -o /tmp/bube.tar.gz https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-543a23b.tar.gz
-          echo '540737e538ca176c7d824c259b211ab13561f139f4596929b31f8cc7e65b3df4  /tmp/bube.tar.gz' | sha256sum -c
-          python3 - <<'PY'
-          import tarfile
-          with tarfile.open('/tmp/bube.tar.gz') as t:
-              ranges={
-                  'apps/drake1804_youtube/src/player_client.js':[(1,170)],
-                  'apps/drake1804_youtube/src/controller.js':[(270,345)],
-                  'apps/drake1804_youtube/src/drawn.js':[(1,175),(190,345)],
-                  'apps/drake1804_youtube/lib/mgu_render_client.js':[(1,95),(170,325),(340,440)],
-                  'native/ytplay/README.md':[(1,55)],
-              }
-              for name, spans in ranges.items():
-                  lines=t.extractfile(name).read().decode('utf-8','replace').splitlines()
-                  print('---',name)
-                  for a,b in spans:
-                      for i in range(a-1,min(b,len(lines))):
-                          print(str(i+1)+': '+lines[i])
-          PY

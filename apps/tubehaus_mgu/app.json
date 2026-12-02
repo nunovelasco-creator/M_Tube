@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V2.5B",
-  "description": "Experimental ID7: renderer app-area layer and optional installed Bube player for thumbnails and authorized video. Vehicle playback unverified.",
-  "version": "0.2.5",
+  "title": "TubeHaus MGU V2.6B",
+  "description": "Experimental ID7: independent thumbnails and TubeHaus video worker. No Bube runtime dependency; vehicle playback and synchronized audio unverified.",
+  "version": "0.2.6",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V2.5B",
+      "title": "TubeHaus MGU V2.6B",
       "buttons": [
         [
           "BTN_PREV",

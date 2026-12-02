@@ -98,7 +98,7 @@ const messages={
     "language": "Language",
     "enabled": "ON",
     "disabledControl": "OFF",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -198,7 +198,7 @@ const messages={
     "language": "Idioma",
     "enabled": "ATIVO",
     "disabledControl": "INATIVO",
-    "bubeEngine": "Motor de reprodução Bube"
+    "bubeEngine": "Motor de reprodução TubeHaus"
   },
   "es": {
     "previous": "Anterior",
@@ -298,7 +298,7 @@ const messages={
     "language": "Idioma",
     "enabled": "ACTIVO",
     "disabledControl": "INACTIVO",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "fr": {
     "previous": "Précédent",
@@ -398,7 +398,7 @@ const messages={
     "language": "Langue",
     "enabled": "ACTIF",
     "disabledControl": "INACTIF",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "de": {
     "previous": "Zurück",
@@ -498,7 +498,7 @@ const messages={
     "language": "Sprache",
     "enabled": "AN",
     "disabledControl": "AUS",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "it": {
     "previous": "Indietro",
@@ -598,7 +598,7 @@ const messages={
     "language": "Lingua",
     "enabled": "ATTIVO",
     "disabledControl": "DISATTIVO",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "nl": {
     "previous": "Vorige",
@@ -698,7 +698,7 @@ const messages={
     "language": "Taal",
     "enabled": "AAN",
     "disabledControl": "UIT",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -798,7 +798,7 @@ const messages={
     "language": "Język",
     "enabled": "WŁ.",
     "disabledControl": "WYŁ.",
-    "bubeEngine": "Bube / YouTube player"
+    "bubeEngine": "TubeHaus Player"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

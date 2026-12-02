@@ -1,5 +1,6 @@
 'use strict';
 const https=require('https');
+const uplink=require('./uplink');
 const URL=require('url').URL;
 const child=require('child_process');
 // Authorized direct MP4 streams only; no service extraction, redirects, DRM or cached downloads.
@@ -30,7 +31,7 @@ function startOnlineVideo(opts){
  watch=setInterval(()=>{if(!allowed())finish('interlock');},100);
  touch();
  try{
-  req=https.get({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,headers:{Accept:'video/mp4','Accept-Encoding':'identity'}},r=>{
+  req=https.get({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:{Accept:'video/mp4','Accept-Encoding':'identity'}},r=>{
    res=r;
    if(closed||!allowed()){r.destroy();finish('interlock');return;}
    const ct=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase();

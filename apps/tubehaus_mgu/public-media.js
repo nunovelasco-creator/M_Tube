@@ -29,8 +29,9 @@ function duration(v){
  const a=txt(v).split(':');if(!a.length||a.length>3||a.some(x=>!/^\d{1,4}$/.test(x)))return 0;
  const t=a.reduce((s,x)=>s*60+Number(x),0);return Math.min(t,864000);
 }
-function parseResults(html){
- const data=jsonAssignment(html,'ytInitialData'),root=data.contents,rows=[],seen=new Set(),stack=[root];let visited=0;
+function parseResults(html){return parseSearchData(jsonAssignment(html,'ytInitialData'));}
+function parseSearchData(data){
+ const root=data&&data.contents,rows=[],seen=new Set(),stack=[root];let visited=0;
  while(stack.length&&rows.length<40){
   const n=stack.pop();if(!n||typeof n!=='object')continue;if(++visited>60000)throw Error('Metadata traversal limit');
   if(n.videoRenderer){
@@ -47,7 +48,11 @@ function parseResults(html){
 function searchUrl(query){const q=String(query).trim();if(!q||q.length>120)throw Error('Invalid search');const u=new URL('/results',ORIGIN);u.searchParams.set('search_query',q);return u.href;}
 function watchUrl(id){if(typeof id!=='string'||!ID.test(id))throw Error('Invalid video id');const u=new URL('/watch',ORIGIN);u.searchParams.set('v',id);return u.href;}
 function getPage(url,allowed,transport){return net.fetchBytes({url:url,mime:['text/html'],limit:LIMIT,allowed:allowed,transport:transport});}
-function search(query,allowed,transport){const h=getPage(searchUrl(query),allowed,transport);return {cancel:h.cancel,promise:h.promise.then(b=>parseResults(b.toString('utf8')))};}
+function search(query,allowed,transport,locale){const q=String(query).trim();if(!q||q.length>120)throw Error('Invalid search');
+ const lang=typeof locale==='string'&&/^[a-z]{2}(?:-[A-Z]{2})?$/.test(locale)?locale:'en';
+ const region=lang==='pt-PT'?'PT':'US';
+ const h=net.fetchBytes({url:ORIGIN+'/youtubei/v1/search?prettyPrint=false',mime:['application/json'],limit:LIMIT,allowed:allowed,transport:transport,body:JSON.stringify({context:{client:{clientName:'WEB',clientVersion:'2.20260708.00.00',hl:lang,gl:region}},query:q})});
+ return {cancel:h.cancel,promise:h.promise.then(b=>{let data;try{data=JSON.parse(b.toString('utf8'));}catch(e){throw Object.assign(Error('Invalid search response'),{code:'JSON_PARSE'});}return parseSearchData(data);})};}
 function mediaUrl(value){
  if(typeof value!=='string'||value.length>8192)throw Error('No direct public URL');
  const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.hash||u.port||!(/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname))||u.pathname!=='/videoplayback')throw Error('Unexpected media origin');
@@ -64,4 +69,4 @@ function selectAudio(html,id){
  throw Error('No compatible unprotected public audio format');
 }
 function resolveAudio(id,allowed,transport){const h=getPage(watchUrl(id),allowed,transport);return {cancel:h.cancel,promise:h.promise.then(b=>selectAudio(b.toString('utf8'),id))};}
-module.exports={jsonAssignment:jsonAssignment,parseResults:parseResults,searchUrl:searchUrl,watchUrl:watchUrl,search:search,selectAudio:selectAudio,resolveAudio:resolveAudio};
+module.exports={jsonAssignment:jsonAssignment,parseResults:parseResults,parseSearchData:parseSearchData,searchUrl:searchUrl,watchUrl:watchUrl,search:search,selectAudio:selectAudio,resolveAudio:resolveAudio};

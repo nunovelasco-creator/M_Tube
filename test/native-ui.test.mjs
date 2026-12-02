@@ -50,17 +50,17 @@ test('QWERTY server settings and opt-in iDrive navigation are reachable',async()
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('select video, cinema with no buttons, touch and iDrive return to same in-app session',async()=>{
+for(const nativePort of [true,false]) test('select video and stop on movement; native authorization port '+nativePort,async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-cinema-'));
  try{
   fs.writeFileSync(path.join(root,'authorized-media.json'),JSON.stringify({schema:1,items:[{id:'abcdefghijk',title:'Licensed test clip',video:'https://example.org/sample.mp4'}]}));
   let start,draw,tap,input,vis,labels=[],buttons={},frames=[],cinemas=[],started=0,stopped=0,parked=true,shown=true;
   const cv={clear(){return this},text(v){labels.push(v)},fillRect(){},xf(){return this}};
-  const ctx={dataDir:root,settings:{get:()=> 'en',onChange:()=>{}},ui:{onClick:(id,f)=>buttons[id]=f,text:()=>{},isVisible:()=>shown,hasFocus:()=>true,onVisible:f=>vis=f,image:()=>{}},canvas:()=>cv,loop:(n,f,cb)=>draw=cb,log:{info:()=>{},warn:()=>{}},onTap:f=>tap=f,app:{on:()=>{}},onPanic:()=>{},controller:{grab:()=>{},onInput:f=>input=f},mediaAuthorization:{allowed:()=>true},display:{setCinema:on=>{cinemas.push(on);return on;},cinemaArea:()=>({x:84,y:80,w:1836,h:640})}};
+  const ctx={dataDir:root,settings:{get:()=> 'en',onChange:()=>{}},ui:{onClick:(id,f)=>buttons[id]=f,text:()=>{},isVisible:()=>shown,hasFocus:()=>true,onVisible:f=>vis=f,image:()=>{}},canvas:()=>cv,loop:(n,f,cb)=>draw=cb,log:{info:()=>{},warn:()=>{}},onTap:f=>tap=f,app:{on:()=>{}},onPanic:()=>{},controller:{grab:()=>{},onInput:f=>input=f},mediaAuthorization:nativePort?{allowed:()=>true}:undefined,display:{setCinema:on=>{cinemas.push(on);return on;},cinemaArea:()=>({x:84,y:80,w:1836,h:640})}};
   function req(n){
    if(n==='./kit/mgu')return {run:x=>start=x.start};
    if(n==='./kit/record')return {};
-   if(n==='./vehicle-state')return {watchVehicle:()=>({start:()=>Promise.resolve(),stop(){},snapshot:()=>({parked,speedKmh:parked?0:10,gearbox:parked?'P':'D',selection:parked?'P':'D',power:null})})};
+   if(n==='./vehicle-state')return {watchVehicle:()=>({start:()=>Promise.resolve(),stop(){},snapshot:()=>({parked,nativeParked:false,brake:null,speedKmh:parked?0:10,gearbox:parked?'P':'D',selection:parked?'P':'D',power:null})})};
    if(n==='./native-video')return {createNativeVideo:o=>({allowed:()=>o.authorization.allowed(),start:()=>{started++;return new Promise(()=>{});},stop:()=>stopped++,draw:(cv,x,y,w,h)=>{if(!o.authorization.allowed())return false;frames.push([x,y,w,h]);return true;}})};
    return requireApp(n);
   }

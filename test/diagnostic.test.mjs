@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import diagnostic from '../apps/tubehaus_mgu/diagnostic.js';
+import audio from '../apps/tubehaus_mgu/online-audio.js';
+test('headless synthetic H264 decoder self-test',async()=>{assert.equal(await diagnostic.decode({ffmpeg:'ffmpeg'}),'PASS 1536 bytes');});
+test('local tone is a bounded validated PCM file',()=>{assert.equal(audio.waveInfo(diagnostic.tone()).seconds,1);});
+test('native tone requires audio permission, validates data and removes temp files',async()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-diagnostic-'));try{assert.throws(()=>diagnostic.testAudio({root,allowed:()=>false,open:()=>assert.fail('forbidden')}));const h=diagnostic.testAudio({root,allowed:()=>true,open:o=>{assert.equal(audio.waveInfo(fs.readFileSync(o.file)).seconds,1);assert.equal(o.audioOnly(o.file),true);return {stop(){},done:Promise.resolve({reason:'ended'})};}});assert.equal((await h.done).reason,'ended');assert.deepEqual(fs.readdirSync(root),[]);}finally{fs.rmSync(root,{recursive:true,force:true});}});

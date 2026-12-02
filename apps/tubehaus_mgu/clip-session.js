@@ -67,6 +67,6 @@ function startClip(o){
    try{fs.rmdirSync(dir);}catch(e){}
   }
  })();
- return {done:done,stop:stop,hideVideo:()=>{if(!started)return false;hideVideo();return true;},draw:(cv,x,y,w,h)=>videoAllowed()&&!!screen&&screen.draw(cv,x,y,w,h)};
+ return {done:done,stop:stop,ownsAudioFocus:()=>!!(audio&&audio.ownsAudioFocus&&audio.ownsAudioFocus()),hideVideo:()=>{if(!started)return false;hideVideo();return true;},draw:(cv,x,y,w,h)=>videoAllowed()&&!!screen&&screen.draw(cv,x,y,w,h)};
 }
 module.exports={startClip:startClip,frameIndex:frameIndex};

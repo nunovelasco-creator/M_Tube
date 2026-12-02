@@ -69,6 +69,6 @@ function startOnlineAudio(o){
   }catch(e){return {reason:stopped?reason:'audio-source-error'};}
   finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop};
+ return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }
 module.exports={waveInfo:waveInfo,fetchBytes:fetchBytes,startOnlineAudio:startOnlineAudio};

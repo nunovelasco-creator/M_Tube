@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Native media browser with local library and guarded media adapters. Vehicle authorization unavailable in current preview.",
-  "version": "0.1.7",
+  "description": "Native media browser with read-only BMW vehicle observation. Playback requires independently validated platform authorization.",
+  "version": "0.1.8",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -136,6 +136,17 @@
         "setTime"
       ],
       "_optional": "native audio playback"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_instances": "1",
+      "statusCarSpeed2": "rs",
+      "_optional": "read-only vehicle speed"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_instances": "1",
+      "statusGearboxDrive": "rs",
+      "DataPowerTrain2": "rs",
+      "_optional": "read-only gearbox and selector position; getters subject to firmware"
     }
   }
 }

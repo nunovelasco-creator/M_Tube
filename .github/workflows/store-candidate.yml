@@ -13,6 +13,8 @@ on:
       - '.github/workflows/store-candidate.yml'
 jobs:
   stage:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +36,7 @@ jobs:
           ref: 78b3a951da22ba338959b92ccbc83ede7cc6289c
           path: upstream-codec
           persist-credentials: false
-      - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate
+      - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-candidate --beta
       - name: Build full OAP archive without proprietary SDK
         run: |
           cd store-candidate
@@ -55,3 +57,42 @@ jobs:
           name: TubeHaus-MGU-UI-source-candidate
           path: store-candidate/
           if-no-files-found: error
+      - name: Validate beta before publishing
+        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npm test
+          npm run bench:shm
+          node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+      - uses: actions/setup-node@v4
+        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        with:
+          node-version: '8.16.2'
+      - name: Publish verified experimental Store source tree
+        if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          for f in apps/tubehaus_mgu/*.js apps/tubehaus_mgu/*.cjs; do node --check "$f"; done
+          node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+          git config user.name "TubeHaus build"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin store-beta >/dev/null 2>&1; then
+            git fetch origin refs/heads/store-beta:refs/remotes/origin/store-beta
+            parent=origin/store-beta
+          else
+            parent=HEAD
+          fi
+          target="$RUNNER_TEMP/tubehaus-store-tree"
+          git worktree add --detach "$target" "$parent"
+          git -C "$target" rm -r --ignore-unmatch -- .
+          cp -a store-candidate/. "$target/"
+          printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
+          cp store-package/verification.json "$target/verification.json"
+          printf '%s\n' '# TubeHaus MGU — experimental independent beta' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. Actual video playback is blocked pending independent vehicle authorization. Audio requires supported lifecycle and BMW audio interfaces. No PiP or video-in-motion override. This is not a finished Android port.' > "$target/README.md"
+          git -C "$target" add -A
+          git -C "$target" diff --cached --quiet || git -C "$target" commit -m "Experimental Store beta from $SOURCE_SHA"
+          git -C "$target" push origin HEAD:refs/heads/store-beta
+          git worktree remove "$target"

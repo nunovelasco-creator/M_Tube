@@ -24,15 +24,16 @@ function createState(o){
 // notification; notifications can only invalidate a contradictory observation immediately.
 function watchVehicle(ctx,onChange){
  const state=createState(),sig=ctx.signals;
- let running=false,generation=0,timer=null,proxies=[];
+ let running=false,generation=0,timer=null,expiry=null,proxies=[];
  function publish(){if(onChange)onChange(state.snapshot());}
  function stop(){
-  running=false;generation++;clearTimeout(timer);timer=null;state.clear();
+  running=false;generation++;clearTimeout(timer);timer=null;clearInterval(expiry);expiry=null;state.clear();
   const old=proxies;proxies=[];old.forEach(p=>{try{Promise.resolve(p.shutdown&&p.shutdown()).catch(()=>{});}catch(e){}});publish();
  }
  async function start(){
   if(running||!sig||typeof sig.proxy!=='function'||typeof sig.onAvailable!=='function')return;
   running=true;const g=++generation;
+  expiry=setInterval(publish,250);
   const live=()=>running&&generation===g;
   const groups=[];
   for(const key of Object.keys(FIELDS)){
@@ -66,9 +67,9 @@ function watchVehicle(ctx,onChange){
      catch(e){if(live())state.invalidate(key);}
     }
    }));
-   if(live()){publish();timer=setTimeout(poll,500);}
+   if(live()){publish();timer=setTimeout(()=>poll().catch(()=>{if(live())stop();}),500);}
   }
-  if(live())poll();
+  if(live())poll().catch(()=>{if(live())stop();});
  }
  return {start:start,stop:stop,snapshot:state.snapshot};
 }

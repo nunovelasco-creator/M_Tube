@@ -1,5 +1,26 @@
-# TubeHaus-MGU
+# TubeHaus-MGU — 0.0.1-dev
 
-Experimental independent development project for BMW iDrive 7 MGU. Not affiliated with BMW, TubeHaus or YouTube.
+Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. No installable MGU application, actual playback, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
 
-The `main` branch is reserved for validated releases. Development takes place on `develop`. No installable release is available yet. Do not deploy experimental builds to the vehicle.
+## Run on a development computer
+Node.js 22+, no dependencies. `npm test` and `npm run demo`.
+
+The session model denies playback unless parked status is fresh, cancels sessions on motion, sleep, unknown status, or expiry checked by `tick()`. This is a simulation, not a production safety interlock. A future adapter must use verified vehicle state, call tick periodically while active, close video output and child processes upon abort, and preserve the original vehicle restrictions. No autostart, scheduled downloads or persistent daemon.
+
+## Upstream review
+- https://github.com/biolend83/tubehaus — AGPL-3.0; study library/API architecture and comply with license when integrating code.
+- https://github.com/JustAnotherPU/ridetube — GPL-3.0; study OAP, video, audio, state and packaging integration. Confirm exact commits and third-party licenses before reuse.
+- https://github.com/shjeladze/JLTube-MGU — access not verified; no dependency on this project.
+
+No third-party source is included. Choose and document compatible license and attribution before combining code; do not copy code with unknown license.
+
+## Next implementation gates
+1. Run read-only `tools/mgu-probe.sh` manually via SSH on an awake, parked MGU (Linux/QNX compatibility to be confirmed); review output before sharing. No secrets required.
+2. Review upstream sources, pinned revisions and packaging requirements. Confirm OS/CPU, runtime and real OAP interfaces; no guessed service names.
+3. Implement a sandboxed UI with demo content; test controller and touch. Implement verified parked-only video interlock and fail-closed handling independent of the UI.
+4. Add approved media provider, audio integration, bounded storage and stop hooks. No bypass of access restrictions. Verify process shutdown and no wake timers.
+5. Test on bench / parked car; compare sleep behavior and 12 V/HV measurements against baseline. Verify recovery after repeated sleep/wake cycles and loss of connectivity.
+6. Only then create a MGU Store package and documented uninstall/rollback. Do not modify inputgate or BMW system files.
+
+## Release status
+0.0.1-dev: desktop session simulation, tests and a read-only probe; no firmware validation or MGU Store manifest yet.

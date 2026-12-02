@@ -97,7 +97,8 @@ const messages={
     "directMode": "Direct YouTube · no server",
     "language": "Language",
     "enabled": "ON",
-    "disabledControl": "OFF"
+    "disabledControl": "OFF",
+    "bubeEngine": "Bube / YouTube player"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -196,7 +197,8 @@ const messages={
     "directMode": "YouTube direto · sem servidor",
     "language": "Idioma",
     "enabled": "ATIVO",
-    "disabledControl": "INATIVO"
+    "disabledControl": "INATIVO",
+    "bubeEngine": "Motor de reprodução Bube"
   },
   "es": {
     "previous": "Anterior",
@@ -295,7 +297,8 @@ const messages={
     "directMode": "YouTube directo · sin servidor",
     "language": "Idioma",
     "enabled": "ACTIVO",
-    "disabledControl": "INACTIVO"
+    "disabledControl": "INACTIVO",
+    "bubeEngine": "Bube / YouTube player"
   },
   "fr": {
     "previous": "Précédent",
@@ -394,7 +397,8 @@ const messages={
     "directMode": "YouTube direct · sans serveur",
     "language": "Langue",
     "enabled": "ACTIF",
-    "disabledControl": "INACTIF"
+    "disabledControl": "INACTIF",
+    "bubeEngine": "Bube / YouTube player"
   },
   "de": {
     "previous": "Zurück",
@@ -493,7 +497,8 @@ const messages={
     "directMode": "YouTube direkt · ohne Server",
     "language": "Sprache",
     "enabled": "AN",
-    "disabledControl": "AUS"
+    "disabledControl": "AUS",
+    "bubeEngine": "Bube / YouTube player"
   },
   "it": {
     "previous": "Indietro",
@@ -592,7 +597,8 @@ const messages={
     "directMode": "YouTube diretto · senza server",
     "language": "Lingua",
     "enabled": "ATTIVO",
-    "disabledControl": "DISATTIVO"
+    "disabledControl": "DISATTIVO",
+    "bubeEngine": "Bube / YouTube player"
   },
   "nl": {
     "previous": "Vorige",
@@ -691,7 +697,8 @@ const messages={
     "directMode": "YouTube direct · geen server",
     "language": "Taal",
     "enabled": "AAN",
-    "disabledControl": "UIT"
+    "disabledControl": "UIT",
+    "bubeEngine": "Bube / YouTube player"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -790,7 +797,8 @@ const messages={
     "directMode": "YouTube bezpośrednio · bez serwera",
     "language": "Język",
     "enabled": "WŁ.",
-    "disabledControl": "WYŁ."
+    "disabledControl": "WYŁ.",
+    "bubeEngine": "Bube / YouTube player"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

@@ -24,12 +24,12 @@ The native Android app uses shared Kotlin code and platform-specific players. It
 | Import / export | pending | TubeHaus backups, Invidious, CSV, OPML; inspect Android supported import formats and validate sizes. |
 | Offline downloads | conditional | Only media for which downloading is permitted; bounded storage, foreground/manual jobs, clean removal. |
 | SponsorBlock / DeArrow / dislike metadata | review | Confirm exact Android release feature set and service policies, optional lookups and privacy. |
-| Background / PiP / external links / TV remote | adapt | Do not port Android background video or PiP into driving HMI. Preserve OEM restrictions, no wake timers. Adapt input to iDrive and touch. |
+| Background audio / external links / TV remote | adapt | Background audio subject to BMW power and audio focus; PiP explicitly excluded by owner. No background video or wake timers. Adapt input to iDrive and touch. |
 | Settings / language / update | partial | Eight language options in native manifest; current canvas and buttons localized, mock navigation verified. Real settings persistence, fonts, framework localization, optional sync, diagnostics and Store update/rollback pending. |
 
 ## Non-negotiable MGU adaptations
 - Motorsport-inspired original interface and icon; no climate controls, no cluster/HUD video. Fullscreen means the permitted foreground CID region; preserve OEM safety overlays and original Back/Home behavior.
-- Strict parked-only video and stop media on exit, sleep or unknown vehicle state. No permanent daemon, inputgate changes, or vehicle Wi-Fi configuration.
+- Strict parked-only foreground video; stop video on UI exit. Background audio may continue while power and audio focus are valid; stop all on shutdown or sleep. No permanent daemon, inputgate changes, or vehicle Wi-Fi configuration.
 - No unsupported promise of 4K/8K, automatic playback while driving, DRM circumvention or unauthorized stream/download integration.
 - Public source release needs license/name audit and documented independent affiliation. Before an installable release: build and test in emulator/bench, verify native audio/video, power management and uninstall.
 

@@ -54,7 +54,7 @@
       "operations": [
         {
           "old": "IMAGE: 9, GRAB: 10 }",
-          "new": "IMAGE: 9, GRAB: 10, VIDEO: 13 }",
+          "new": "IMAGE: 9, GRAB: 10, VIDEO: 13, DROP_VIDEO: 14 }",
           "count": 1
         },
         {
@@ -79,7 +79,7 @@
         },
         {
           "old": "    _ensureImage(id) {",
-          "new": "    _ensureVideo(id) {\n        if (!this.native || !this.info || !this.info.video || !this.info.frontGate) return;\n        const v = rec.videoById.get(id);\n        if (!v || !v.path || this.sent.video.get(id) === v.path) return;\n        const head = Buffer.alloc(4); head.writeUInt32LE(id, 0);\n        if (this._write(msg(M.VIDEO, Buffer.concat([head, Buffer.from(v.path, 'utf8'), Buffer.from([0])])))) this.sent.video.set(id, v.path);\n    }\n    _ensureImage(id) {",
+          "new": "    _ensureVideo(id) {\n        if (!this.native || !this.info || !this.info.video || !this.info.frontGate) return;\n        const v = rec.videoById.get(id);\n        if (!v || !v.path || this.sent.video.get(id) === v.path) return;\n        const head = Buffer.alloc(4); head.writeUInt32LE(id, 0);\n        if (this._write(msg(M.VIDEO, Buffer.concat([head, Buffer.from(v.path, 'utf8'), Buffer.from([0])])))) this.sent.video.set(id, v.path);\n    }\n    dropVideo(id) {\n        this.sent.video.delete(id);\n        if (this.native && this.info && this.info.video) this._write(this._u32msg(M.DROP_VIDEO, [id]));\n    }\n    _ensureImage(id) {",
           "count": 1
         }
       ]

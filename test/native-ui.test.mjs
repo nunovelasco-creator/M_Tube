@@ -74,3 +74,25 @@ for(const nativePort of [true,false]) test('select video and stop on movement; n
   tap(300,460);draw();parked=false;draw();assert.equal(cinemas.at(-1),false);assert.equal(stopped,1);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('native search waits for BMW HMI focus after confirmed text',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-search-'));
+ try{
+  let start,draw,tap,focus,focused=true,queries=[],labels=[],finish;
+  const cv={clear(){return this},text(v){labels.push(v)},fillRect(){}};
+  const ctx={dataDir:root,settings:{get:()=> 'pt-PT',onChange:()=>{}},ui:{onClick:()=>{},text:()=>{},isVisible:()=>true,hasFocus:()=>focused,onFocus:f=>focus=f,onVisible:()=>{},image:()=>{}},canvas:()=>cv,loop:(n,f,cb)=>draw=cb,log:{info:()=>{},warn:()=>{}},onTap:f=>tap=f,app:{on:()=>{}},onPanic:()=>{}};
+  function req(n){
+   if(n==='./kit/mgu')return {run:x=>start=x.start};
+   if(n==='./kit/record')return {};
+   if(n==='./native-video')return {createNativeVideo:()=>({stop(){},draw:()=>false})};
+   if(n==='./native-speller')return {spell:(app,title)=>{assert.equal(title,'Pesquisar vídeos');return new Promise(r=>finish=r);}};
+   if(n==='./public-media')return {search:q=>{queries.push(q);return {cancel(){},promise:Promise.resolve([{id:'abcdefghijk',title:'Jazz result'}])};}};
+   return requireApp(n);
+  }
+  vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
+  await start(ctx);tap(100,134);focused=false;focus('MAIN',false);finish('Jazz português');
+  await new Promise(r=>setImmediate(r));assert.deepEqual(queries,[]);
+  focused=true;focus('MAIN',true);await new Promise(r=>setImmediate(r));draw();
+  assert.deepEqual(queries,['Jazz português']);assert.ok(labels.includes('Jazz result'));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

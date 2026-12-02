@@ -80,11 +80,12 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
   if(source.audioUrl)return onlineAudio.startOnlineAudio({root:ctx.dataDir,url:source.audioUrl,allowed:permit,open:openAudio});
   return openAudio({root:path.join(ctx.dataDir,'audio'),file:path.join(ctx.dataDir,'audio',source.audio),allowed:permit,audioOnly:authorization.audioOnly});
  }});
- function requestPlay(kind){const item=rows[selected];if(!item||item.channel)return;cancel();engineError='';if(!player.allowed(kind)){status='blocked';dirty();return;}try{sourceRows=sources.readSources(ctx.dataDir);}catch(e){status='mediaError';dirty();return;}
-  function play(){if(!player.allowed(kind)){status='blocked';dirty();return;}go(kind==='video'?'fullscreen':'audio');try{player.start(item,kind);status='requested';}catch(e){status='mediaError';}dirty();}
+ function parkReason(kind){const v=vehicle.snapshot();if(kind==='audio')return 'audio-state';if(v.speedKmh===null)return 'speed-unavailable';if(v.speedKmh!==0)return 'vehicle-moving';if(v.brake!=='applied')return 'parking-brake';if(v.gearbox!=='P'&&v.selection!=='P'&&v.condition!=='not-ready')return 'park-or-not-ready';return 'vehicle-authorization';}
+ function requestPlay(kind){const item=rows[selected];if(!item||item.channel)return;cancel();engineError='';if(!player.allowed(kind)){status='blocked';engineError=parkReason(kind);dirty();return;}try{sourceRows=sources.readSources(ctx.dataDir);}catch(e){status='mediaError';dirty();return;}
+  function play(){if(!player.allowed(kind)){status='blocked';engineError=parkReason(kind);dirty();return;}go(kind==='video'?'fullscreen':'audio');try{player.start(item,kind);status='requested';}catch(e){status='mediaError';}dirty();}
   if(sourceRows.some(v=>v.id===item.id&&v[kind])){play();return;}
   const token=generation;try{const cfg=config(),permit=()=>token===generation&&visible()&&player.allowed(kind);if(cfg.server)request=serverMedia.resolve(cfg.server,item,permit);else if(kind==='audio')request=publicMedia.resolveAudio(item.id,permit);else if(engine.ready()){const h=engine.resolve(item.id,{allowed:permit,root:ctx.dataDir});request={cancel:h.cancel,promise:h.promise.then(v=>({id:item.id,title:item.title,video:v.url,videoFormat:'tubehaus'}))};}else{status='sourceMissing';engineError='player-dependencies-missing';dirty();return;}}catch(e){status='sourceMissing';dirty();return;}status='searching';dirty();
-  request.promise.then(source=>{if(token!==generation||!visible())return;request=null;sourceRows=sourceRows.filter(v=>v.id!==item.id).concat([source]);play();},()=>{if(token===generation){request=null;status='sourceMissing';dirty();}});
+  request.promise.then(source=>{if(token!==generation||!visible())return;request=null;sourceRows=sourceRows.filter(v=>v.id!==item.id).concat([source]);play();},err=>{if(token===generation){request=null;status='sourceMissing';const reason=String(err&&err.message||'source-unavailable');engineError=/^[a-zA-Z0-9 -]{1,60}$/.test(reason)?reason:'source-unavailable';dirty();}});
  }
  ui.onClick('BTN_PLAY',()=>{if(page==='fullscreen')playerWindow();else if(page==='player')restoreVideo();else requestPlay(page==='audio'?'audio':'video');});
  ui.onClick('BTN_STOP',stopPlayback);
@@ -176,13 +177,13 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    rect(0,0,W,74,'#111a25');stripe(0,71,W,3);
    rect(26,18,53,35,C.blue);rect(30,22,45,27,C.bg);
    label('⏻',41,43,23);stripe(26,54,53,3);
-   label('TubeHaus MGU V2.6B',99,47,32);
+   label('TubeHaus MGU V2.7B',99,47,32);
    label(t('browser'),530,46,19,C.dim);
    rect(850,18,200,37,controllerOn?C.blue:C.panel);label('iDrive '+t(controllerOn?'enabled':'disabledControl'),866,43,20,C.text);
    rect(1260,18,185,37,C.panel);label(t('settings'),1272,43,20,C.cyan);
    stripe(1460,18,100,37);
    const v=vehicle.snapshot(),speed=v.speedKmh===null?'—':v.speedKmh.toFixed(2),gear=v.gearbox==='P'||v.selection==='P'?'P':v.gearbox||v.selection?'—':'?';
-   label(speed+' km/h  ·  '+gear,1120,47,19,(v.parked||v.nativeParked)?C.cyan:C.dim);
+   label(speed+' km/h · '+gear+' · '+(v.brake==='applied'?'PB':'--'),1090,47,17,(v.parked||v.nativeParked)?C.cyan:C.dim);
    rect(0,75,220,H-75,C.panel);
    sections.forEach((name,i)=>{
     const y=80+i*39,active=section===name;

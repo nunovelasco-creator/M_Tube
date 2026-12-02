@@ -155,7 +155,7 @@
         },
         {
           "old": "    /** own() but for the placement, which depends on it (the bar's height): the renderer and layout allow it. */",
-          "new": "    // Match Bube's documented native layer placement: use only the renderer-reported app area.\n    tubeArea() {\n        const g=this.gpu, a=g&&g.area, scr=g&&g.screen;\n        if (this.spec.id !== 'tubehaus_mgu' || !g || !g.ready || !g.native || !g.touch || !g.info || !g.info.frontGate || !a || !scr) return null;\n        if (![a.x,a.y,a.w,a.h,scr.w,scr.h].every(Number.isInteger) || a.x<0 || a.y<0 || a.w<640 || a.h<240 || a.x+a.w>scr.w || a.y+a.h>scr.h) return null;\n        return a;\n    }\n    /** own() but for the placement, which depends on it (the bar's height): the renderer and layout allow it. */",
+          "new": "    // Match Bube's documented native layer placement: use only the renderer-reported app area.\n    tubeArea() {\n        const g=this.gpu, a=g&&g.area, scr=g&&g.screen;\n        if (this.spec.id !== 'tubehaus_mgu' || !g || !g.ready || !g.native || !g.touch || !g.info || !g.info.frontGate || !a || !scr) return null;\n        if (![a.x,a.y,a.w,a.h,scr.w,scr.h].every(Number.isInteger) || a.x<0 || a.y<0 || a.w<640 || a.h<240 || a.x+a.w>scr.w || a.y+a.h>scr.h) return null;\n        // ID7 full-width layer below the OEM status strip, not the narrower appArea.\n        // Leave the system HOME/status row and foreground arbitration untouched.\n        if (scr.w===1920 && scr.h===720) return {x:0,y:HMI7.img.y,w:scr.w,h:scr.h-HMI7.img.y};\n        return a;\n    }\n    /** own() but for the placement, which depends on it (the bar's height): the renderer and layout allow it. */",
           "count": 1
         },
         {

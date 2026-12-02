@@ -35,7 +35,7 @@ test('live observer rejects a delayed zero-speed response after movement notific
   assert.equal(observer.snapshot().speedKmh,null);
   assert.equal(observer.snapshot().parked,false);
  }finally{observer.stop();}
- assert.equal(disposed,4);
+ assert.equal(disposed,5);
 });
 
 test('native parked interlock needs fresh zero speed, explicit P and independent parking brake',()=>{
@@ -49,4 +49,18 @@ test('native parked interlock denies stale, moving or unknown observations',()=>
  const x=setup();park(x);x.s.observe('brake',{statusContactHandBrake:2},x.now());assert.equal(x.s.snapshot().nativeParked,true);
  x.s.observe('speed',{speedVehicleCentreOfGravity:1},x.now());assert.equal(x.s.snapshot().nativeParked,false);
  x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.advance(1501);x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());assert.equal(x.s.snapshot().nativeParked,false);
+});
+
+test('positive OEM non-drive-ready state plus fresh applied parking brake and zero speed can authorize without an unavailable gear field',()=>{
+ const x=setup();x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.s.observe('brake',{statusContactHandBrake:2},x.now());
+ assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.observe('condition',{statusConditionVehicle:'WOHNEN'},x.now());assert.equal(x.s.snapshot().nativeParked,true);
+ x.s.observe('condition',{statusConditionVehicle:'FAHREN'},x.now());assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.observe('condition',{statusConditionVehicle:'PRUEFEN_ANALYSE_DIAGNOSE'},x.now());assert.equal(x.s.snapshot().nativeParked,true);
+ x.s.negative('selection',{statusGearSelectionDrive:'R'});assert.equal(x.s.snapshot().nativeParked,false);
+});
+test('non-drive-ready evidence must expire and brake release always revokes',()=>{
+ const x=setup();x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.s.observe('brake',{statusContactHandBrake:2},x.now());x.s.observe('condition',{statusConditionVehicle:7},x.now());assert.equal(x.s.snapshot().nativeParked,true);
+ x.advance(1501);x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.s.observe('brake',{statusContactHandBrake:2},x.now());assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.observe('condition',{statusConditionVehicle:7},x.now());x.s.negative('brake',{statusContactHandBrake:1});assert.equal(x.s.snapshot().nativeParked,false);
 });

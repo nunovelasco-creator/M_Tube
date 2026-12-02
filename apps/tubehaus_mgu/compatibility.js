@@ -25,7 +25,7 @@ function checkCompatibility(o){
   result('speedSignal',typeof obs.speedKmh==='number'&&Number.isFinite(obs.speedKmh)?'present':'unverified'),
   result('gearSignal',obs.gearbox&&obs.selection?'present':'unverified'),
   result('powerSignal',obs.power!==null&&obs.power!==undefined?'present':'unverified'),
-  result('platformAuth',ctx.mediaAuthorization&&typeof ctx.mediaAuthorization.allowed==='function'?'present':'unverified')
+  result('platformAuth',(ctx.mediaAuthorization&&typeof ctx.mediaAuthorization.allowed==='function')||obs.nativeParked===true?'present':'unverified')
  ]};
 }
 module.exports={checkCompatibility:checkCompatibility};

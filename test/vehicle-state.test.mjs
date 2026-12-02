@@ -35,5 +35,18 @@ test('live observer rejects a delayed zero-speed response after movement notific
   assert.equal(observer.snapshot().speedKmh,null);
   assert.equal(observer.snapshot().parked,false);
  }finally{observer.stop();}
- assert.equal(disposed,3);
+ assert.equal(disposed,4);
+});
+
+test('native parked interlock needs fresh zero speed, explicit P and independent parking brake',()=>{
+ const x=setup();x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.s.observe('selection',{statusGearSelectionDrive:'P'},x.now());assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.observe('brake',{statusContactHandBrake:'HANDBREMSE_ANGEZOGEN'},x.now());assert.equal(x.s.snapshot().nativeParked,true);
+ x.s.negative('gearbox',{statusActualStageDrive:'D'});assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.negative('gearbox',{statusActualStageDrive:'P'});assert.equal(x.s.snapshot().nativeParked,true);
+ x.s.negative('brake',{statusContactHandBrake:'HANDBREMSE_GELOEST'});assert.equal(x.s.snapshot().nativeParked,false);
+});
+test('native parked interlock denies stale, moving or unknown observations',()=>{
+ const x=setup();park(x);x.s.observe('brake',{statusContactHandBrake:2},x.now());assert.equal(x.s.snapshot().nativeParked,true);
+ x.s.observe('speed',{speedVehicleCentreOfGravity:1},x.now());assert.equal(x.s.snapshot().nativeParked,false);
+ x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());x.advance(1501);x.s.observe('speed',{speedVehicleCentreOfGravity:0},x.now());assert.equal(x.s.snapshot().nativeParked,false);
 });

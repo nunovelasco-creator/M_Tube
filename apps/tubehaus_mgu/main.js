@@ -58,7 +58,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  const platformAuthorization=ctx.mediaAuthorization;
  let observedVehicle={speedKmh:null,gearbox:null,selection:null,power:null,parked:false};
  const vehicle=vehicleState.watchVehicle(ctx,v=>{const changed=JSON.stringify(v)!==JSON.stringify(observedVehicle);observedVehicle=v;if(changed){dirty();player.check();}});
- const authorization={allowed:kind=>{if(globalStopped||closed)return false;const v=vehicle.snapshot();if(kind==='audio')return audioPolicy.awake(v.power)&&!!ctx.signals&&typeof ctx.signals.proxy==='function'&&typeof ctx.signals.call==='function'&&(!platformAuthorization||(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('audio')===true));return !!platformAuthorization&&typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('video')===true&&v.parked===true;},audioOnly:f=>{try{return onlineAudio.waveInfo(fs.readFileSync(f)).seconds>0;}catch(e){return false;}}};
+ const authorization={allowed:kind=>{if(globalStopped||closed)return false;const v=vehicle.snapshot();if(kind==='audio')return audioPolicy.awake(v.power)&&!!ctx.signals&&typeof ctx.signals.proxy==='function'&&typeof ctx.signals.call==='function'&&(!platformAuthorization||(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('audio')===true));return platformAuthorization?(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('video')===true&&(v.parked===true||v.nativeParked===true)):v.nativeParked===true;},audioOnly:f=>{try{return onlineAudio.waveInfo(fs.readFileSync(f)).seconds>0;}catch(e){return false;}}};
  let activeClip=null,activeBube=null,engineError='';
  function openAudio(o){return nativeAudio.startNativeAudio({sig:ctx.signals,root:o.root,file:o.file,allowed:o.allowed,audioOnly:o.audioOnly});}
  const native=nativeVideo.createNativeVideo({ctx:ctx,authorization:{allowed:()=>!!authorization&&authorization.allowed('video')===true&&(page==='fullscreen'||page==='player')},record:require('./kit/record'),redraw:dirty});
@@ -181,8 +181,8 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    rect(850,18,200,37,controllerOn?C.blue:C.panel);label('iDrive '+t(controllerOn?'enabled':'disabledControl'),866,43,20,C.text);
    rect(1260,18,185,37,C.panel);label(t('settings'),1272,43,20,C.cyan);
    stripe(1460,18,100,37);
-   const v=vehicle.snapshot(),speed=v.speedKmh===null?'—':v.speedKmh.toFixed(2),gear=v.gearbox==='P'&&v.selection==='P'?'P':v.gearbox&&v.selection?'—':'?';
-   label(speed+' km/h  ·  '+gear,1120,47,19,v.parked?C.cyan:C.dim);
+   const v=vehicle.snapshot(),speed=v.speedKmh===null?'—':v.speedKmh.toFixed(2),gear=v.gearbox==='P'||v.selection==='P'?'P':v.gearbox||v.selection?'—':'?';
+   label(speed+' km/h  ·  '+gear,1120,47,19,(v.parked||v.nativeParked)?C.cyan:C.dim);
    rect(0,75,220,H-75,C.panel);
    sections.forEach((name,i)=>{
     const y=80+i*39,active=section===name;

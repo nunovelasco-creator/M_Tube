@@ -153,6 +153,11 @@
       "_instances": "Front",
       "powerStateDetailed": "rs",
       "_optional": "native audio lifecycle"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "_instances": "1",
+      "statusHandBrake": "rs",
+      "_optional": "independent read-only parking brake confirmation"
     }
   }
 }

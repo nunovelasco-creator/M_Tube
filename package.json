@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/**/*.test.*\"",
     "demo": "node src/demo.mjs",
     "bench:shm": "node tools/shm-bench.cjs"
   }

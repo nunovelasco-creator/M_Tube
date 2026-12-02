@@ -1,6 +1,6 @@
 {
   "name": "tubehaus-mgu-prototype",
-  "version": "0.0.4-dev",
+  "version": "0.0.5-dev",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "demo": "node src/demo.mjs"
+    "demo": "node src/demo.mjs",
+    "bench:shm": "node tools/shm-bench.cjs"
   }
 }

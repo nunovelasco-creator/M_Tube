@@ -33,7 +33,9 @@ const messages={
     "fill": "FILL",
     "stretch": "STRETCH",
     "modeLabel": "Mode",
-    "previewOnly": "Preview only"
+    "previewOnly": "Preview only",
+    "shutdown": "Shutdown",
+    "stopped": "Playback stopped"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -68,7 +70,9 @@ const messages={
     "fill": "PREENCHER",
     "stretch": "ESTICAR",
     "modeLabel": "Formato",
-    "previewOnly": "Apenas pré-visualização"
+    "previewOnly": "Apenas pré-visualização",
+    "shutdown": "Encerrar",
+    "stopped": "Reprodução terminada"
   },
   "es": {
     "previous": "Anterior",
@@ -103,7 +107,9 @@ const messages={
     "fill": "RELLENAR",
     "stretch": "ESTIRAR",
     "modeLabel": "Formato",
-    "previewOnly": "Solo vista previa"
+    "previewOnly": "Solo vista previa",
+    "shutdown": "Cerrar",
+    "stopped": "Reproducción detenida"
   },
   "fr": {
     "previous": "Précédent",
@@ -138,7 +144,9 @@ const messages={
     "fill": "REMPLIR",
     "stretch": "ÉTIRER",
     "modeLabel": "Format",
-    "previewOnly": "Aperçu uniquement"
+    "previewOnly": "Aperçu uniquement",
+    "shutdown": "Fermer",
+    "stopped": "Lecture arrêtée"
   },
   "de": {
     "previous": "Zurück",
@@ -173,7 +181,9 @@ const messages={
     "fill": "FÜLLEN",
     "stretch": "STRECKEN",
     "modeLabel": "Format",
-    "previewOnly": "Nur Vorschau"
+    "previewOnly": "Nur Vorschau",
+    "shutdown": "Beenden",
+    "stopped": "Wiedergabe beendet"
   },
   "it": {
     "previous": "Indietro",
@@ -208,7 +218,9 @@ const messages={
     "fill": "RIEMPI",
     "stretch": "ESTENDI",
     "modeLabel": "Formato",
-    "previewOnly": "Solo anteprima"
+    "previewOnly": "Solo anteprima",
+    "shutdown": "Chiudi",
+    "stopped": "Riproduzione terminata"
   },
   "nl": {
     "previous": "Vorige",
@@ -243,7 +255,9 @@ const messages={
     "fill": "VULLEN",
     "stretch": "UITREKKEN",
     "modeLabel": "Formaat",
-    "previewOnly": "Alleen voorbeeld"
+    "previewOnly": "Alleen voorbeeld",
+    "shutdown": "Afsluiten",
+    "stopped": "Afspelen gestopt"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -278,7 +292,9 @@ const messages={
     "fill": "WYPEŁNIJ",
     "stretch": "ROZCIĄGNIJ",
     "modeLabel": "Format",
-    "previewOnly": "Tylko podgląd"
+    "previewOnly": "Tylko podgląd",
+    "shutdown": "Zakończ",
+    "stopped": "Odtwarzanie zatrzymane"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

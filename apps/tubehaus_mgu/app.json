@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Experimental independent ID7 beta with configurable TubeHaus HTTPS search, prepared clips, QWERTY and iDrive navigation. Native playback unverified.",
-  "version": "0.2.1",
+  "description": "Experimental independent ID7 beta. Direct public search without a server; compatible AAC audio candidate. Native playback and video unverified.",
+  "version": "0.2.2",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

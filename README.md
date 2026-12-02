@@ -1,4 +1,4 @@
-# TubeHaus-MGU — 0.1.5-dev
+# TubeHaus-MGU — 0.1.6-dev
 
 Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. Native OAP browser source and a metadata-only HTTPS client are included, but native build and playback are not validated. No installable MGU application or trusted vehicle adapter is included. Do not deploy this version to the car.
 
@@ -37,7 +37,7 @@ The original MIT ShmVideo module is vendored with its license and source blob SH
 See [ANDROID-PARITY.md](docs/ANDROID-PARITY.md) for the documented Android 2.5.0 baseline and release requirements. The target includes optional server sync, not a mandatory TubeHaus server. The existing metadata endpoint is experimental, not verified against the Android client.
 
 ## Release status
-0.1.5-dev: native motorsport-inspired browser and fullscreen preview, desktop local video preview, experimental HTTPS metadata catalog, fail-closed adapter contract and offline native frame codec. Owner reports Windows preview appears to work; no native build or real video playback verified. Approved optimized icon is committed as a build asset and decoded during Store staging. No native firmware validation or YouTube integration yet; Store candidate manifest exists, but build is unverified.
+0.1.6-dev: native motorsport-inspired browser and fullscreen preview, desktop local video preview, experimental HTTPS metadata catalog, fail-closed adapter contract and offline native frame codec. Owner reports Windows preview appears to work; no native build or real video playback verified. Approved optimized icon is committed as a build asset and decoded during Store staging. No native firmware validation or YouTube integration yet; Store candidate manifest exists, but build is unverified.
 
 ## Language selection
 Eight selectable locales (English, Portuguese Portugal, Spanish, French, German, Italian, Dutch and Polish) in the native App Kit settings, default English. Current canvas and application buttons use translations; settings labels from the framework may retain the build language. Native glyph rendering, persistence on MGU and settings integration remain unverified. Eight locale navigation scenarios passed against a mock canvas. No video-in-motion override.
@@ -47,3 +47,6 @@ See [MINI-PLAYER.md](docs/MINI-PLAYER.md) and [Store candidate](packaging/README
 
 ## Local library and search
 Ten navigation sections, translated in eight locales; search keyboard, metadata results, local favorites, watch later, saved playlist and channel subscriptions are wired into the canvas. Library model includes multiple playlists and history/resume APIs, but only the default saved playlist is exposed and history awaits real playback. Home recommendations, Shorts, downloads, comments, sync and full native audio/video remain pending. A server URL is still required for the experimental metadata provider. Seven mock filesystem/network/canvas scenarios passed; no native build or real provider tested. The Store staging tool embeds the approved PNG icon. No installable release.
+
+## Native integration
+See [NATIVE-INTEGRATION.md](docs/NATIVE-INTEGRATION.md). Video decoder-to-renderer file pipeline passed desktop tests; BMW native audio adapter passed mock tests. Store staging applies pinned renderer transport patch. Actual UI playback wiring, trusted vehicle authorization/power/focus inputs and OAP build validation are still missing. Do not deploy.

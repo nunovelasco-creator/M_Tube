@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stage a private, unvalidated Store source-tree candidate; never install or publish."""
-import argparse, json, pathlib, shutil, subprocess
+import argparse, base64, json, pathlib, shutil, subprocess
 PIN = "3ec77496db8683bb3d24ad3ac6facb05022625c4"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 def main():
@@ -19,6 +19,11 @@ def main():
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu",out/"apps"/"tubehaus_mgu")
     shutil.copy2(ROOT/"packaging"/"mgu-repo.json",out/"mgu-repo.json")
     shutil.copy2(ROOT/"packaging"/"README.md",out/"README.md")
+    icon=out/"apps"/"tubehaus_mgu"/"icon.png.b64"
+    data=base64.b64decode(icon.read_text(encoding="ascii").strip(),validate=True)
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data)>128*1024: raise SystemExit("Invalid Store icon")
+    icon.with_name("icon.png").write_bytes(data)
+    icon.unlink()
     spec=out/"apps"/"tubehaus_mgu"/"app.json"
     app=json.loads(spec.read_text(encoding="utf-8"))
     app["title"]="TubeHaus MGU — UI Preview"

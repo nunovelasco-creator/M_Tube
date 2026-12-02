@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.4-dev — 2026-12-02
+- Native renderer message framing and capability parser; offline MGVF/I420 fixture format with 720p support.
+- Twelve codec assertions passed in JS; FFmpeg helper not exercised; no live renderer connection.
+- Exclude proprietary SDK and local build artifacts from Git.
+
+
 ## 0.0.3-dev — 2026-12-02
 - Browser preview with local file library, search, transport controls and fullscreen modes.
 - Native adapter contract: parked/foreground/awake checks, cancellation and automatic expiry.

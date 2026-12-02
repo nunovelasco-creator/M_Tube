@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4-dev — 2026-12-02
+- Remove PiP and mini-player layout and translations at owner request.
+- Keep fullscreen, audio-only layout, restore and independent shutdown.
+- Native media playback and Store build remain unverified.
+
+
 ## 0.1.3-dev — 2026-12-02
 - Native mini-player layout, restore and audio-only preview controls, explicit session shutdown; eight locales.
 - Separate background audio session controller; mock navigation and shutdown tests passed, native audio unconnected.

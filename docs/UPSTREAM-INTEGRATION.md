@@ -1,6 +1,6 @@
 # Reuse strategy — 0.0.5-dev
 
-First actual upstream import: MIT-licensed ShmVideo from leschi/mgu-media-client, exact Git blob recorded under vendor/. It implements the same I420 triple-buffer frame layout as our offline codec. A desktop-only filesystem bench verifies interoperability when run with Node. The bench is not a native renderer test. No BMW software is included.
+First actual upstream import: MIT-licensed ShmVideo from leschi/mgu-media-client, exact Git blob recorded under vendor/. It implements the same I420 triple-buffer frame layout as our offline codec. Five 720p frames, stale reference rejection and cleanup passed against an in-memory filesystem substitute using the imported source and our codec. A desktop-only real filesystem bench is provided (`npm run bench:shm`); it has not been executed. The bench is not a native renderer test. No BMW software is included.
 
 ## Store-native source build
 

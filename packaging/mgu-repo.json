@@ -8,7 +8,7 @@
       "ID7"
     ],
     "requires": {
-      "idrive7-renderd": "2.1.15"
+      "idrive7-renderd": "2.1.19"
     },
     "build": {
       "python": "kit/tools/build.py",
@@ -16,7 +16,14 @@
         "{id}"
       ],
       "sdk": "oap-sdk",
-      "output": "dist/{id}@{version}.tgz"
+      "output": "dist/{id}@{version}.tgz",
+      "shared": [
+        "kit/runtime",
+        "kit/platform",
+        "kit/localization",
+        "kit/tools",
+        "oap-sdk"
+      ]
     }
   }
 }

@@ -49,3 +49,29 @@ test('QWERTY server settings and opt-in iDrive navigation are reachable',async()
   focus('MAIN',false);assert.deepEqual(grabs,[true,false]);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('select video, cinema with no buttons, touch and iDrive return to same in-app session',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-cinema-'));
+ try{
+  fs.writeFileSync(path.join(root,'authorized-media.json'),JSON.stringify({schema:1,items:[{id:'abcdefghijk',title:'Licensed test clip',video:'https://example.org/sample.mp4'}]}));
+  let start,draw,tap,input,vis,labels=[],buttons={},frames=[],cinemas=[],started=0,stopped=0,parked=true,shown=true;
+  const cv={clear(){return this},text(v){labels.push(v)},fillRect(){},xf(){return this}};
+  const ctx={dataDir:root,settings:{get:()=> 'en',onChange:()=>{}},ui:{onClick:(id,f)=>buttons[id]=f,text:()=>{},isVisible:()=>shown,hasFocus:()=>true,onVisible:f=>vis=f,image:()=>{}},canvas:()=>cv,loop:(n,f,cb)=>draw=cb,log:{info:()=>{},warn:()=>{}},onTap:f=>tap=f,app:{on:()=>{}},onPanic:()=>{},controller:{grab:()=>{},onInput:f=>input=f},mediaAuthorization:{allowed:()=>true},display:{setCinema:on=>{cinemas.push(on);return on;},cinemaArea:()=>({x:84,y:80,w:1836,h:640})}};
+  function req(n){
+   if(n==='./kit/mgu')return {run:x=>start=x.start};
+   if(n==='./kit/record')return {};
+   if(n==='./vehicle-state')return {watchVehicle:()=>({start:()=>Promise.resolve(),stop(){},snapshot:()=>({parked,speedKmh:parked?0:10,gearbox:parked?'P':'D',selection:parked?'P':'D',power:null})})};
+   if(n==='./native-video')return {createNativeVideo:o=>({allowed:()=>o.authorization.allowed(),start:()=>{started++;return new Promise(()=>{});},stop:()=>stopped++,draw:(cv,x,y,w,h)=>{if(!o.authorization.allowed())return false;frames.push([x,y,w,h]);return true;}})};
+   return requireApp(n);
+  }
+  vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
+  await start(ctx);draw();labels=[];
+  tap(360,155);draw();assert.equal(started,1);assert.deepEqual(frames.at(-1),[84,80,1836,640]);assert.equal(labels.length,0);assert.equal(cinemas.at(-1),true);
+  tap(800,200);labels=[];draw();assert.equal(cinemas.at(-1),false);assert.deepEqual(frames.at(-1),[246,102,930,318]);assert.ok(labels.includes('Fullscreen'));assert.equal(stopped,0);
+  tap(300,460);labels=[];draw();assert.equal(started,1);assert.equal(labels.length,0);assert.equal(cinemas.at(-1),true);
+  input({frontRotaryEncoderOperation:2,frontRotaryEncoderPushButton:0});
+  input({frontRotaryEncoderOperation:2,frontRotaryEncoderPushButton:1});
+  labels=[];draw();assert.ok(labels.includes('Fullscreen'));assert.equal(started,1);assert.equal(stopped,0);
+  tap(300,460);draw();parked=false;draw();assert.equal(cinemas.at(-1),false);assert.equal(stopped,1);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

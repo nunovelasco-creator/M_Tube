@@ -1,1 +1,13 @@
-{"name":"tubehaus-mgu-prototype","version":"0.0.1-dev","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test","demo":"node src/demo.mjs"}}
+{
+  "name": "tubehaus-mgu-prototype",
+  "version": "0.0.3-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.mjs"
+  }
+}

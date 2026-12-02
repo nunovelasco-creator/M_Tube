@@ -28,3 +28,11 @@ test('private CONNECT listener rejects unauthenticated and foreign domains',asyn
  assert.match(await send('example.org',true),/^HTTP\/1\.1 403/);
  }finally{p.stop();}
 });
+
+test('audio-only resolver accepts bounded unprotected AAC; rejects video, DRM and restricted media',()=>{
+ const audio={url,protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2',abr:128,filesize:1200000};
+ const data={id,availability:'public',formats:[fmt,audio]};
+ assert.deepEqual(engine.chooseAudio(data,id),{id,audio:url,audioUrl:url,audioFormat:'m4a',bytes:1200000});
+ for(const v of [{...data,availability:'private'},{...data,is_live:true},{...data,age_limit:18},{...data,has_drm:true}])assert.throws(()=>engine.chooseAudio(v,id));
+ for(const f of [fmt,{...audio,has_drm:true},{...audio,filesize:17*1024*1024},{...audio,url:'https://example.org/videoplayback'}])assert.throws(()=>engine.chooseAudio({id,formats:[f]},id));
+});

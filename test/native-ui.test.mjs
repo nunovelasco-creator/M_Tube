@@ -35,7 +35,7 @@ test('QWERTY server settings and opt-in iDrive navigation are reachable',async()
   function req(n){if(n==='./kit/mgu')return {run:x=>start=x.start};if(n==='./kit/record')return {};if(n==='./native-video')return {createNativeVideo:()=>({stop(){},draw:()=>false})};return requireApp(n);}
   vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
   await start(ctx);
-  tap(1320,40);draw();assert.ok(labels.includes('TubeHaus HTTPS'));
+  tap(1320,40);draw();assert.ok(labels.includes('Optional TubeHaus server'));
   labels=[];tap(270,175);draw();assert.ok(labels.includes('https://'));assert.deepEqual(labels.slice(labels.indexOf('https://')+1,labels.indexOf('https://')+11),Array.from('QWERTYUIOP'));
   // Append "example.org" and save using touch.
   const keyList='QWERTYUIOPASDFGHJKL'.split('').concat(['backspace'],'ZXCVBNM'.split(''),['.', '-', ':'],'1234567890'.split(''),['space','/','_','clear','enter']);

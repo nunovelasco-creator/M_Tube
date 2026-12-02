@@ -129,6 +129,17 @@
           "count": 1
         }
       ]
+    },
+    {
+      "path": "kit/runtime/fonts.js",
+      "baseBlob": "38773f54703fb8a1950a4fd9af55f5ab7817edfc",
+      "operations": [
+        {
+          "old": "    const fam = family(name) || family('label');",
+          "new": "    if (text && /[\\u00c0-\\u024f]/.test(text) && !/[\\u0400-\\u04ff\\u1100-\\u11ff\\u3000-\\u9fff\\uac00-\\ud7ff]/.test(text) && family('latin')) name = 'latin';\n    const fam = family(name) || family('label');",
+          "count": 1
+        }
+      ]
     }
   ]
 }

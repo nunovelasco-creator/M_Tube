@@ -1,0 +1,67 @@
+'use strict';
+// Accept a bounded, ordinary unencrypted audio-only ISO BMFF file.
+// No external data references, fragmented movies, or video tracks are accepted.
+const fs=require('fs'),path=require('path'),net=require('./online-audio');
+const LIMIT=16*1024*1024;
+function info(b){
+ if(!Buffer.isBuffer(b)||b.length<64||b.length>LIMIT)throw Error('Invalid AAC container');
+ let count=0;
+ function boxes(start,end){
+  const out=[];let p=start;
+  while(p<end){
+   if(++count>4096||end-p<8)throw Error('Invalid box table');
+   const size=b.readUInt32BE(p),type=b.toString('ascii',p+4,p+8);
+   if(size<8||size>end-p)throw Error('Invalid box size');
+   out.push({type:type,p:p+8,end:p+size});p+=size;
+  }
+  return out;
+ }
+ function one(a,t){const x=a.filter(v=>v.type===t);if(x.length!==1)throw Error('Expected '+t);return x[0];}
+ function kids(x){return boxes(x.p,x.end);}
+ function u32(p,end){if(p+4>end)throw Error('Truncated field');return b.readUInt32BE(p);}
+ const top=boxes(0,b.length);
+ if(top.some(x=>['ftyp','moov','mdat','free','skip','wide'].indexOf(x.type)<0))throw Error('Unsupported top-level box');
+ one(top,'ftyp');const mdat=one(top,'mdat');if(mdat.end<=mdat.p)throw Error('Empty media data');
+ const movie=kids(one(top,'moov'));if(movie.some(x=>x.type==='mvex'||x.type==='pssh'))throw Error('Unsupported movie');
+ const track=kids(one(movie,'trak')),media=kids(one(track,'mdia')),hdlr=one(media,'hdlr');
+ if(hdlr.end-hdlr.p<12||b.toString('ascii',hdlr.p+8,hdlr.p+12)!=='soun')throw Error('Audio track required');
+ const minf=kids(one(media,'minf')),dinf=kids(one(minf,'dinf')),dref=one(dinf,'dref');
+ if(dref.end-dref.p<8||u32(dref.p+4,dref.end)!==1)throw Error('External data reference');
+ const ref=one(boxes(dref.p+8,dref.end),'url ');
+ if(ref.end-ref.p!==4||u32(ref.p,ref.end)!==1)throw Error('External data reference');
+ const stbl=kids(one(minf,'stbl')),stsd=one(stbl,'stsd');
+ if(stsd.end-stsd.p<8||u32(stsd.p+4,stsd.end)!==1)throw Error('Unexpected sample descriptions');
+ const entry=one(boxes(stsd.p+8,stsd.end),'mp4a');
+ if(entry.end-entry.p<28||b.readUInt16BE(entry.p+6)!==1||b.readUInt16BE(entry.p+8)!==0)throw Error('Unsupported audio sample entry');
+ const channels=b.readUInt16BE(entry.p+16),rate=b.readUInt32BE(entry.p+24)>>>16;
+ if(channels<1||channels>2||rate<8000||rate>48000)throw Error('Unsupported AAC parameters');
+ const config=boxes(entry.p+28,entry.end);one(config,'esds');
+ if(config.some(x=>['esds','btrt'].indexOf(x.type)<0))throw Error('Unsupported audio protection or sample entry');
+ if(stbl.some(x=>['senc','saiz','saio','sbgp','sgpd'].indexOf(x.type)>=0))throw Error('Unsupported sample groups');
+ // Check every chunk offset points into the only in-file mdat.
+ const stco=one(stbl,'stco'),n=u32(stco.p+4,stco.end);
+ if(!n||n>250000||stco.end-stco.p!==8+n*4)throw Error('Invalid audio chunks');
+ for(let i=0;i<n;i++){const pos=u32(stco.p+8+i*4,stco.end);if(pos<mdat.p||pos>=mdat.end)throw Error('External chunk offset');}
+ return {channels:channels,rate:rate,bytes:b.length};
+}
+function start(o){
+ if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
+ const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
+ let stopped=false,request=null,handle=null,reason='stopped';
+ const allowed=()=>!stopped&&o.allowed()===true;
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(handle)handle.stop(reason);}
+ const done=(async()=>{
+  try{
+   request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport});
+   const data=await request.promise;request=null;
+   if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
+   info(data);if(!allowed())return {reason:reason};
+   fs.writeFileSync(file,data,{flag:'wx',mode:0o600});if(!allowed())return {reason:reason};
+   handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed()});
+   if(stopped)handle.stop(reason);return await handle.done;
+  }catch(e){return {reason:stopped?reason:'audio-source-error'};}
+  finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+ })();
+ return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null};
+}
+module.exports={info:info,start:start};

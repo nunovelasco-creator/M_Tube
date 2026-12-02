@@ -49,3 +49,34 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+
+  inspect-bube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Read pinned public Bube archive
+        run: |
+          set -eu
+          curl -fL --max-time 45 -o /tmp/bube.tar.gz https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-543a23b.tar.gz
+          echo '540737e538ca176c7d824c259b211ab13561f139f4596929b31f8cc7e65b3df4  /tmp/bube.tar.gz' | sha256sum -c
+          python3 - <<'PY'
+          import tarfile
+          with tarfile.open('/tmp/bube.tar.gz') as t:
+              for m in t.getmembers():
+                  if m.isfile() and m.size<180000 and m.name.endswith(('.js','.json','.md','.py','.c','.h','.go')):
+                      print(m.name, m.size)
+              for m in t.getmembers():
+                  if not m.isfile() or not 0<m.size<180000 or not m.name.endswith(('.js','.py','.md','.c','.h','.go')): continue
+                  if not any(x in m.name.lower() for x in ('youtube','ytplay','plumbing')): continue
+                  lines=t.extractfile(m).read().decode('utf-8','replace').splitlines()
+                  selected=set()
+                  for i,line in enumerate(lines):
+                      if any(x in line.lower() for x in ('thumbnail','fullscreen','full screen','ctl.sock','videooutput','video by','setvideo','renderclient','playfile','registervideo')):
+                          selected.update(range(max(0,i-3),min(len(lines),i+5)))
+                  if selected:
+                      print('---',m.name)
+                      for i in sorted(selected)[:100]:
+                          print(str(i+1)+': '+lines[i])
+          PY

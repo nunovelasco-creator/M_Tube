@@ -97,6 +97,36 @@
           "old": "if (a.images) a.images.forEach((x) => o.images.add(x));",
           "new": "if (a.images) a.images.forEach((x) => o.images.add(x));\n        if (a.videos) a.videos.forEach((x) => o.videos.add(x));",
           "count": 1
+        },
+        {
+          "old": "    /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */",
+          "new": "    // App-scoped presentation mode; never changes the renderer's foreground or vehicle gates.\n    setCinema(on) {\n        const next = on === true && this.spec.id === 'tubehaus_mgu' && this.own() && this.active() && !this.sheet;\n        if (!!this.tubeCinema !== next) {\n            this.tubeCinema = next;\n            this.app = null;\n            this.lastWords = null;\n            this.last = null;\n            this._place();\n        }\n        return next;\n    }\n    cinemaArea() {\n        if (!this.tubeCinema || !this.own() || !this.active()) return null;\n        const pl = this.place, x = Math.max(0, HMI.left - pl.x), y = this.headH();\n        return { x, y, w: pl.w - x, h: pl.h - y };\n    }\n\n    /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */",
+          "count": 1
+        },
+        {
+          "old": "if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v);",
+          "new": "if (this.onCcu && (!this.own() || (this.spec.id === 'tubehaus_mgu' && (this.grabbing || this.tubeCinema)))) this.onCcu(v); else this._ccu(v);",
+          "count": 1
+        },
+        {
+          "old": "        this.tabs = (rects || []).map(logical);",
+          "new": "        this.tabs = (rects || []).map(logical);\n        if (this.tubeCinema && this.own()) {\n            this.tabs = [];\n            const a = this.cinemaArea();\n            this.gpu.claim(a ? [logical(a)] : []);\n            return;\n        }",
+          "count": 1
+        },
+        {
+          "old": "        c.reset();\n        const tb = this.own() ? this._tabList()",
+          "new": "        c.reset();\n        if (this.tubeCinema && this.own()) {\n            // No app title, controls or focus rings; keep OEM status and back/home clear.\n            const hx = Math.max(0, HMI.left - pl.x);\n            c.fillRect(hx, 0, Math.max(0, HMI.status.x - pl.x - hx), this.headH(), '#000000');\n            if (HMI.status.h) c.clip(Math.max(0, HMI.status.x - pl.x), 0, W, HMI.status.h).clear(0).noclip();\n            if (hx > 0) c.clip(0, 0, hx, Math.max(0, HMI.colEnd - pl.y)).clear(0).noclip();\n            c.tabRects = [];\n            r.xf(1, 0, 0).append(c).xf();\n            return;\n        }\n        const tb = this.own() ? this._tabList()",
+          "count": 1
+        },
+        {
+          "old": "    barH() {\n        if (this.screen",
+          "new": "    barH() {\n        if (this.tubeCinema) return 0;\n        if (this.screen",
+          "count": 1
+        },
+        {
+          "old": "        const on = this._shown();\n        if (!on",
+          "new": "        const on = this._shown();\n        if (!on && this.tubeCinema) this.setCinema(false);\n        if (!on",
+          "count": 1
         }
       ]
     }

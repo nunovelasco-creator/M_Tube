@@ -30,6 +30,7 @@ function get(name, size, text) {
     if (text && /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/.test(text)) name = 'korean';
     else if (text && /[\u3000-\u9fff\uff00-\uffef]/.test(text)) name = 'cjk';
     else if (text && /[\u0400-\u04ff]/.test(text)) name = 'cyrillic';
+    if (text && /[\u00c0-\u024f]/.test(text) && !/[\u0400-\u04ff\u1100-\u11ff\u3000-\u9fff\uac00-\ud7ff]/.test(text) && family('latin')) name = 'latin';
     const fam = family(name) || family('label');
     if (!fam) return null;
     let best = null;

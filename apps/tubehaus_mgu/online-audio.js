@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('fs');
 const https=require('https');
+const uplink=require('./uplink');
 const URL=require('url').URL;
 const LIMIT=16*1024*1024;
 // Explicitly licensed/authorized PCM audio. Never asks BMW to open an unverified media container.
@@ -37,15 +38,19 @@ function fetchBytes(o){
  timer=setTimeout(()=>finish(Error('Media request timeout')),30000);
  watch=setInterval(()=>{if(!allowed())finish(Error('Authorization lost'));},100);
  try{
-  req=transport.get({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,headers:{Accept:o.mime.join(', '),'Accept-Encoding':'identity'}},r=>{
+  const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};
+  const post=o.body!==undefined;
+  if(post){if(u.hostname!=='www.youtube.com'||u.pathname!=='/youtubei/v1/search'||typeof o.body!=='string'||Buffer.byteLength(o.body)>8192)throw Error('Unsupported request');headers['Content-Type']='application/json';headers['Content-Length']=Buffer.byteLength(o.body);}
+  const options={hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:headers,method:post?'POST':'GET'};
+  const receive=r=>{
    res=r;if(closed||!allowed()){r.destroy();finish(Error('Cancelled'));return;}
    const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase(),n=Number(r.headers['content-length']||0);
-   if(r.statusCode!==200||o.mime.indexOf(mime)<0||!Number.isFinite(n)||n<0||n>o.limit){finish(Error('Unsupported media response'));return;}
+   if(r.statusCode!==200||o.mime.indexOf(mime)<0||!Number.isFinite(n)||n<0||n>o.limit){finish(Object.assign(Error('Unsupported media response'),{code:r.statusCode!==200?'HTTP_'+r.statusCode:'RESPONSE_FORMAT'}));return;}
    r.on('data',b=>{if(closed)return;total+=b.length;if(total>o.limit||!allowed()){finish(Error('Media limit or authorization lost'));return;}chunks.push(b);});
    r.on('error',finish);r.on('aborted',()=>finish(Error('Incomplete media response')));
    r.on('end',()=>{if(!allowed()||!total||(n&&n!==total)){finish(Error('Incomplete media'));return;}finish(null,Buffer.concat(chunks,total));});
-  });
-  req.on('error',finish);
+  };
+  if(post){req=transport.request(options,receive);req.on('error',finish);req.end(o.body);}else{req=transport.get(options,receive);req.on('error',finish);}
  }catch(e){finish(e);}
  return {promise:promise,cancel:()=>finish(Error('Cancelled'))};
 }

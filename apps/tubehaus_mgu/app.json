@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V2.3B",
-  "description": "Experimental ID7: clean cinema layout and in-app player window. Direct search, AAC candidate, optional server. Vehicle playback unverified; complete video pending.",
-  "version": "0.2.3",
+  "title": "TubeHaus MGU V2.4B",
+  "description": "Experimental ID7: Latin text, no bottom command bar, direct search diagnostics. Vehicle playback unverified; complete video pending.",
+  "version": "0.2.4",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V2.3B",
+      "title": "TubeHaus MGU V2.4B",
       "buttons": [
         [
           "BTN_PREV",
@@ -69,7 +69,8 @@
           "BTN_STOP",
           "Stop"
         ]
-      ]
+      ],
+      "bar": false
     }
   ],
   "settings": [

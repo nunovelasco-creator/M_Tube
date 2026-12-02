@@ -16,7 +16,7 @@ function createPlayback(o){
   stop('replaced');
   const token=++serial;
   const a={item:item,kind:kind,state:'starting',handle:null};active=a;notify();
-  const permitted=()=>active===a&&serial===token&&allowed(kind);
+  const permitted=()=>active===a&&serial===token&&allowed(a.kind);
   try{
    const h=o.open(kind,source,permitted);
    if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid playback handle');
@@ -28,8 +28,8 @@ function createPlayback(o){
    return true;
   }catch(e){if(active===a)stop('error');throw e;}
  }
- function hidden(){if(active&&active.kind==='video')stop('hidden');}
- function check(){if(active&&!allowed(active.kind))stop('authorization-lost');}
+ function hidden(){if(active&&active.kind==='video'){if(allowed('audio')&&active.handle&&typeof active.handle.hideVideo==='function'&&active.handle.hideVideo()===true){active.kind='audio';notify();return true;}stop('hidden');}return !!(active&&active.kind==='audio');}
+ function check(){if(active&&!allowed(active.kind)){if(active.kind==='video'&&hidden())return;stop('authorization-lost');}}
  return {start:start,stop:stop,hidden:hidden,check:check,snapshot:snapshot,allowed:allowed};
 }
 module.exports={createPlayback:createPlayback};

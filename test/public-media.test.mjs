@@ -37,3 +37,12 @@ test('real AAC container is accepted and mixed video/invalid files rejected',()=
   assert.throws(()=>aac.info(b.subarray(0,b.length-3)));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('direct JSON search uses a bounded TLS POST and returns real response-shaped metadata',async()=>{
+ const payload=Buffer.from(JSON.stringify({contents:{videoRenderer:{videoId:id,title,lengthText:{simpleText:'1:23'}}}}));
+ let opts,body;
+ const transport={request(o,callback){opts=o;const req=new EventEmitter();req.destroy=()=>{};req.end=b=>{body=JSON.parse(b);queueMicrotask(()=>{const res=new EventEmitter();res.statusCode=200;res.headers={'content-type':'application/json','content-length':String(payload.length)};res.destroy=()=>{};callback(res);res.emit('data',payload);res.emit('end');});};return req;}};
+ const rows=await pub.search('música',()=>true,transport,'pt-PT').promise;
+ assert.equal(opts.method,'POST');assert.equal(opts.rejectUnauthorized,true);assert.equal(typeof opts.lookup,'function');
+ assert.equal(body.query,'música');assert.equal(body.context.client.gl,'PT');assert.equal(rows[0].id,id);
+});

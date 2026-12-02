@@ -53,3 +53,29 @@ jobs:
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
 
+
+  inspect-player-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Inspect public player dependency provenance
+        run: |
+          set -eu
+          curl -fL --max-time 45 -o /tmp/bube-src.tgz https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-543a23b.tar.gz
+          echo '540737e538ca176c7d824c259b211ab13561f139f4596929b31f8cc7e65b3df4  /tmp/bube-src.tgz' | sha256sum -c
+          curl -fL --max-time 45 -o /tmp/bube-player.tgz https://github.com/Drake1804/bube-releases/releases/download/catalog/drake1804-ytplay%400.1.16.tgz
+          echo '97e38def7219c6ed4f360e83f94723c2c2af68b47470af68e943380108a75b93  /tmp/bube-player.tgz' | sha256sum -c
+          python3 - <<'PY'
+          import tarfile
+          for p in ['/tmp/bube-src.tgz','/tmp/bube-player.tgz']:
+              print('ARCHIVE',p)
+              with tarfile.open(p) as t:
+                  for m in t.getmembers():
+                      n=m.name.lower()
+                      if m.isfile() and ('ffmpeg' in n or 'yt-dlp' in n or 'yt_dlp' in n or 'licen' in n or ('native/ytplay/' in n and ('build' in n or 'component.json' in n))):
+                          print(m.name,m.size)
+                          if m.size<50000 and ('build' in n or 'license' in n or 'component.json' in n) and not n.endswith(('.tgz','.zip','.so')):
+                              print(t.extractfile(m).read().decode('utf-8','replace')[:18000])
+          PY

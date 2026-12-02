@@ -94,8 +94,8 @@ jobs:
       - name: Confirm unchanged tested multimedia implementation
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         run: |
-          git fetch --no-tags --depth=1 origin 65c94aa996b7da61f2822b4821ceb862f5c2cda5
-          git diff --exit-code 65c94aa996b7da61f2822b4821ceb862f5c2cda5 HEAD -- apps packaging tools test src ui server native package.json
+          git fetch --no-tags --depth=1 origin 7ec14f48d18477e9646da7037068b30901e38ee8
+          git diff --exit-code 7ec14f48d18477e9646da7037068b30901e38ee8 HEAD -- apps packaging tools test src ui server native package.json
       - uses: actions/setup-node@v4
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         with:

@@ -1,38 +1,44 @@
 'use strict';
-// A 2x2 twill weave with individual filaments, curved tow highlights and a satin clearcoat.
-// Cached as one RGBA texture for the native renderer; no per-frame pixel generation.
-function generate(w,h){
+// Procedural materials inspired by the five owner-approved references.
+// Full backgrounds cached one at a time; preview textures are small and reusable.
+const styles=[['m-carbon','BMW M Carbon'],['flow','Carbono Flow'],['blue-flakes','Carbono Blue Flakes'],['weave-duo','Carbono Weave Duo'],['hexa','Hexa Dark']];
+function style(key){return styles.some(s=>s[0]===key)?key:'m-carbon';}
+function hash(x,y){let v=Math.imul(x,374761393)+Math.imul(y,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;}
+function weave(x,y,pitch){const u=x/pitch,v=y/pitch,ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy,warp=((ix+iy)%4+4)%4<2,cross=warp?fx:fy,along=warp?fy:fx;
+ const crown=Math.pow(Math.max(0,Math.sin(Math.PI*cross)),0.65),filament=.5+.5*Math.cos(cross*2*Math.PI*7),edge=Math.min(1,cross*13,(1-cross)*13),bend=.78+.22*Math.sin(Math.PI*along),highlight=Math.exp(-Math.pow((cross-.31)/.19,2));return 9+edge*(5+14*crown*bend+6*highlight+filament*3);
+}
+function generate(w,h,key){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1600*600)throw Error('Invalid carbon texture size');
- const rgba=Buffer.alloc(w*h*4),pitch=12;
+ key=style(key);const rgba=Buffer.alloc(w*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const u=x/pitch,v=y/pitch,ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy;
-  const warp=((ix+iy)%4+4)%4<2;
-  const cross=warp?fx:fy,along=warp?fy:fx;
-  const crown=Math.pow(Math.max(0,Math.sin(Math.PI*cross)),0.65);
-  const filament=0.5+0.5*Math.cos(cross*2*Math.PI*7);
-  const edge=Math.min(1,cross*13,(1-cross)*13);
-  const bend=0.78+0.22*Math.sin(Math.PI*along);
-  const highlight=Math.exp(-Math.pow((cross-0.31)/0.19,2));
-  const seam=Math.min(1,along*18,(1-along)*18);
-  const lit=0.72+0.28*Math.exp(-Math.pow((x/w-0.32-y/h*0.36)/0.36,2));
-  const grain=((x*17+y*31+x*y*3)%11-5)*0.22;
-  const base=(9+edge*(5+14*crown*bend+6*highlight+filament*3)*(.89+.11*seam)) * lit +grain;
-  const p=(y*w+x)*4;rgba[p]=Math.round(base);rgba[p+1]=Math.round(base+1.5);rgba[p+2]=Math.round(base+3);rgba[p+3]=255;
+  const X=x*1600/w,Y=y*600/h,u=X/1600,v=Y/600;
+  const light=.72+.28*Math.exp(-Math.pow((u-.32-v*.36)/.36,2));
+  let base=weave((X+Y)*.7071,(Y-X)*.7071,10)*light,red=0,blue=3;
+  if(key==='flow'){const wave=v-.33-.18*Math.sin(u*5.2);base=weave((X+Y)*.7071,(Y-X)*.7071+40*Math.sin(u*6),12)*.75+22*Math.exp(-Math.pow(wave/.038,2));base*=1-.55*Math.exp(-Math.pow((wave-.085)/.045,2));}
+  else if(key==='blue-flakes'){const size=19,ix=Math.floor(X/size),iy=Math.floor(Y/size);let nearest=Infinity,second=Infinity,seed=0;
+   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=ix+i,b=iy+j,d=Math.pow(X/size-a-hash(a,b),2)+Math.pow(Y/size-b-hash(b+19,a),2);if(d<nearest){second=nearest;nearest=d;seed=hash(a+7,b+21);}else if(d<second)second=d;}
+   base=9+seed*17+Math.min(1,(second-nearest)*5)*7+hash(Math.floor(X),Math.floor(Y))*5;blue=seed>.83?43+seed*22:3;red=seed>.83?-5:0;
+  }else if(key==='weave-duo'){const split=u-.55+(v-.5)*.24;base=split<0?weave(X,Y,19):weave((X+Y)*.7071,(Y-X)*.7071,9);blue=split<0?2:17;base*=.7+.3*Math.min(1,Math.abs(split)*40);}
+  else if(key==='hexa'){const R=22,a=X/(1.5*R),b=(Y/R/Math.sqrt(3))-a/2;let q=Math.round(a),r=Math.round(b),z=Math.round(-a-b);const da=Math.abs(q-a),db=Math.abs(r-b),dz=Math.abs(z+a+b);if(da>db&&da>dz)q=-r-z;else if(db>dz)r=-q-z;
+   const dx=Math.abs(X-1.5*R*q),dy=Math.abs(Y-Math.sqrt(3)*R*(r+q/2)),edge=Math.max(dy/(Math.sqrt(3)*R/2),(dx+dy/Math.sqrt(3))/R);base=edge>.94?7:edge>.84?33:15+14*(1-dy/R);base*=light;blue=5;
+  }
+  const grain=(hash(x,y)-.5)*2,p=(y*w+x)*4;rgba[p]=Math.max(0,Math.min(255,Math.round(base+red+grain)));rgba[p+1]=Math.max(0,Math.min(255,Math.round(base+1.5+blue*.25+grain)));rgba[p+2]=Math.max(0,Math.min(255,Math.round(base+blue+grain)));rgba[p+3]=255;
  }
  return rgba;
 }
 function create(record,drop){
- let id=null;
- function draw(cv,w,h){
-  if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.nativeImage!=='function')return false;
-  if(id===null){
+ const cache=new Map();
+ function remove(key){const id=cache.get(key);if(id===undefined)return;cache.delete(key);record.imageById.delete(id);if(drop)try{drop(id);}catch(e){}}
+ function render(cv,key,x,y,w,h,preview){if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.nativeImage!=='function')return false;
+  key=style(key);const cacheKey=(preview?'preview:':'full:')+key;let id=cache.get(cacheKey);
+  if(id===undefined){
+   if(!preview)Array.from(cache.keys()).filter(k=>k.indexOf('full:')===0).forEach(remove);
    id=0x43415242;while(record.imageById.has(id))id=(id+1)>>>0;
-   // Full logical resolution retains the fine diagonal fibre detail.
-   try{record.setImage(id,1600,600,generate(1600,600));}catch(e){id=null;return false;}
+   const W=preview?320:1600,H=preview?120:600;
+   try{record.setImage(id,W,H,generate(W,H,key));cache.set(cacheKey,id);}catch(e){return false;}
   }
-  cv.nativeImage(id,0,0,w,h);return true;
+  cv.nativeImage(id,x,y,w,h);return true;
  }
- function close(){if(id!==null){record.imageById.delete(id);if(drop)try{drop(id);}catch(e){}id=null;}}
- return {draw:draw,close:close};
+ return {draw:(cv,w,h,key)=>render(cv,key,0,0,w,h,false),preview:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,true),close:()=>Array.from(cache.keys()).forEach(remove)};
 }
-module.exports={generate:generate,create:create};
+module.exports={styles:styles,generate:generate,create:create};

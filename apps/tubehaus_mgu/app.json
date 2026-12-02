@@ -1,0 +1,58 @@
+{
+  "id": "tubehaus_mgu",
+  "title": "TubeHaus MGU V3.1",
+  "description": "V3.1 rebuild — native audio, search and UI candidate; video presentation pending verification. Not a complete release.",
+  "version": "0.3.1",
+  "vendor": "custom",
+  "loggingId": "OATH",
+  "iconGlyph": "TH",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": false,
+  "internet": true,
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "TubeHaus MGU V3.1",
+      "buttons": [],
+      "bar": false
+    }
+  ],
+  "settings": [],
+  "signals": {
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "connect",
+        "disconnect",
+        "getListMainSources",
+        "getListMainSinks",
+        "getListMainConnections"
+      ],
+      "_optional": "native audio playback, own connection only"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": "OapGenericMedia",
+      "playerState": "r",
+      "currentItemTime": "r",
+      "_methods": [
+        "playFile",
+        "sendButtonEvent",
+        "setTime"
+      ],
+      "_optional": "native audio playback"
+    },
+    "de.bmw.infotainment.lifecycle.lifecycle.Lifecycle": {
+      "_instances": "Front",
+      "powerStateDetailed": "rs",
+      "_optional": "native audio lifecycle"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "_instances": "1",
+      "statusSearchSwitch1": "rs",
+      "_optional": "optional media next and previous; not playback authorization"
+    }
+  }
+}

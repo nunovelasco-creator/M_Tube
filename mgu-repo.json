@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "apps": {
-    "path": "apps/*",
+    "path": "retired/no-apps/*",
     "manifest": "app.json",
     "icon": "icon.png",
     "mguHmi": [
@@ -28,18 +28,5 @@
       ]
     }
   },
-  "components": [
-    {
-      "id": "tubehaus-player",
-      "kind": "tool",
-      "path": "native/tubehaus-player",
-      "mguHmi": [
-        "ID7"
-      ],
-      "requires": {
-        "mgu-python": "1.0.3"
-      },
-      "uninstallable": true
-    }
-  ]
+  "components": []
 }

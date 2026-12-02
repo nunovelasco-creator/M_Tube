@@ -1,4 +1,4 @@
-# TubeHaus-MGU — 0.0.3-dev
+# TubeHaus-MGU — 0.0.4-dev
 
 Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. No installable MGU application, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
 
@@ -24,5 +24,9 @@ No third-party source is included. Choose and document compatible license and at
 5. Test on bench / parked car; compare sleep behavior and 12 V/HV measurements against baseline. Verify recovery after repeated sleep/wake cycles and loss of connectivity.
 6. Only then create a MGU Store package and documented uninstall/rollback. Do not modify inputgate or BMW system files.
 
+## Native renderer protocol
+
+The independent MGVF/I420 codec and offline fixture helper implement the documented renderer format without connecting to a vehicle. See [native protocol milestone](docs/NATIVE-PROTOCOL.md). Twelve simulated codec assertions passed; actual renderer and FFmpeg CLI interoperability have not been tested.
+
 ## Release status
-0.0.3-dev: desktop preview, fullscreen geometry and a fail-closed adapter contract. No native firmware validation, YouTube integration or MGU Store manifest yet.
+0.0.4-dev: desktop preview, fullscreen geometry, fail-closed adapter contract and offline native frame codec. No native firmware validation, YouTube integration or MGU Store manifest yet.

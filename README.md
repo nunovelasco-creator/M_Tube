@@ -1,3 +1,3 @@
-# TubeHaus MGU V2.6B — experimental independent build
+# TubeHaus MGU V2.8B — experimental independent build
 
-Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.6: Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.
+Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.8: Immersive 1920x720 ID7 layer, BMW exit control, fresh subscribed park evidence and playback-blocking diagnostics. Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer; unknown or moving vehicle state fails closed. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.

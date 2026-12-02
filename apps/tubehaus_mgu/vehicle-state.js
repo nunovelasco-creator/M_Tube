@@ -6,6 +6,7 @@ const FIELDS={
  gearbox:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'statusGearboxDrive',parse:v=>{const x=v&&v.statusActualStageDrive;return x===1||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
  selection:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'DataPowerTrain2',parse:v=>{const x=v&&v.statusGearSelectionDrive;return x===3||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
  brake:{iface:'de.bmw.infotainment.vehicle.CDS',instance:'1',field:'statusHandBrake',parse:v=>{const x=v&&v.statusContactHandBrake;return x===2||x==='HANDBREMSE_ANGEZOGEN'?'applied':x===1||x==='HANDBREMSE_GELOEST'?'released':null;}},
+ condition:{iface:'de.bmw.infrastructure.VehicleCondition',instance:'1',field:'VehicleCondition',parse:v=>{const x=v&&v.statusConditionVehicle;return [1,2,3,5,7,'PARKEN_BN_NIO','PARKEN_BN_IO','STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG','WOHNEN','PRUEFEN_ANALYSE_DIAGNOSE'].indexOf(x)>=0?'not-ready':[8,10,12,'FAHRBEREITSCHAFT_HERSTELLEN','FAHREN','FAHRBEREITSCHAFT_BEENDEN'].indexOf(x)>=0?'drive-ready':null;}},
  power:{iface:'de.bmw.infotainment.lifecycle.lifecycle.Lifecycle',instance:'Front',field:'powerStateDetailed',parse:v=>{try{const s=JSON.stringify(v);return typeof s==='string'&&s.length<=512?s:null;}catch(e){return null;}}}
 };
 function createState(o){
@@ -22,8 +23,11 @@ function createState(o){
  function value(k){const v=values[k],t=now();return v&&t>=v.at&&t-v.at<=maxAge?v.value:null;}
  function snapshot(){const s=value('speed'),g=value('gearbox'),p=value('selection'),brake=value('brake');
   // When the platform port is absent, use positive, freshly read native BMW park evidence and an independent brake signal. An unavailable second gear getter is not treated as P. Any contradictory gear notification vetoes until a positive observation.
-  const nativeParked=s===0&&brake==='applied'&&(g==='P'||p==='P')&&g!=='not-P'&&p!=='not-P'&&!veto.gearbox&&!veto.selection;
-  return {speedKmh:s===null?null:s/64,gearbox:g,selection:p,brake:brake,power:value('power'),parked:s===0&&g==='P'&&p==='P'&&!veto.gearbox&&!veto.selection,nativeParked:nativeParked};}
+  const condition=value('condition');
+  // Alternative positive OEM evidence: propulsion not ready + applied parking brake + fresh zero speed.
+  // Never authorize an unknown condition or an explicitly non-P selector through this route.
+  const nativeParked=s===0&&brake==='applied'&&(g==='P'||p==='P'||condition==='not-ready')&&g!=='not-P'&&p!=='not-P'&&!veto.gearbox&&!veto.selection;
+  return {speedKmh:s===null?null:s/64,gearbox:g,selection:p,brake:brake,condition:condition,power:value('power'),parked:s===0&&g==='P'&&p==='P'&&!veto.gearbox&&!veto.selection,nativeParked:nativeParked};}
  return {observe:observe,invalidate:invalidate,negative:negative,snapshot:snapshot,clear:()=>{Object.keys(values).forEach(invalidate);Object.keys(veto).forEach(k=>delete veto[k]);}};
 }
 // A bounded, non-overlapping read loop. Do not refresh authorization with an un-timestamped
@@ -58,7 +62,7 @@ function watchVehicle(ctx,onChange){
     await sig.onAvailable(p,on=>{if(!live())return;const available=on===true;if(group.available!==available){group.available=available;invalidate(group);}});
     if(!live())return;
     if(typeof sig.on==='function')for(const key of group.keys){
-     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);const bad=key==='power'||(key==='speed'?x!==0:key==='brake'?x!=='applied':x!=='P');if(bad)group.revisions[key]=(group.revisions[key]||0)+1;state.negative(key,v);if(bad)publish();});}catch(e){}
+     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(!group.available)return;group.revisions[key]=(group.revisions[key]||0)+1;const good=key==='speed'?x===0:key==='brake'?x==='applied':key==='condition'?x==='not-ready':key==='power'?x!==null:x==='P';if(good)state.observe(key,v,Date.now());else state.negative(key,v);if(key==='condition'&&x==='drive-ready')state.invalidate('condition');publish();});}catch(e){}
      if(!live())return;
     }
    }catch(e){if(!live())return;invalidate(group);}
@@ -67,12 +71,12 @@ function watchVehicle(ctx,onChange){
    if(!live())return;
    await Promise.all(groups.map(async group=>{
     if(!group.p||!group.available){invalidate(group);return;}
-    for(const key of (group.readable||group.keys)){
-     if(!live()||!group.available)break;
+    await Promise.all((group.readable||group.keys).map(async key=>{
+     if(!live()||!group.available)return;
      const started=Date.now(),epoch=group.epoch,revision=group.revisions[key]||0;
      try{const v=await group.p.getValue(FIELDS[key].field,700);if(live()&&group.available&&epoch===group.epoch&&revision===(group.revisions[key]||0))state.observe(key,v,started);}
-     catch(e){if(live())state.invalidate(key);}
-    }
+     catch(e){if(live()&&revision===(group.revisions[key]||0))state.invalidate(key);}
+    }));
    }));
    if(live()){publish();timer=setTimeout(()=>poll().catch(()=>{if(live())stop();}),500);}
   }

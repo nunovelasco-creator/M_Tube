@@ -261,11 +261,14 @@ class Display {
 
     /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */
     own() { return !!(this.gpu && this.gpu.ready && !this.blocked && this.gpu.native && this.gpu.touch && this.place && this.place.full); }
-    // Match Bube's documented native layer placement: use only the renderer-reported app area.
+    // Native foreground-only layer: use the whole known ID7 display; never modify the renderer gate.
     tubeArea() {
         const g=this.gpu, a=g&&g.area, scr=g&&g.screen;
         if (this.spec.id !== 'tubehaus_mgu' || !g || !g.ready || !g.native || !g.touch || !g.info || !g.info.frontGate || !a || !scr) return null;
         if (![a.x,a.y,a.w,a.h,scr.w,scr.h].every(Number.isInteger) || a.x<0 || a.y<0 || a.w<640 || a.h<240 || a.x+a.w>scr.w || a.y+a.h>scr.h) return null;
+        // Whole ID7 surface, including the OEM title/status strip. The renderer still yields
+        // to BMW overlays and hardware HOME/BACK; no changes to vehicle authorization.
+        if (scr.w===1920 && scr.h===720) return {x:0,y:0,w:scr.w,h:scr.h};
         return a;
     }
     /** own() but for the placement, which depends on it (the bar's height): the renderer and layout allow it. */
@@ -624,8 +627,8 @@ class Display {
         // iDrive 8 has only the full layout (no HMI page box of iDrive 7's size to sit in)
         const tube=this.tubeArea();
         if (tube) {
-            const scale=Math.min(tube.w/1600,tube.h/570);
-            pl={x:tube.x,y:tube.y,w:tube.w,h:tube.h,scale,ox:Math.round((tube.w-1600*scale)/2),oy:Math.round((tube.h-570*scale)/2),full:true,tubeArea:true};
+            const scale=Math.min(tube.w/1600,tube.h/600);
+            pl={x:tube.x,y:tube.y,w:tube.w,h:tube.h,scale,ox:Math.round((tube.w-1600*scale)/2),oy:Math.round((tube.h-600*scale)/2),full:true,tubeArea:true};
         } else if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
             pl = { x: HMI7.img.x, y: HMI7.img.y, w: HMI7.img.w, h: HMI7.img.h, scale: 1, ox: 0, oy: 0, full: false };
         } else {

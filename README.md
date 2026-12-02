@@ -1,9 +1,11 @@
-# TubeHaus-MGU — 0.0.1-dev
+# TubeHaus-MGU — 0.0.3-dev
 
-Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. No installable MGU application, actual playback, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
+Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. No installable MGU application, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
 
 ## Run on a development computer
 Node.js 22+, no dependencies. `npm test` and `npm run demo`.
+
+Open [`preview/index.html`](preview/index.html) from a local checkout in a modern desktop browser to try the local video library, fullscreen, Fit/Fill/Stretch and transport controls. See [desktop preview](docs/DESKTOP-PREVIEW.md). Browser script syntax and ten simulated controller scenarios checked; real browser playback and Node 8 runtime not independently tested.
 
 The session model denies playback unless parked status is fresh, cancels sessions on motion, sleep, unknown status, or expiry checked by `tick()`. This is a simulation, not a production safety interlock. A future adapter must use verified vehicle state, call tick periodically while active, close video output and child processes upon abort, and preserve the original vehicle restrictions. No autostart, scheduled downloads or persistent daemon.
 
@@ -23,4 +25,4 @@ No third-party source is included. Choose and document compatible license and at
 6. Only then create a MGU Store package and documented uninstall/rollback. Do not modify inputgate or BMW system files.
 
 ## Release status
-0.0.1-dev: desktop session simulation, tests and a read-only probe; no firmware validation or MGU Store manifest yet.
+0.0.3-dev: desktop preview, fullscreen geometry and a fail-closed adapter contract. No native firmware validation, YouTube integration or MGU Store manifest yet.

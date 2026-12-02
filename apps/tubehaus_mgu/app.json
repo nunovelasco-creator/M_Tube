@@ -2,7 +2,7 @@
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
   "description": "Experimental native media browser with motorsport theme and fullscreen preview. Playback disabled.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -40,6 +40,52 @@
         [
           "BTN_REFRESH",
           "Refresh"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "language",
+      "label": "Language / Idioma",
+      "type": "choice",
+      "default": "en",
+      "options": [
+        [
+          "en",
+          "English"
+        ],
+        [
+          "pt-PT",
+          "Português (Portugal)"
+        ],
+        [
+          "es",
+          "Español"
+        ],
+        [
+          "fr",
+          "Français"
+        ],
+        [
+          "de",
+          "Deutsch"
+        ],
+        [
+          "it",
+          "Italiano"
+        ],
+        [
+          "nl",
+          "Nederlands"
+        ],
+        [
+          "pl",
+          "Polski"
         ]
       ]
     }

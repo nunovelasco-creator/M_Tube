@@ -163,6 +163,11 @@
       "_instances": "1",
       "VehicleCondition": "s",
       "_optional": "read-only positive non-drive-ready evidence when P signal unavailable"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "_instances": "1",
+      "statusSearchSwitch1": "rs",
+      "_optional": "optional media next and previous; not playback authorization"
     }
   }
 }

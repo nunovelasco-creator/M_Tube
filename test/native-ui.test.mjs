@@ -21,7 +21,7 @@ test('native UI starts and refuses playback without vehicle authorization',async
   }
   vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
   await start(ctx);draw();assert.ok(labels.includes('Licensed test clip'));
-  labels=[];buttons.BTN_PLAY();draw();assert.ok(labels.includes('A aguardar autorização validada do veículo'));assert.equal(opened,0);
+  labels=[];buttons.BTN_PLAY();draw();assert.ok(labels.includes('A aguardar autorização validada do veículo · speed-unavailable'),JSON.stringify(labels));assert.equal(opened,0);
   labels=[];buttons.BTN_STOP();draw();assert.ok(labels.includes('Reprodução terminada'));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5-dev — 2026-12-02
+- Ten Android-inspired navigation sections in all eight languages; native canvas keyboard and user-triggered metadata search.
+- Persistent bounded local library, favorites, watch later, saved playlist, channel subscriptions, plus history/resume and multiple-playlist model APIs.
+- Seven simulated persistence/navigation/search scenarios passed. Actual filesystem tests are included for CI; MGU runtime, remote provider and real playback not validated.
+- Approved M-style PNG included as base64 build asset; Store staging decodes it without proprietary SDK. Source build remains unverified.
+
+
 ## 0.1.4-dev — 2026-12-02
 - Remove PiP and mini-player layout and translations at owner request.
 - Keep fullscreen, audio-only layout, restore and independent shutdown.

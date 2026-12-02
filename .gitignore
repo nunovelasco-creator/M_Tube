@@ -1,3 +1,13 @@
 node_modules/
 .env
 *.log
+
+oap-sdk/
+x_call/
+x_call@*.tgz
+dist/
+*.mgu
+*.mgvf
+*.tgz
+*.pem
+*.key

@@ -59,17 +59,25 @@ jobs:
           name: TubeHaus-MGU-UI-source-candidate
           path: store-candidate/
           if-no-files-found: error
+      - name: Check explicit publication intent
+        id: publish_intent
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || git log -1 --format=%B | grep -Fq '[publish-store-beta]'; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Confirm unchanged tested multimedia implementation
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         run: |
           git fetch --no-tags --depth=1 origin e393ca711989fe19c5633b9433841fb4c881f44a
           git diff --exit-code e393ca711989fe19c5633b9433841fb4c881f44a HEAD -- apps packaging tools test src ui server package.json
       - uses: actions/setup-node@v4
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         with:
           node-version: '8.16.2'
       - name: Publish verified experimental Store source tree
-        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         env:
           SOURCE_SHA: ${{ github.sha }}
         run: |

@@ -22,7 +22,9 @@ function search(base,q){
  let req=null,closed=false,deadline=null,finish;
  const promise=new Promise((resolve,reject)=>{
   finish=(err,value)=>{if(closed)return;closed=true;clearTimeout(deadline);if(err)reject(err);else resolve(value);};
-  req=https.get(dest,{headers:{Accept:'application/json'},rejectUnauthorized:true,agent:false},res=>{
+  // Reuse existing system network / mgu-uplink; no Wi-Fi management.
+  // Options-object form for compatibility with the native Node 8 runtime.
+  req=https.get({hostname:dest.hostname,port:dest.port||443,path:dest.pathname+dest.search,headers:{Accept:'application/json'},rejectUnauthorized:true,agent:false},res=>{
    if(res.statusCode!==200){res.destroy();finish(Error('Server returned HTTP '+res.statusCode));return;}
    let size=0,parts=[];
    res.on('data',b=>{size+=b.length;if(size>LIMIT){res.destroy();finish(Error('Catalog response exceeds limit'));return;}parts.push(b);});

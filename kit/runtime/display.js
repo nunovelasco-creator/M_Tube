@@ -202,7 +202,7 @@ class Display {
                 this._lost();                       // (shows the HMI's bar again)
             }, 1500);
         });
-        gpu.on('ccu', (v) => { if (this.gpu !== gpu) return; if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v); });
+        gpu.on('ccu', (v) => { if (this.gpu !== gpu) return; if (this.onCcu && (!this.own() || (this.spec.id === 'tubehaus_mgu' && (this.grabbing || this.tubeCinema)))) this.onCcu(v); else this._ccu(v); });
         gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu) this._touch(phase, x, y); });
         // the HMI was touched outside the tabs: shown again unless that left the screen
         gpu.on('closed', () => setTimeout(() => { if (this.gpu === gpu) this._syncVisible(); }, 700));
@@ -237,6 +237,24 @@ class Display {
         if (!this.gpu) return;
         const gate = !this.gpu.native || !this.gpu.info || this.gpu.info.controller;
         this.gpu.grab(this.grabbing || (this.own() && gate && !process.env.MGU_NO_GRAB));
+    }
+
+    // App-scoped presentation mode; never changes the renderer's foreground or vehicle gates.
+    setCinema(on) {
+        const next = on === true && this.spec.id === 'tubehaus_mgu' && this.own() && this.active() && !this.sheet;
+        if (!!this.tubeCinema !== next) {
+            this.tubeCinema = next;
+            this.app = null;
+            this.lastWords = null;
+            this.last = null;
+            this._place();
+        }
+        return next;
+    }
+    cinemaArea() {
+        if (!this.tubeCinema || !this.own() || !this.active()) return null;
+        const pl = this.place, x = Math.max(0, HMI.left - pl.x), y = this.headH();
+        return { x, y, w: pl.w - x, h: pl.h - y };
     }
 
     /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */
@@ -521,6 +539,12 @@ class Display {
         const pl = this.place;
         const logical = (q) => (r ? q : { i: q.i, x: (q.x - pl.ox) / pl.scale, y: (q.y - pl.oy) / pl.scale, w: q.w / pl.scale, h: q.h / pl.scale });
         this.tabs = (rects || []).map(logical);
+        if (this.tubeCinema && this.own()) {
+            this.tabs = [];
+            const a = this.cinemaArea();
+            this.gpu.claim(a ? [logical(a)] : []);
+            return;
+        }
         const W = pl.w, hx = HMI.left - pl.x, by = pl.h - this.barH();
         // the header as far as the HMI's status corner shows through it (iDrive 7); iDrive 8 has none in the
         // app's area: the whole row is the app's, as a tap there must not count as the HMI's (mgu-render closes)
@@ -651,6 +675,7 @@ class Display {
     _syncVisible() {
         if (!this.gpu) return;
         const on = this._shown();
+        if (!on && this.tubeCinema) this.setCinema(false);
         if (!on && this.showTimer) { clearTimeout(this.showTimer); this.showTimer = null; }
         if (on && !this.gpu.visible) {
             // the HMI zooms / slides its page in when the screen opens: the picture shows once the page
@@ -862,6 +887,16 @@ class Display {
         const pl = this.place, t = this.theme(), W = pl.w, H = pl.h;
         const c = this.chromeRec || (this.chromeRec = new Recorder(W, H));
         c.reset();
+        if (this.tubeCinema && this.own()) {
+            // No app title, controls or focus rings; keep OEM status and back/home clear.
+            const hx = Math.max(0, HMI.left - pl.x);
+            c.fillRect(hx, 0, Math.max(0, HMI.status.x - pl.x - hx), this.headH(), '#000000');
+            if (HMI.status.h) c.clip(Math.max(0, HMI.status.x - pl.x), 0, W, HMI.status.h).clear(0).noclip();
+            if (hx > 0) c.clip(0, 0, hx, Math.max(0, HMI.colEnd - pl.y)).clear(0).noclip();
+            c.tabRects = [];
+            r.xf(1, 0, 0).append(c).xf();
+            return;
+        }
         const tb = this.own() ? this._tabList() : r.chrome.tabs || { tabs: [], sel: -1, badges: [] };
         // compact header in the HMI strip's own black, only as wide as its name, tabs and badges:
         // right of it the HMI's strip shows through (radio station, phone signal, status icons)
@@ -949,6 +984,7 @@ class Display {
      * bar buttons still exist in the HMI under the surface, for focus and taps, but aren't drawn).
      */
     barH() {
+        if (this.tubeCinema) return 0;
         if (this.screen && (this.screen.bar === false || this.screen.chrome === false)) return 0;
         // the kit's bar with nothing left on it (its buttons on the page, Settings a tab): no bar
         return this.ownable() && !this.buttons().length ? 0 : FULL.barH;

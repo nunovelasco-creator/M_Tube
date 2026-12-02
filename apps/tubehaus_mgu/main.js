@@ -59,7 +59,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
  const platformAuthorization=ctx.mediaAuthorization;
  let observedVehicle={speedKmh:null,gearbox:null,selection:null,power:null,parked:false};
  const vehicle=vehicleState.watchVehicle(ctx,v=>{const changed=JSON.stringify(v)!==JSON.stringify(observedVehicle);observedVehicle=v;if(changed){dirty();player.check();}});
- const authorization={allowed:kind=>{if(globalStopped||closed)return false;const v=vehicle.snapshot();if(kind==='audio')return audioPolicy.awake(v.power)&&!!ctx.signals&&typeof ctx.signals.proxy==='function'&&typeof ctx.signals.call==='function'&&(!platformAuthorization||(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('audio')===true));return platformAuthorization?(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('video')===true&&(v.parked===true||v.nativeParked===true)):v.nativeParked===true;},audioOnly:f=>{try{return onlineAudio.waveInfo(fs.readFileSync(f)).seconds>0;}catch(e){return false;}}};
+ const authorization={allowed:kind=>{if(globalStopped||closed)return false;const v=vehicle.snapshot();if(kind==='audio')return audioPolicy.awake(v.power)&&!!ctx.signals&&typeof ctx.signals.proxy==='function'&&typeof ctx.signals.call==='function'&&(!platformAuthorization||(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('audio')===true));return platformAuthorization?(typeof platformAuthorization.allowed==='function'&&platformAuthorization.allowed('video')===true&&(v.parked===true||v.nativeParked===true)):(v.parked===true||v.nativeParked===true);},audioOnly:f=>{try{return onlineAudio.waveInfo(fs.readFileSync(f)).seconds>0;}catch(e){return false;}}};
  let activeClip=null,activeEngine=null,engineError='',diagText='Ready',diagBusy=false;
  function runDiagnostic(kind){if(diagBusy||player.snapshot())return;diagBusy=true;diagText='Running '+kind;dirty();const complete=v=>{diagBusy=false;diagText=String(v).slice(0,100);dirty();};if(kind==='decode'){diagnostic.decode({}).then(complete,()=>complete('FAIL decoder'));return;}try{const h=diagnostic.testAudio({root:ctx.dataDir,allowed:()=>!closed&&!globalStopped&&visible()&&section==='health'&&page==='library'&&!player.snapshot()&&authorization.allowed('audio'),open:openAudio});h.done.then(r=>complete('Audio: '+String(r.reason)),()=>complete('FAIL audio'));}catch(e){complete('Audio: '+String(e.message).slice(0,60));}}
  function openAudio(o){return nativeAudio.startNativeAudio({sig:ctx.signals,root:o.root,file:o.file,allowed:o.allowed,audioOnly:o.audioOnly});}
@@ -82,7 +82,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
   if(source.audioUrl)return onlineAudio.startOnlineAudio({root:ctx.dataDir,url:source.audioUrl,allowed:permit,open:openAudio});
   return openAudio({root:path.join(ctx.dataDir,'audio'),file:path.join(ctx.dataDir,'audio',source.audio),allowed:permit,audioOnly:authorization.audioOnly});
  }});
- function parkReason(kind){const v=vehicle.snapshot();if(kind==='audio')return 'audio-state';if(v.speedKmh===null)return 'speed-unavailable';if(v.speedKmh!==0)return 'vehicle-moving';if(v.brake!=='applied')return 'parking-brake';if(v.gearbox!=='P'&&v.selection!=='P'&&v.condition!=='not-ready')return 'park-or-not-ready';return 'vehicle-authorization';}
+ function parkReason(kind){const v=vehicle.snapshot();if(kind==='audio')return 'audio-state';if(v.speedKmh===null)return 'speed-unavailable';if(v.speedKmh!==0)return 'vehicle-moving';if(v.parked===true||v.nativeParked===true)return 'vehicle-authorization';if(v.brake!=='applied')return v.brake===null?'parking-brake-unavailable':'parking-brake';if(v.gearbox!=='P'&&v.selection!=='P'&&v.condition!=='not-ready')return 'park-or-not-ready';return 'vehicle-authorization';}
  function requestPlay(kind){const item=rows[selected];if(!item||item.channel)return;cancel();engineError='';if(!player.allowed(kind)){status='blocked';engineError=parkReason(kind);dirty();return;}try{sourceRows=sources.readSources(ctx.dataDir);}catch(e){status='mediaError';dirty();return;}
   function play(){if(!player.allowed(kind)){status='blocked';engineError=parkReason(kind);dirty();return;}go(kind==='video'?'fullscreen':'audio');try{player.start(item,kind);status='requested';}catch(e){status='mediaError';}dirty();}
   if(sourceRows.some(v=>v.id===item.id&&v[kind])){play();return;}
@@ -179,7 +179,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    rect(0,0,W,74,'#111a25');stripe(0,71,W,3);
    rect(26,18,53,35,C.blue);rect(30,22,45,27,C.bg);
    label('BMW',31,43,20);stripe(26,54,53,3);
-   label('TubeHaus MGU V2.9B',99,47,32);
+   label('TubeHaus MGU V2.10B',99,47,32);
    label(t('browser'),530,46,19,C.dim);
    rect(850,18,200,37,controllerOn?C.blue:C.panel);label('iDrive '+t(controllerOn?'enabled':'disabledControl'),866,43,20,C.text);
    rect(1260,18,185,37,C.panel);label(t('settings'),1272,43,20,C.cyan);

@@ -18,6 +18,10 @@ fetch https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp yt-dl
 # The yt-dlp application is the official Python executable zip, not a Bube binary.
 docker run --rm -v "$WORK:/work" -v "$OUT:/out" -w /work alpine:3.22 sh -euxc '
   apk add --no-cache build-base linux-headers nasm xz python3
+  # Read the installed package database, not apk info output (format differs by version).
+  sed -n "/^P:musl-dev$/,/^$/p" /lib/apk/db/installed | sed -n "s/^V://p" > /out/MUSL-BUILD-VERSION.txt
+  cat /out/MUSL-BUILD-VERSION.txt
+  grep -Eq "^1[.]2[.]5-r[0-9]+$" /out/MUSL-BUILD-VERSION.txt || { echo "Unexpected musl build version"; exit 1; }
   tar xf ffmpeg.tar.xz
   cd ffmpeg-7.1.5
   ./configure --disable-everything --disable-autodetect --disable-network \
@@ -40,11 +44,40 @@ docker run --rm -v "$WORK:/work" -v "$OUT:/out" -w /work alpine:3.22 sh -euxc '
   cat LICENSE >> /out/LICENSES.txt
   cd /work
   cp yt-dlp /out/yt-dlp
-  apk info -v musl-dev > /out/MUSL-BUILD-VERSION.txt
   chown '"$(id -u):$(id -g)"' /out/*
 '
 # Retain the exact upstream musl 1.2.5 license independently of Alpine's doc subpackage.
-grep -q '^musl-dev-1\.2\.5-r' "$OUT/MUSL-BUILD-VERSION.txt"
+grep -Eq '^1[.]2[.]5-r[0-9]+
+printf '\n\nmusl license:\n' >> "$OUT/LICENSES.txt"
+cat "$ROOT/native/tubehaus-player/MUSL-COPYRIGHT.txt" >> "$OUT/LICENSES.txt"
+rm "$OUT/MUSL-BUILD-VERSION.txt"
+# Exact yt-dlp license, and bundled component notices retained in its official zip.
+curl --fail --location --max-time 45 https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.11.23/LICENSE >> "$OUT/LICENSES.txt"
+cp "$ROOT/native/tubehaus-player/component.json" "$OUT/component.json"
+cat > "$OUT/BUILD-SOURCES.txt" <<'EOF'
+FFmpeg 7.1.5 (LGPL 2.1 or later), complete corresponding source:
+https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz
+SHA256 de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f
+QuickJS 2026-06-04 (MIT), source:
+https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz
+SHA256 b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a
+yt-dlp 2026.11.23, source and license:
+https://github.com/yt-dlp/yt-dlp/tree/2026.11.23
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23
+musl and build environment: Alpine Linux 3.22, see installed package versions in build log.
+Build/configuration script: tools/build-player-deps.sh in the corresponding development revision.
+No Bube binaries or source are included.
+EOF
+chmod 755 "$OUT/tubehaus-ffmpeg" "$OUT/tubehaus-qjs"
+# Both binaries must have no ELF interpreter; they do not depend on host glibc.
+for f in tubehaus-ffmpeg tubehaus-qjs; do
+  file "$OUT/$f"
+  if readelf -l "$OUT/$f" | grep -q 'Requesting program interpreter'; then exit 1; fi
+done
+"$OUT/tubehaus-ffmpeg" -hide_banner -version
+"$OUT/tubehaus-qjs" -e 'if(1+1!==2)throw Error("bad runtime")'
+python3 "$OUT/yt-dlp" --version
+ "$OUT/MUSL-BUILD-VERSION.txt"
 printf '\n\nmusl license:\n' >> "$OUT/LICENSES.txt"
 cat "$ROOT/native/tubehaus-player/MUSL-COPYRIGHT.txt" >> "$OUT/LICENSES.txt"
 rm "$OUT/MUSL-BUILD-VERSION.txt"

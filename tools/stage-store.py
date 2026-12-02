@@ -56,6 +56,8 @@ def main():
     shutil.copy2(ROOT/"packaging"/"LICENSE-MediaClient",out/"LICENSE-MediaClient")
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu",out/"apps"/"tubehaus_mgu")
     adir=out/"apps"/"tubehaus_mgu"
+    for legacy in ("bube-client.js", "bube-video.js"):
+        (adir/legacy).unlink(missing_ok=True)
     (adir/"h264.wasm").write_bytes(wasm)
     (adir/"NOTICE").write_text("Bundled decoder code: MGU Media Client, MIT; tinyh264 WASM, Apache-2.0.\nPinned source: "+CODEC_PIN+"\n\n"+(ROOT/"packaging"/"LICENSE-MediaClient").read_text(encoding="utf-8")+"\n"+(ROOT/"packaging"/"LICENSE-tinyh264").read_text(encoding="utf-8"),encoding="utf-8")
     shutil.copy2(ROOT/"packaging"/"LICENSE-tinyh264",out/"LICENSE-tinyh264")

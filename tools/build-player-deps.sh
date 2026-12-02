@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(realpath -m "$1")"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'sudo rm -rf -- "$WORK"' EXIT
 mkdir -p "$OUT"
 fetch() {
   curl --fail --location --retry 2 --max-time 120 "$1" -o "$WORK/$2"
@@ -40,10 +40,14 @@ docker run --rm -v "$WORK:/work" -v "$OUT:/out" -w /work alpine:3.22 sh -euxc '
   cat LICENSE >> /out/LICENSES.txt
   cd /work
   cp yt-dlp /out/yt-dlp
-  printf "\n\nmusl license:\n" >> /out/LICENSES.txt
-  cat /usr/share/licenses/musl/COPYRIGHT >> /out/LICENSES.txt
+  apk info -v musl-dev > /out/MUSL-BUILD-VERSION.txt
   chown '"$(id -u):$(id -g)"' /out/*
 '
+# Retain the exact upstream musl 1.2.5 license independently of Alpine's doc subpackage.
+grep -q '^musl-dev-1\.2\.5-r' "$OUT/MUSL-BUILD-VERSION.txt"
+printf '\n\nmusl license:\n' >> "$OUT/LICENSES.txt"
+cat "$ROOT/native/tubehaus-player/MUSL-COPYRIGHT.txt" >> "$OUT/LICENSES.txt"
+rm "$OUT/MUSL-BUILD-VERSION.txt"
 # Exact yt-dlp license, and bundled component notices retained in its official zip.
 curl --fail --location --max-time 45 https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.11.23/LICENSE >> "$OUT/LICENSES.txt"
 cp "$ROOT/native/tubehaus-player/component.json" "$OUT/component.json"

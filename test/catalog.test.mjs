@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import c from '../apps/tubehaus_mgu/catalog.js';
-test('valid video metadata',()=>assert.deepEqual(c.normalize([{type:'video',videoId:'abcdefghijk',title:'Hello',author:'Test',lengthSeconds:30,url:'ignored'}]),[{id:'abcdefghijk',title:'Hello',author:'Test',seconds:30}]));
+test('valid video metadata',()=>assert.deepEqual(c.normalize([{type:'video',videoId:'abcdefghijk',title:'Hello',author:'Test',lengthSeconds:30,url:'ignored'}]),[{id:'abcdefghijk',title:'Hello',author:'Test',authorId:'',seconds:30}]));
 test('non-video and malformed ids excluded',()=>assert.deepEqual(c.normalize([null,{type:'channel',videoId:'abcdefghijk'},{type:'video',videoId:'../bad'}]),[]));
 test('malformed response fails',()=>assert.throws(()=>c.normalize({})));
 test('metadata limit',()=>assert.equal(c.normalize(Array(60).fill({type:'video',videoId:'abcdefghijk'})).length,40));

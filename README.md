@@ -1,4 +1,4 @@
-# TubeHaus-MGU — 0.1.2-dev
+# TubeHaus-MGU — 0.1.3-dev
 
 Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. Native OAP browser source and a metadata-only HTTPS client are included, but native build and playback are not validated. No installable MGU application or trusted vehicle adapter is included. Do not deploy this version to the car.
 
@@ -37,7 +37,10 @@ The original MIT ShmVideo module is vendored with its license and source blob SH
 See [ANDROID-PARITY.md](docs/ANDROID-PARITY.md) for the documented Android 2.5.0 baseline and release requirements. The target includes optional server sync, not a mandatory TubeHaus server. The existing metadata endpoint is experimental, not verified against the Android client.
 
 ## Release status
-0.1.2-dev: native motorsport-inspired browser and fullscreen preview, desktop local video preview, experimental HTTPS metadata catalog, fail-closed adapter contract and offline native frame codec. Owner reports Windows preview appears to work; no native build or real video playback verified. Custom icon is not yet committed. No native firmware validation, YouTube integration or MGU Store manifest yet.
+0.1.3-dev: native motorsport-inspired browser and fullscreen preview, desktop local video preview, experimental HTTPS metadata catalog, fail-closed adapter contract and offline native frame codec. Owner reports Windows preview appears to work; no native build or real video playback verified. Custom icon is not yet committed. No native firmware validation, YouTube integration or MGU Store manifest yet.
 
 ## Language selection
 Eight selectable locales (English, Portuguese Portugal, Spanish, French, German, Italian, Dutch and Polish) in the native App Kit settings, default English. Current canvas and application buttons use translations; settings labels from the framework may retain the build language. Native glyph rendering, persistence on MGU and settings integration remain unverified. Eight locale navigation scenarios passed against a mock canvas. No video-in-motion override.
+
+## Mini-player and online backend
+See [MINI-PLAYER.md](docs/MINI-PLAYER.md) and [Store candidate](packaging/README.md). Native mini-player and audio-only layout are previews, not live playback; cross-app floating video is unsupported by the current integration. Background audio session state is independent of page visibility, but native audio/power/focus adapters are not connected. Direct HTTPS MP4 decoder module exists, no native renderer connection. Store staging workflow added, build status unverified. No installable release.

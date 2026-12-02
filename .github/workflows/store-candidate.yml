@@ -49,7 +49,9 @@ jobs:
           python3 -m pip install Pillow==11.3.0
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || sudo apt-get install -y fonts-dejavu-core
       - name: Build independent MGU player dependencies from pinned upstream sources
-        run: bash tools/build-player-deps.sh "$RUNNER_TEMP/tubehaus-player"
+        run: |
+          bash -n tools/build-player-deps.sh
+          bash tools/build-player-deps.sh "$RUNNER_TEMP/tubehaus-player"
       - name: Exercise standalone video decoder on synthetic H264
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
@@ -94,8 +96,8 @@ jobs:
       - name: Confirm unchanged tested multimedia implementation
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         run: |
-          git fetch --no-tags --depth=1 origin 7ec14f48d18477e9646da7037068b30901e38ee8
-          git diff --exit-code 7ec14f48d18477e9646da7037068b30901e38ee8 HEAD -- apps packaging tools test src ui server native package.json
+          git fetch --no-tags --depth=1 origin fb17f7c52ef97e97cb83baf505f3fc265648415e
+          git diff --exit-code fb17f7c52ef97e97cb83baf505f3fc265648415e HEAD -- apps packaging tools test src ui server native package.json
       - uses: actions/setup-node@v4
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) && steps.publish_intent.outputs.publish == 'true'
         with:

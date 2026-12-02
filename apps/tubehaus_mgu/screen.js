@@ -1,10 +1,10 @@
 'use strict';
 // A single geometry table drives drawing, touch and rotary selection.
 const nav=require('./navigation'),theme=require('./m-theme'),i18n=require('./i18n');
-const model=require('./settings-model');
+const model=require('./settings-model'),carbon=require('./carbon-texture');
 const W=1600,H=600;
 function createScreen(o){
- const n=o.navigation,language=o.language||(()=> 'pt-PT');
+ const n=o.navigation,language=o.language||(()=> 'pt-PT'),texture=carbon.create(o.record,o.dropImage);
  let targets=[],focusId='search',expanded=false,mediaId=null,category=null,settingsPage=0;
  function leaveSettings(){if(category){category=null;settingsPage=0;focusId='search';return;}n.back();}
  function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&m.state==='playing'&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
@@ -55,7 +55,7 @@ function createScreen(o){
   if(id!==mediaId){expanded=false;mediaId=id;if(id){n.reset();focusId='video-window';}}
   targets=layout(data);if(!targets.some(x=>x.id===focusId))focusId='search';
   if(expanded){cv.fillRect(0,0,W,H,'#000000');o.drawVideo(cv,{x:0,y:0,w:W,h:H});return targets.slice();}
-  const prefs=model.values(data.prefs);if(prefs.theme==='carbon')theme.carbon(cv,W,H);else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(0,0,W,74,'#13161b');cv.fillRect(0,75,220,525,'#14171c');
+  const prefs=model.values(data.prefs);if(prefs.theme==='carbon'){if(!texture.draw(cv,W,H))cv.fillRect(0,0,W,H,'#15181d');}else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(0,0,W,74,'#13161b');cv.fillRect(0,75,220,525,'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,71,W/3,3,c));
   function label(s,x,y,size,color){cv.text(s,x,y,prefs.font==='large'?size+2:size,color,{literal:true});}
   if(prefs.logo==='on')label('TubeHaus',28,45,34,'#f2f5fa');label('MGU V3.1',225,45,19,'#9eb0c4');
@@ -73,6 +73,6 @@ function createScreen(o){
  function tap(x,y){const b=targets.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);if(!b)return false;focusId=b.id;b.action();return true;}
  function move(step){if(expanded||!targets.length)return;const i=targets.findIndex(x=>x.id===focusId);focusId=targets[(i+step+targets.length)%targets.length].id;}
  function confirm(){const b=targets.find(x=>x.id===focusId);if(!b)return false;b.action();return true;}
- return {draw:draw,tap:tap,move:move,confirm:confirm,focus:()=>focusId,fullScreen:fullScreen};
+ return {draw:draw,tap:tap,move:move,confirm:confirm,focus:()=>focusId,fullScreen:fullScreen,close:()=>texture.close()};
 }
 module.exports={createScreen:createScreen,width:W,height:H};

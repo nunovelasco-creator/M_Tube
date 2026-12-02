@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Experimental independent ID7 media browser with authorized PCM audio and portable H264 clips; native compatibility not yet validated.",
-  "version": "0.2.0",
+  "description": "Experimental independent ID7 beta with configurable TubeHaus HTTPS search, prepared clips, QWERTY and iDrive navigation. Native playback unverified.",
+  "version": "0.2.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

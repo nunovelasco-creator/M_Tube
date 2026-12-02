@@ -165,7 +165,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
    rect(0,0,W,74,'#111a25');stripe(0,71,W,3);
    rect(26,18,53,35,C.blue);rect(30,22,45,27,C.bg);
    label('⏻',41,43,23);stripe(26,54,53,3);
-   label('TubeHaus MGU',99,47,37);
+   label('TubeHaus MGU V2.3B',99,47,32);
    label(t('browser'),530,46,19,C.dim);
    rect(850,18,200,37,controllerOn?C.blue:C.panel);label('iDrive '+(controllerOn?'ON':'OFF'),866,43,20,C.text);
    rect(1260,18,185,37,C.panel);label(t('settings'),1272,43,20,C.cyan);

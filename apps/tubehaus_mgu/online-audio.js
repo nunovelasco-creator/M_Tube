@@ -1,0 +1,74 @@
+'use strict';
+const fs=require('fs');
+const https=require('https');
+const URL=require('url').URL;
+const LIMIT=16*1024*1024;
+// Explicitly licensed/authorized PCM audio. Never asks BMW to open an unverified media container.
+function waveInfo(b){
+ if(!Buffer.isBuffer(b)||b.length<44||b.length>LIMIT||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WAVE'||b.readUInt32LE(4)!==b.length-8)throw Error('Invalid PCM WAV');
+ let fmt=null,data=null,i=12;
+ while(i+8<=b.length){
+  const tag=b.toString('ascii',i,i+4),n=b.readUInt32LE(i+4),p=i+8;
+  if(n>b.length-p||p+n+(n%2)>b.length)throw Error('Invalid WAV chunk');
+  if(tag==='fmt '){
+   if(fmt||n!==16||b.readUInt16LE(p)!==1)throw Error('PCM only');
+   const channels=b.readUInt16LE(p+2),rate=b.readUInt32LE(p+4),align=b.readUInt16LE(p+12),bits=b.readUInt16LE(p+14);
+   if((channels!==1&&channels!==2)||[22050,32000,44100,48000].indexOf(rate)<0||bits!==16||align!==channels*2||b.readUInt32LE(p+8)!==rate*align)throw Error('Unsupported PCM format');
+   fmt={rate:rate,align:align,channels:channels};
+  }else if(tag==='data'){if(data!==null)throw Error('Multiple audio chunks');data=n;}
+  else throw Error('Unsupported WAV chunk');
+  i=p+n+(n%2);
+ }
+ if(i!==b.length||!fmt||!data||data%fmt.align)throw Error('Incomplete PCM audio');
+ return {seconds:data/(fmt.rate*fmt.align),rate:fmt.rate,channels:fmt.channels};
+}
+function fetchBytes(o){
+ const u=new URL(o.url);
+ if(u.protocol!=='https:'||u.username||u.password||u.hash||!Number.isInteger(o.limit)||o.limit<1||o.limit>LIMIT||typeof o.allowed!=='function'||o.allowed()!==true)throw Error('Invalid media request');
+ const transport=o.transport||https;
+ let req,res,closed=false,timer,watch,resolve,reject,total=0,chunks=[];
+ const promise=new Promise((a,b)=>{resolve=a;reject=b;});
+ function finish(err,b){
+  if(closed)return;closed=true;clearTimeout(timer);clearInterval(watch);
+  if(res)res.destroy();if(req)req.destroy();chunks=[];
+  if(err)reject(err);else resolve(b);
+ }
+ function allowed(){try{return o.allowed()===true;}catch(e){return false;}}
+ timer=setTimeout(()=>finish(Error('Media request timeout')),30000);
+ watch=setInterval(()=>{if(!allowed())finish(Error('Authorization lost'));},100);
+ try{
+  req=transport.get({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,headers:{Accept:o.mime.join(', '),'Accept-Encoding':'identity'}},r=>{
+   res=r;if(closed||!allowed()){r.destroy();finish(Error('Cancelled'));return;}
+   const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase(),n=Number(r.headers['content-length']||0);
+   if(r.statusCode!==200||o.mime.indexOf(mime)<0||!Number.isFinite(n)||n<0||n>o.limit){finish(Error('Unsupported media response'));return;}
+   r.on('data',b=>{if(closed)return;total+=b.length;if(total>o.limit||!allowed()){finish(Error('Media limit or authorization lost'));return;}chunks.push(b);});
+   r.on('error',finish);r.on('aborted',()=>finish(Error('Incomplete media response')));
+   r.on('end',()=>{if(!allowed()||!total||(n&&n!==total)){finish(Error('Incomplete media'));return;}finish(null,Buffer.concat(chunks,total));});
+  });
+  req.on('error',finish);
+ }catch(e){finish(e);}
+ return {promise:promise,cancel:()=>finish(Error('Cancelled'))};
+}
+function startOnlineAudio(o){
+ if(!o.allowed()||typeof o.open!=='function')throw Error('Audio unavailable');
+ const path=require('path'),dir=fs.mkdtempSync(path.join(o.root,'audio-session-')),file=path.join(dir,'track.wav');
+ let stopped=false,request=null,handle=null,reason='stopped';
+ const allowed=()=>!stopped&&o.allowed()===true;
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(handle)handle.stop(reason);}
+ const done=(async()=>{
+  try{
+   request=fetchBytes({url:o.url,mime:['audio/wav','audio/x-wav','audio/wave','audio/vnd.wave'],limit:LIMIT,allowed:allowed,transport:o.transport});
+   const data=await request.promise;request=null;
+   waveInfo(data);
+   if(!allowed())return {reason:reason};
+   fs.writeFileSync(file,data,{flag:'wx',mode:0o600});
+   if(!allowed())return {reason:reason};
+   handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed()});
+   if(stopped)handle.stop(reason);
+   return await handle.done;
+  }catch(e){return {reason:stopped?reason:'audio-source-error'};}
+  finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+ })();
+ return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null};
+}
+module.exports={waveInfo:waveInfo,fetchBytes:fetchBytes,startOnlineAudio:startOnlineAudio};

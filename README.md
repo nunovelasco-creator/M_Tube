@@ -1,5 +1,3 @@
-# TubeHaus-MGU
+# TubeHaus MGU — experimental independent beta
 
-Experimental independent development project for BMW iDrive 7 MGU. Not affiliated with BMW, TubeHaus or YouTube.
-
-The `main` branch is reserved for validated releases. Development takes place on `develop`. No installable release is available yet. Do not deploy experimental builds to the vehicle.
+Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. Actual video playback is blocked pending independent vehicle authorization. Audio requires supported lifecycle and BMW audio interfaces. No PiP or video-in-motion override. This is not a finished Android port.

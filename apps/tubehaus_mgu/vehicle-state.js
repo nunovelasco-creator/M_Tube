@@ -1,0 +1,75 @@
+'use strict';
+// Independent read-only observation of BMW signals; does not change any vehicle setting.
+// Native power-state semantics and independent renderer interlock still require bench verification.
+const FIELDS={
+ speed:{iface:'de.bmw.infotainment.vehicle.Vehicle2',instance:'1',field:'statusCarSpeed2',parse:v=>{const x=v&&v.speedVehicleCentreOfGravity;return Number.isInteger(x)&&x>=0&&x<65535?x:null;}},
+ gearbox:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'statusGearboxDrive',parse:v=>{const x=v&&v.statusActualStageDrive;return x===1||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
+ selection:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'DataPowerTrain2',parse:v=>{const x=v&&v.statusGearSelectionDrive;return x===3||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
+ power:{iface:'de.bmw.infotainment.lifecycle.lifecycle.Lifecycle',instance:'Front',field:'powerStateDetailed',parse:v=>{try{const s=JSON.stringify(v);return typeof s==='string'&&s.length<=512?s:null;}catch(e){return null;}}}
+};
+function createState(o){
+ o=o||{};const now=o.now||Date.now,maxAge=1500,values=Object.create(null);
+ function invalidate(key){delete values[key];}
+ function observe(key,v,started){
+  if(!Object.prototype.hasOwnProperty.call(FIELDS,key))throw Error('Unknown signal');
+  const t=now(),x=FIELDS[key].parse(v);
+  if(x===null||!Number.isFinite(started)||started>t||t-started>maxAge){invalidate(key);return false;}
+  values[key]={value:x,at:started};return true;
+ }
+ function value(k){const v=values[k],t=now();return v&&t>=v.at&&t-v.at<=maxAge?v.value:null;}
+ function snapshot(){const s=value('speed'),g=value('gearbox'),p=value('selection');return {speedKmh:s===null?null:s/64,gearbox:g,selection:p,power:value('power'),parked:s===0&&g==='P'&&p==='P'};}
+ return {observe:observe,invalidate:invalidate,snapshot:snapshot,clear:()=>Object.keys(values).forEach(invalidate)};
+}
+// A bounded, non-overlapping read loop. Do not refresh authorization with an un-timestamped
+// notification; notifications can only invalidate a contradictory observation immediately.
+function watchVehicle(ctx,onChange){
+ const state=createState(),sig=ctx.signals;
+ let running=false,generation=0,timer=null,expiry=null,proxies=[];
+ function publish(){if(onChange)onChange(state.snapshot());}
+ function stop(){
+  running=false;generation++;clearTimeout(timer);timer=null;clearInterval(expiry);expiry=null;state.clear();
+  const old=proxies;proxies=[];old.forEach(p=>{try{Promise.resolve(p.shutdown&&p.shutdown()).catch(()=>{});}catch(e){}});publish();
+ }
+ async function start(){
+  if(running||!sig||typeof sig.proxy!=='function'||typeof sig.onAvailable!=='function')return;
+  running=true;const g=++generation;
+  expiry=setInterval(publish,250);
+  const live=()=>running&&generation===g;
+  const groups=[];
+  for(const key of Object.keys(FIELDS)){
+   const f=FIELDS[key];let group=groups.find(x=>x.iface===f.iface&&x.instance===f.instance);
+   if(!group){group={iface:f.iface,instance:f.instance,keys:[],p:null,available:false,epoch:0,revisions:Object.create(null)};groups.push(group);}
+   group.keys.push(key);
+  }
+  function invalidate(group){group.epoch++;group.keys.forEach(state.invalidate);publish();}
+  for(const group of groups){
+   try{
+    const p=await sig.proxy(group.iface,group.instance);
+    if(!live()){try{await Promise.resolve(p.shutdown&&p.shutdown());}catch(e){}return;}
+    group.p=p;proxies.push(p);
+    await sig.onAvailable(p,on=>{if(!live())return;const available=on===true;if(group.available!==available){group.available=available;invalidate(group);}});
+    if(!live())return;
+    if(typeof sig.on==='function')for(const key of group.keys){
+     try{await sig.on(p,FIELDS[key].field,v=>{if(!live())return;const x=FIELDS[key].parse(v);if(key==='power'||(key==='speed'?x!==0:x!=='P')){group.revisions[key]=(group.revisions[key]||0)+1;state.invalidate(key);publish();}});}catch(e){}
+     if(!live())return;
+    }
+   }catch(e){if(!live())return;invalidate(group);}
+  }
+  async function poll(){
+   if(!live())return;
+   await Promise.all(groups.map(async group=>{
+    if(!group.p||!group.available){invalidate(group);return;}
+    for(const key of group.keys){
+     if(!live()||!group.available)break;
+     const started=Date.now(),epoch=group.epoch,revision=group.revisions[key]||0;
+     try{const v=await group.p.getValue(FIELDS[key].field,700);if(live()&&group.available&&epoch===group.epoch&&revision===(group.revisions[key]||0))state.observe(key,v,started);}
+     catch(e){if(live())state.invalidate(key);}
+    }
+   }));
+   if(live()){publish();timer=setTimeout(()=>poll().catch(()=>{if(live())stop();}),500);}
+  }
+  if(live())poll().catch(()=>{if(live())stop();});
+ }
+ return {start:start,stop:stop,snapshot:state.snapshot};
+}
+module.exports={createState:createState,watchVehicle:watchVehicle};

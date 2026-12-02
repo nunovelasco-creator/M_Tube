@@ -26,20 +26,19 @@ test('native UI starts and refuses playback without vehicle authorization',async
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('QWERTY server settings and opt-in iDrive navigation are reachable',async()=>{
+test('BMW native speller edits server address and returns focus to application',async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-config-'));
  try{
-  let start,draw,tap,input,focus,labels=[],buttons={},grabs=[];
+  let start,draw,tap,input,focus,labels=[],buttons={},grabs=[],titles=[],typed='https://example.org/';
   const cv={clear(){return this},text(v){labels.push(v)},fillRect(){}};
   const ctx={dataDir:root,settings:{get:()=> 'en',onChange:()=>{}},ui:{onClick:(id,f)=>buttons[id]=f,text:()=>{},isVisible:()=>true,hasFocus:()=>true,onFocus:f=>focus=f,onVisible:()=>{},image:()=>{}},canvas:()=>cv,loop:(n,f,cb)=>draw=cb,log:{info:()=>{},warn:()=>{}},onTap:f=>tap=f,app:{on:()=>{}},onPanic:()=>{},controller:{grab:on=>grabs.push(on),onInput:f=>input=f}};
-  function req(n){if(n==='./kit/mgu')return {run:x=>start=x.start};if(n==='./kit/record')return {};if(n==='./native-video')return {createNativeVideo:()=>({stop(){},draw:()=>false})};return requireApp(n);}
+  function req(n){if(n==='./kit/mgu')return {run:x=>start=x.start};if(n==='./kit/record')return {};if(n==='./native-video')return {createNativeVideo:()=>({stop(){},draw:()=>false})};if(n==='./native-speller')return {spell:async(app,title)=>{assert.equal(app,ctx.app);titles.push(title);return typed;}};return requireApp(n);}
   vm.runInNewContext(fs.readFileSync(new URL('../apps/tubehaus_mgu/main.js',import.meta.url),'utf8'),{require:req});
   await start(ctx);
   tap(1320,40);draw();assert.ok(labels.includes('Optional TubeHaus server'));
-  labels=[];tap(270,175);draw();assert.ok(labels.includes('https://'));assert.deepEqual(labels.slice(labels.indexOf('https://')+1,labels.indexOf('https://')+11),Array.from('QWERTYUIOP'));
-  // Append "example.org" and save using touch.
-  const keyList='QWERTYUIOPASDFGHJKL'.split('').concat(['backspace'],'ZXCVBNM'.split(''),['.', '-', ':'],'1234567890'.split(''),['space','/','_','clear','enter']);
-  for(const key of 'EXAMPLE.ORG'.split('').concat(['enter'])){const i=keyList.indexOf(key);tap(250+(i%10)*130,190+Math.floor(i/10)*60);}
+  tap(270,175);await new Promise(r=>setImmediate(r));draw();
+  assert.deepEqual(titles,['Server address']);assert.equal(JSON.parse(fs.readFileSync(path.join(root,'tubehaus.json'),'utf8')).server,'https://example.org/');
+  assert.ok(!labels.includes('Q'));typed=null;tap(270,175);await new Promise(r=>setImmediate(r));
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,'tubehaus.json'),'utf8')).server,'https://example.org/');
   tap(900,40);assert.deepEqual(grabs,[true]);
   input({frontRotaryEncoderOperation:10,frontRotaryEncoderPushButton:0});

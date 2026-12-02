@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Native media browser with read-only BMW vehicle observation. Playback requires independently validated platform authorization.",
-  "version": "0.1.9",
+  "description": "Experimental independent ID7 media browser with authorized PCM audio and portable H264 clips; native compatibility not yet validated.",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -147,6 +147,11 @@
       "statusGearboxDrive": "rs",
       "DataPowerTrain2": "rs",
       "_optional": "read-only gearbox and selector position; getters subject to firmware"
+    },
+    "de.bmw.infotainment.lifecycle.lifecycle.Lifecycle": {
+      "_instances": "Front",
+      "powerStateDetailed": "rs",
+      "_optional": "native audio lifecycle"
     }
   }
 }

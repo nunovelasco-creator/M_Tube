@@ -62,8 +62,8 @@ jobs:
       - name: Confirm unchanged tested multimedia implementation
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         run: |
-          git fetch --no-tags --depth=1 origin 0366e95a3b65c7b9c3cb66e573690739596314a2
-          git diff --exit-code 0366e95a3b65c7b9c3cb66e573690739596314a2 HEAD -- apps packaging tools test src ui package.json
+          git fetch --no-tags --depth=1 origin e393ca711989fe19c5633b9433841fb4c881f44a
+          git diff --exit-code e393ca711989fe19c5633b9433841fb4c881f44a HEAD -- apps packaging tools test src ui server package.json
       - uses: actions/setup-node@v4
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-store-beta]')))) || (github.event_name == 'pull_request' && github.event.pull_request.number == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main'))
         with:
@@ -92,7 +92,7 @@ jobs:
           cp -a store-candidate/. "$target/"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
           cp store-package/verification.json "$target/verification.json"
-          printf '%s\n' '# TubeHaus MGU — experimental independent beta' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. Actual video playback is blocked pending independent vehicle authorization. Audio requires supported lifecycle and BMW audio interfaces. No PiP or video-in-motion override. This is not a finished Android port.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus MGU — experimental independent beta' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. QWERTY and iDrive navigation, configurable HTTPS TubeHaus search, prepared clips through the same-origin companion. See develop/docs/TUBEHAUS-SERVER.md for setup. Video remains blocked pending independent stationary-vehicle authorization. Native audio and complete screen layout are unverified. No PiP or video-in-motion override.' > "$target/README.md"
           git -C "$target" add -A
           git -C "$target" diff --cached --quiet || git -C "$target" commit -m "Experimental Store beta from $SOURCE_SHA"
           git -C "$target" push origin HEAD:refs/heads/store-beta

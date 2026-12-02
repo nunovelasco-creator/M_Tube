@@ -1,0 +1,82 @@
+name: Private Store beta
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/store-beta.yml'
+permissions:
+  contents: write
+concurrency:
+  group: tubehaus-store-beta
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: cauliflowermossgrape/idrive7-apps
+          ref: 3ec77496db8683bb3d24ad3ac6facb05022625c4
+          path: upstream-kit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leschi/mgu-media-client
+          ref: 78b3a951da22ba338959b92ccbc83ede7cc6289c
+          path: upstream-codec
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm test && npm run bench:shm
+      - run: node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - run: |
+          for f in apps/tubehaus_mgu/*.js apps/tubehaus_mgu/*.cjs; do node --check "$f" || exit 1; done
+          node tools/verify-portable-codec.cjs upstream-codec/apps/media/h264.wasm
+      - run: python3 tools/stage-store.py --kit upstream-kit --codec upstream-codec --out store-tree --beta
+      - name: Verify actual archive without BMW SDK
+        run: |
+          (cd store-tree && python3 kit/tools/build.py --sdk-free tubehaus_mgu)
+          mkdir -p beta-package
+          cp store-tree/dist/tubehaus_mgu@*.tgz beta-package/
+          python3 tools/verify-store-package.py beta-package/*.tgz --out beta-package/verification.json
+          rm -rf store-tree/dist
+          cp beta-package/verification.json store-tree/verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TubeHaus-MGU-Beta-OAP
+          path: beta-package/
+          if-no-files-found: error
+      - name: Publish only verified source tree to private beta branch
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          git config user.name "TubeHaus build"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin store-beta >/dev/null 2>&1; then
+            git fetch origin refs/heads/store-beta:refs/remotes/origin/store-beta
+            parent=origin/store-beta
+          else
+            parent=HEAD
+          fi
+          target="$RUNNER_TEMP/tubehaus-store-tree"
+          git worktree add --detach "$target" "$parent"
+          git -C "$target" rm -r --ignore-unmatch -- .
+          cp -a store-tree/. "$target/"
+          printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
+          git -C "$target" add -A
+          if ! git -C "$target" diff --cached --quiet; then
+            git -C "$target" commit -m "Private Store beta from $SOURCE_SHA"
+          fi
+          git -C "$target" push origin HEAD:refs/heads/store-beta
+          git worktree remove "$target"

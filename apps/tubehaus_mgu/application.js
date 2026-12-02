@@ -9,7 +9,7 @@ function createApplication(o){
  const prefs=settings.createSettings({dir:o.dir,capabilities:o.capabilities||{},change:change,error:e=>{error='preferences-error';change();}});
  const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,change:change,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p)=>{if(prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now());}catch(e){error='library-save-error';change();}}});
  const controls=wheel.createWheel({owns:media.ownsAudioFocus,step:d=>media.step(d)});
- const renderer=screen.createScreen({navigation:nav,language:()=>prefs.get('language'),record:o.record,dropImage:o.dropImage,search:search,shutdown:shutdown,setting:change,option:option,setPreference:setPreference,video:choose,drawVideo:media.drawVideo,drawThumbnail:o.drawThumbnail,loadThumbnails:o.loadThumbnails});
+ const renderer=screen.createScreen({navigation:nav,language:()=>prefs.get('language'),record:o.record,dropImage:o.dropImage,search:search,shutdown:shutdown,setting:change,option:option,setPreference:setPreference,video:choose,audio:audio,drawVideo:media.drawVideo,drawThumbnail:o.drawThumbnail,loadThumbnails:o.loadThumbnails});
  function list(){const d=lib.snapshot(),r=nav.current();
   if(r.route==='search')return results;
   if(r.route==='resume'||r.route==='history')return d.history;
@@ -52,7 +52,7 @@ function createApplication(o){
   // Do not silently downgrade a requested video to audio: expose a separate audio action.
   return media.play(items,v.id,kind,pos).then(ok=>{if(!ok){error=kind==='video'?'native-video-unavailable':'audio-unavailable';change();}return ok;});
  }
- function audio(v){return media.play([v],v.id,'audio',0);}
+ function audio(v){const rows=list(),items=rows.some(x=>x.id===v.id)?rows:[v];error=null;return media.play(items,v.id,'audio',0).then(ok=>{if(!ok)error='audio-unavailable';change();return ok;});}
  function toggleFavorite(v){const b=lib.toggleVideo('favorites',v);change();return b;}
  function toggleLater(v){const b=lib.toggleVideo('later',v);change();return b;}
  function createPlaylist(id,name){lib.createPlaylist(id,name);change();}

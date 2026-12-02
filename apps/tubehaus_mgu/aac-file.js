@@ -57,7 +57,8 @@ function start(o){
    const data=await request.promise;request=null;
    if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
    info(data);if(!allowed())return {reason:reason};
-   fs.writeFileSync(file,data,{flag:'wx',mode:0o600});if(!allowed())return {reason:reason};
+   // Only validated public audio, in a unique temporary directory for the native player.
+   fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});if(!allowed())return {reason:reason};
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed()});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){return {reason:stopped?reason:'audio-source-error'};}

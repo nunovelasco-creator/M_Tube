@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import c from '../ui/mgu-frame-codec.js';
+const cfg=c.config(1280,720,3,1,0);
+test('720p I420 frame size',()=>{assert.equal(cfg.frameBytes,1382400);assert.equal(cfg.fileBytes,4147264)});
+test('odd dimensions',()=>assert.throws(()=>c.config(1279,720,3,1,0)));
+test('slot count',()=>assert.throws(()=>c.config(1280,720,5,1,0)));
+test('header round trip',()=>{const x=c.decodeHeader(c.header(cfg,42,2),cfg.fileBytes);assert.equal(x.seq,42);assert.equal(x.slot,2);assert.equal(x.offset,64+2*cfg.frameBytes)});
+test('truncated file',()=>assert.throws(()=>c.decodeHeader(c.header(cfg,1,1),cfg.fileBytes-1)));
+test('bad magic',()=>{const h=c.header(cfg,1,1);h[0]=0;assert.throws(()=>c.decodeHeader(h,cfg.fileBytes))});
+test('reserved words',()=>{const h=c.header(cfg,1,1);h[63]=1;assert.throws(()=>c.decodeHeader(h,cfg.fileBytes))});
+test('ring wrap',()=>{const a=c.config(16,16,3,0,0),f=[1,2,3,4].map(v=>new Uint8Array(a.frameBytes).fill(v));const b=c.fixture(a,f),h=c.decodeHeader(b,b.length);assert.equal(h.seq,4);assert.equal(h.slot,1);assert.equal(b[h.offset],4)});
+test('short frame',()=>assert.throws(()=>c.fixture(cfg,[new Uint8Array(10)])));
+test('packet framing',()=>{const b=c.packet(1,new Uint8Array([65,0,66]));assert.equal(b.length,11);assert.equal(b[0],1);assert.equal(b[4],3);assert.equal(b[10],66)});
+test('X_READY capabilities',()=>{const a=new Uint8Array(52),d=new DataView(a.buffer);[1,2,20,0,0,1920,720,0,0,1920,720,2048,60000].forEach((v,i)=>d.setUint32(i*4,v,true));const p=c.capabilities(a);assert.ok(p.embed&&p.frontGate&&p.video);assert.equal(p.appBox.width,1920);assert.equal(p.refreshMilliHz,60000)});
+test('unknown X_READY version',()=>assert.throws(()=>c.capabilities(new Uint8Array(52))));

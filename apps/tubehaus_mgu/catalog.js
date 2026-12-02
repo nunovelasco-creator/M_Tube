@@ -6,7 +6,7 @@ const LIMIT=512*1024;
 function clean(s,n){return typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,n):'';}
 function normalize(rows){
  if(!Array.isArray(rows))throw Error('Unexpected catalog response');
- return rows.filter(x=>x&&x.type==='video'&&typeof x.videoId==='string'&&/^[A-Za-z0-9_-]{11}$/.test(x.videoId)).slice(0,40).map(x=>({id:x.videoId,title:clean(x.title,110)||'Untitled',author:clean(x.author,70),seconds:Number.isFinite(x.lengthSeconds)&&x.lengthSeconds>=0?Math.min(x.lengthSeconds,864000):0}));
+ return rows.filter(x=>x&&x.type==='video'&&typeof x.videoId==='string'&&/^[A-Za-z0-9_-]{11}$/.test(x.videoId)).slice(0,40).map(x=>({id:x.videoId,title:clean(x.title,110)||'Untitled',author:clean(x.author,70),authorId:typeof x.authorId==='string'&&/^UC[A-Za-z0-9_-]{22}$/.test(x.authorId)?x.authorId:'',seconds:Number.isFinite(x.lengthSeconds)&&x.lengthSeconds>=0?Math.min(x.lengthSeconds,864000):0}));
 }
 function endpoint(base,query){
  const u=new URL(base);

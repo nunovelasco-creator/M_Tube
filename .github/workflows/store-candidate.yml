@@ -138,7 +138,7 @@ jobs:
           cp -a store-candidate/. "$target/"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
           cp store-package/verification.json "$target/verification.json"
-          printf '%s\n' '# TubeHaus MGU V2.7B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.7: Full-width ID7 layer, fresh subscribed park evidence and exact playback-blocking diagnostics. Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer; unknown or moving vehicle state fails closed. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus MGU V2.8B — experimental independent build' '' 'Not affiliated with official TubeHaus or BMW. Package structure and desktop codec tests validated; in-car operation is unverified. 0.2.8: Immersive 1920x720 ID7 layer, BMW exit control, fresh subscribed park evidence and playback-blocking diagnostics. Direct JPEG thumbnails and independent TubeHaus Player tool. No Bube runtime or binaries. Video requires verified parked state and foreground renderer; unknown or moving vehicle state fails closed. Synchronized audio and playback on vehicle remain unverified. No PiP or video-in-motion override.' > "$target/README.md"
           git -C "$target" add -A
           git -C "$target" diff --cached --quiet || git -C "$target" commit -m "Experimental Store beta from $SOURCE_SHA"
           git -C "$target" push origin HEAD:refs/heads/store-beta

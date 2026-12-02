@@ -22,7 +22,7 @@ const publicMedia=require('./public-media');
 const aacFile=require('./aac-file');
 const uplink=require('./uplink');
 const engine=require('./tubehaus-engine'),thumbnailCache=require('./thumbnails');
-const W=1600,H=570;
+const W=1600,H=600;
 const demo=[{id:'sample00001',title:'Panoramic player — Fit / Fill / Stretch',author:'Local UI demo',seconds:0},{id:'sample00002',title:'Media library',author:'Local UI demo',seconds:0}];
 mgu.run({async start(ctx){
  const ui=ctx.ui,log=ctx.log;
@@ -176,8 +176,8 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
   }else{
    rect(0,0,W,74,'#111a25');stripe(0,71,W,3);
    rect(26,18,53,35,C.blue);rect(30,22,45,27,C.bg);
-   label('⏻',41,43,23);stripe(26,54,53,3);
-   label('TubeHaus MGU V2.7B',99,47,32);
+   label('BMW',31,43,20);stripe(26,54,53,3);
+   label('TubeHaus MGU V2.8B',99,47,32);
    label(t('browser'),530,46,19,C.dim);
    rect(850,18,200,37,controllerOn?C.blue:C.panel);label('iDrive '+t(controllerOn?'enabled':'disabledControl'),866,43,20,C.text);
    rect(1260,18,185,37,C.panel);label(t('settings'),1272,43,20,C.cyan);
@@ -232,7 +232,7 @@ let rows=demo.slice(),selected=0,page='library',mode=0,status='offline',request=
     label(trim(item?author(item):'',24),1200,187,19,C.dim);
     if(item&&demo.indexOf(item)<0){actions.forEach((k,i)=>{if(item.channel&&i!==3)return;const y=225+i*50;rect(1200,y,370,43,i===actionIndex?'#174ec7':C.panel);label(trim(t(k),25),1215,y+29,20);});}else label(t('previewOnly'),1200,253,19,C.dim);
    }
-   label(trim((status==='metadata'?rows.length+' ':'')+t(status)+(status==='failed'&&networkError?' · '+networkError+' · '+uplink.status():'')+(engineError?' · '+engineError:''),100),246,550,19,C.dim);
+   label(trim((status==='metadata'?rows.length+' ':'')+t(status)+(status==='failed'&&networkError?' · '+networkError+' · '+uplink.status():'')+(engineError?' · '+engineError:''),100),246,580,19,C.dim);
   }
   return ui.image('MAIN_GFX',cv);
  }

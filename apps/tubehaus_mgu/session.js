@@ -34,10 +34,15 @@ function createSession(o){
  function play(items,id,kind,resume){if(closed||!permitted(kind||'audio'))return Promise.resolve(false);const item=queue.set(items,id);return request(item,kind||'audio',resume);}
  function step(delta){if(closed||!ownsAudioFocus())return Promise.resolve(false);const next=queue.step(delta);return next?request(next,'audio',0):Promise.resolve(false);}
  function ownsAudioFocus(){try{return !!(active&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
+ // Rendering is a view operation only; no decoder restart or audio renegotiation.
+ function drawVideo(cv,rect){
+  const a=active;if(!a||a.kind!=='video'||!permitted('video')||typeof a.handle.draw!=='function')return false;
+  try{return a.handle.draw(cv,rect)!==false;}catch(e){return false;}
+ }
  function hide(){visible=false;notify();if(active&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
  function show(){if(!closed){visible=true;notify();}}
  function stop(reason){revision++;desired=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,hide:hide,show:show,stop:stop,shutdown:shutdown,snapshot:snapshot,ownsAudioFocus:ownsAudioFocus};
+ return {play:play,step:step,hide:hide,show:show,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,ownsAudioFocus:ownsAudioFocus};
 }
 module.exports={createSession:createSession};

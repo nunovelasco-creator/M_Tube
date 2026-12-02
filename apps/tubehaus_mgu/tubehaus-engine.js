@@ -21,13 +21,13 @@ function streamURL(value){
 function choose(v,id){
  if(!v||v.id!==id||v.is_live||v.live_status==='is_live'||v.availability&&v.availability!=='public'&&v.availability!=='unlisted'||v.age_limit>=18||v.has_drm)throw Error('Restricted or unsupported video');
  const list=Array.isArray(v.formats)?v.formats:[v];
- const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&/^avc1|^h264/.test(f.vcodec||'')&&/^mp4a|^aac/.test(f.acodec||'')&&Number.isFinite(f.height)&&f.height<=720&&f.height>=90&&Number(f.fps||30)<=30);
+ const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&/^(?:avc1|h264)/.test(f.vcodec||'')&&/^(?:mp4a|aac)/.test(f.acodec||'')&&Number.isFinite(f.height)&&f.height<=720&&f.height>=90&&Number(f.fps||30)<=30);
  usable.sort((a,b)=>b.height-a.height);
  for(const f of usable){try{return {id:id,url:streamURL(f.url),height:f.height,duration:Number(v.duration)||0};}catch(e){}}
  throw Error('No compatible unprotected H264/AAC stream');
 }
 function resolve(id,o){
- if(!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
+ if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
  const d=dependencies(o),bridge=(o.proxy||proxy).start(o.allowed);
  let proc=null,closed=false,reason='resolver-error',timer,guard,settle;
  function stop(r){if(closed)return;closed=true;reason=r||'cancelled';clearTimeout(timer);clearInterval(guard);bridge.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(settle)settle(Error(reason));}

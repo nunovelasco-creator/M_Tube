@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU",
-  "description": "Native media browser with searchable catalog and local library. Playback disabled pending native integration.",
-  "version": "0.1.6",
+  "description": "Native media browser with local library and guarded media adapters. Vehicle authorization unavailable in current preview.",
+  "version": "0.1.7",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -60,6 +60,14 @@
         [
           "BTN_ACTION",
           "Actions"
+        ],
+        [
+          "BTN_PLAY",
+          "Play"
+        ],
+        [
+          "BTN_STOP",
+          "Stop"
         ]
       ]
     }

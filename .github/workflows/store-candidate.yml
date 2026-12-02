@@ -1,0 +1,33 @@
+name: Store source candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/tubehaus_mgu/**'
+      - 'packaging/**'
+      - 'tools/stage-store.py'
+      - '.github/workflows/store-candidate.yml'
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: cauliflowermossgrape/idrive7-apps
+          ref: 3ec77496db8683bb3d24ad3ac6facb05022625c4
+          path: upstream-kit
+          persist-credentials: false
+      - run: python3 tools/stage-store.py --kit upstream-kit --out store-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TubeHaus-MGU-UI-source-candidate
+          path: store-candidate/
+          if-no-files-found: error

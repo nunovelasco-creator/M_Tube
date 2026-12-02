@@ -8,7 +8,9 @@
       "ID7"
     ],
     "requires": {
-      "idrive7-renderd": "2.1.19"
+      "idrive7-renderd": "2.1.19",
+      "tubehaus-player": "0.1.0",
+      "mgu-python": "1.0.3"
     },
     "build": {
       "python": "kit/tools/build.py",
@@ -25,5 +27,19 @@
         "oap-sdk"
       ]
     }
-  }
+  },
+  "components": [
+    {
+      "id": "tubehaus-player",
+      "kind": "tool",
+      "path": "native/tubehaus-player",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "mgu-python": "1.0.3"
+      },
+      "uninstallable": true
+    }
+  ]
 }

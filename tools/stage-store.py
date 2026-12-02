@@ -23,6 +23,7 @@ def main():
     p.add_argument("--out", required=True, type=pathlib.Path)
     p.add_argument("--codec", required=True, type=pathlib.Path)
     p.add_argument("--beta", action="store_true")
+    p.add_argument("--player", type=pathlib.Path, help="Verified standalone tool files; required for a publishable V2.6B")
     a=p.parse_args()
     kit=a.kit.resolve(); out=a.out.resolve()
     if out.exists(): raise SystemExit("Output must not exist")
@@ -59,6 +60,17 @@ def main():
     (adir/"NOTICE").write_text("Bundled decoder code: MGU Media Client, MIT; tinyh264 WASM, Apache-2.0.\nPinned source: "+CODEC_PIN+"\n\n"+(ROOT/"packaging"/"LICENSE-MediaClient").read_text(encoding="utf-8")+"\n"+(ROOT/"packaging"/"LICENSE-tinyh264").read_text(encoding="utf-8"),encoding="utf-8")
     shutil.copy2(ROOT/"packaging"/"LICENSE-tinyh264",out/"LICENSE-tinyh264")
     shutil.copy2(ROOT/"packaging"/"mgu-repo.json",out/"mgu-repo.json")
+    if a.player:
+        src=a.player.resolve()
+        dst=out/"native"/"tubehaus-player"
+        dst.mkdir(parents=True)
+        component=json.loads((ROOT/"native"/"tubehaus-player"/"component.json").read_text())
+        for entry in component["files"]:
+            name=entry["path"]
+            data=src/name
+            if not data.is_file() or data.is_symlink() or data.stat().st_size>16*1024*1024: raise SystemExit("Invalid independent player file: "+name)
+            shutil.copy2(data,dst/name)
+        shutil.copy2(ROOT/"native"/"tubehaus-player"/"component.json",dst/"component.json")
     shutil.copy2(ROOT/"packaging"/"README.md",out/"README.md")
     # The upstream builder copies .js only, so stage the CommonJS local decoder under that extension.
     decoder=out/"apps"/"tubehaus_mgu"/"local-player.cjs"
@@ -71,7 +83,7 @@ def main():
     spec=out/"apps"/"tubehaus_mgu"/"app.json"
     app=json.loads(spec.read_text(encoding="utf-8"))
     app["title"]=app["title"] if a.beta else "TubeHaus MGU — UI Preview"
-    app["description"]="Experimental ID7: renderer app-area layer and optional installed Bube player for thumbnails and authorized video. Vehicle playback unverified." if a.beta else "Experimental media source candidate; not validated on a vehicle."
+    app["description"]="Experimental ID7: independent thumbnails and TubeHaus video worker. No Bube runtime dependency; vehicle playback and synchronized audio unverified." if a.beta else "Experimental media source candidate; not validated on a vehicle."
     spec.write_text(json.dumps(app,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     # Keep normal builds dependent on the real donor SDK. The desktop path omits it,
     # as permitted by the Store publishing protocol; it never creates a fake SDK.

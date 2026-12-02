@@ -7,7 +7,7 @@ const TOOL='/var/opt/tubehaus-player/current',PY='/var/opt/mgu-python/current/bi
 const ID=/^[A-Za-z0-9_-]{11}$/;
 function dependencies(o){
  o=o||{};
- return {python:o.python||PY,ydl:o.ydl||path.join(TOOL,'yt-dlp'),ffmpeg:o.ffmpeg||path.join(TOOL,'ffmpeg'),qjs:o.qjs||path.join(TOOL,'qjs'),ca:o.ca||CA};
+ return {python:o.python||PY,ydl:o.ydl||path.join(TOOL,'yt-dlp'),ffmpeg:o.ffmpeg||path.join(TOOL,'tubehaus-ffmpeg'),qjs:o.qjs||path.join(TOOL,'tubehaus-qjs'),ca:o.ca||CA};
 }
 function ready(o){
  const d=dependencies(o);

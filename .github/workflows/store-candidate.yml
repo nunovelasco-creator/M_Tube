@@ -96,6 +96,7 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -eu
+          if [ ! -f store-candidate/native/tubehaus-player/component.json ]; then echo 'Independent player bundle missing; publication refused'; exit 1; fi
           SOURCE_SHA=$(git rev-parse HEAD)
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git log -1 --format=%B | grep -Fq '[publish-store-beta]'; then echo 'No explicit beta publication marker'; exit 0; fi
           for f in apps/tubehaus_mgu/*.js apps/tubehaus_mgu/*.cjs; do node --check "$f"; done

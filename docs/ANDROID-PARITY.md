@@ -6,13 +6,13 @@ The native Android app uses shared Kotlin code and platform-specific players. It
 
 | Feature | Status | Acceptance requirement |
 | --- | --- | --- |
-| Home / local recommendations | pending | Local recommendation preferences, reset and diversity; no automatic playback. |
-| Search / filters | partial | Metadata prototype with configured query only; native input, filters and pagination missing. Verify supported API. |
+| Home / local recommendations | partial | Home shows locally saved items; real recommendations, preference reset and diversity pending. |
+| Search / filters | partial | Native canvas keyboard and metadata search; mock input verified. Server URL required; real provider, filters and pagination pending. |
 | Channels / topic pages / related videos | pending | Browse, search channel, trending and topic navigation. |
-| Subscriptions / groups / feed | pending | Account-free local library with groups and optional sync. |
+| Subscriptions / groups / feed | partial | Local channel subscribe/unsubscribe and listing implemented; groups, feed and sync pending. |
 | Shorts | pending | Parked-only viewer, separate recommendations; focus switch. |
-| Playlists / likes / watch later | pending | Local CRUD, ordering, persistence and sync. |
-| History / resume | pending | Record only actual playback; clear and disable history. |
+| Playlists / likes / watch later | partial | Local favorites, watch later and default saved playlist UI; persistent model supports more playlists. Full playlist management, ordering and sync pending. |
+| History / resume | partial | Local data model and list view; real playback events, resume integration and privacy controls pending. |
 | Player | partial | Desktop local video and native UI preview only; play/pause, seek, queue, chapters, speed and error recovery require native decoder. |
 | Fullscreen / fit / fill / stretch | partial | Desktop preview accepted by owner; native mock layout only; adapt supported CID viewport. |
 | Adaptive quality / codecs | pending | Start with verified 720p H.264; VP9, AV1, 1080p or higher only where hardware supports them. |
@@ -34,4 +34,4 @@ The native Android app uses shared Kotlin code and platform-specific players. It
 - Public source release needs license/name audit and documented independent affiliation. Before an installable release: build and test in emulator/bench, verify native audio/video, power management and uninstall.
 
 ## Validation
-Owner reported Windows preview appeared to work on 2026-12-02. That is qualitative feedback, not a formal native test report. Native visual theme and preview page have been committed; icon integration, actual playback, upstream API compatibility, and Store package remain unverified. Track all rows and add concrete test evidence before claiming parity.
+Owner reported Windows preview appeared to work on 2026-12-02. That is qualitative feedback, not a formal native test report. Native visual theme and preview page have been committed; actual playback, upstream API compatibility, and Store package remain unverified. Approved icon is now a staging asset. Seven simulated local library and UI scenarios passed. Track all rows and add concrete test evidence before claiming parity.

@@ -1,0 +1,18 @@
+{
+  "series": "V3.1",
+  "status": "rebuild",
+  "installable": false,
+  "storePublication": false,
+  "retainedModules": [
+    "apps/tubehaus_mgu/m-theme.js",
+    "apps/tubehaus_mgu/library.js",
+    "apps/tubehaus_mgu/play-queue.js",
+    "apps/tubehaus_mgu/settings-model.js",
+    "apps/tubehaus_mgu/native-speller.js",
+    "apps/tubehaus_mgu/media-wheel.js",
+    "apps/tubehaus_mgu/i18n.js",
+    "test/play-queue.test.mjs",
+    "test/media-wheel.test.mjs"
+  ],
+  "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
+}

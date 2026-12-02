@@ -1,3 +1,0 @@
-# V2.8B immersive layout
-
-On the known 1920x720 ID7 renderer, the TubeHaus layer now occupies (0,0,1920,720). Its 1600x600 logical canvas scales by exactly 1.2, without left, top or bottom margin. The app header replaces the OEM title bar; BMW button exits the app. Hardware HOME/BACK and foreground arbitration are unchanged. When the BMW HMI takes focus for another screen or a popup, the native renderer must yield as before. No system status services, renderer gate, or moving-vehicle video restrictions are modified. Unknown geometry falls back to the reported safe app area. A video keeps its native aspect ratio; 16:9 media may have black side bars on an 8:3 display. On-car fullscreen and playback remain unverified.

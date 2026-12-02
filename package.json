@@ -1,14 +1,8 @@
 {
-  "name": "tubehaus-mgu-prototype",
+  "name": "tubehaus-mgu-rebuild",
   "version": "0.3.1-dev",
   "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
-    "test": "node --test \"test/**/*.test.*\"",
-    "demo": "node src/demo.mjs",
-    "bench:shm": "node tools/shm-bench.cjs"
+    "test": "node --test test/*.test.mjs"
   }
 }

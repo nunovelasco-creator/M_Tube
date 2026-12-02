@@ -1,8 +1,0 @@
-# Private MGU Store source candidate
-Source-tree layout based on https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md (blob 5d3e01ddad64d769c5e99cd65dfb1ae39c8a569d). Pinned MIT App Kit: https://github.com/cauliflowermossgrape/idrive7-apps/commit/3ec77496db8683bb3d24ad3ac6facb05022625c4.
-
-The source manifest is intentionally under packaging/; the develop branch is not yet a live Store source. tools/stage-store.py copies a clean pinned App Kit checkout and application, preserves the kit license, and invokes its offline preview-only build. No BMW SDK, build-time internet request on the unit, root companion, autostart, or inputgate changes. The resulting source candidate uses the Store donor SDK for a future real build. The generated source archive must be audited for bundled third-party assets and licenses before distribution.
-
-The online-player module supports authorized direct HTTPS MP4 video (fast-start or fragmented), uses the existing network, FFmpeg via stdin, strict TLS, no redirects and no persistent media files. It requires a trusted independent authorization callback. It is not connected to the native renderer or audio; it does not provide TubeHaus/YouTube extraction, adaptive streams or full Android parity. Current UI remains preview-only. Do not install on a real vehicle until the native gate, renderer, audio, decoder availability, package build and lifecycle have been verified. This is not a public release.
-
-The 0.1.5-dev candidate includes the approved 1,867-byte PNG encoded in apps/tubehaus_mgu/icon.png.b64; stage-store.py decodes it to icon.png before the preview build. No built archive or successful CI result has been independently verified. Do not treat the source candidate as an installable release.

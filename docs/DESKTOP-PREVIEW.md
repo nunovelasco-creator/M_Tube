@@ -1,7 +1,0 @@
-# Desktop preview 0.0.3-dev
-
-Open preview/index.html in Chrome, Edge or Firefox on a development computer. Select your own MP4 or WebM files (codec support depends on browser), search filenames, play, seek, select Fit/Fill/Stretch and click Fullscreen. No internet, tracking, server, download engine or persistent daemon. No Android APK or MGU installation. Fullscreen is browser fullscreen, not proof of MGU renderer compatibility.
-
-The separate Node 8-compatible playback-controller module is a contract for future native integration. A trusted adapter must sample verified selector, speed, foreground and wake state, stop the real decoder and audio, blank the renderer, reject stale samples and check the generation guard before every frame. Observation timestamps here are receipt times, not proof of actual signal freshness. An independent native watchdog is necessary to handle event-loop stalls; the JS prototype is not a safety certification or production interlock. No UI may provide simulated parked status to a real adapter.
-
-References: upstream TubeHaus web/ and server design; MGU Media Client foreground rendering and media sink; RideTube hardware decoding; idrive7-apps SDK. No upstream source copied. Do not copy protected streams, credentials, SDK files or bypass platform playback restrictions. An authorized media provider and native SDK are still required. Keep repository private pending release/license review.

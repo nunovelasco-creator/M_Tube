@@ -4,7 +4,7 @@ function round(cv,x,y,w,h,r,c){if(typeof cv.roundRect==='function')cv.roundRect(
 function line(cv,x,y,X,Y,w,c){if(typeof cv.line==='function')cv.line(x,y,X,Y,w,c);else cv.fillRect(Math.min(x,X),Math.min(y,Y),Math.max(w,Math.abs(X-x)),Math.max(w,Math.abs(Y-y)),c);}
 function circle(cv,x,y,r,c){if(typeof cv.circle==='function')cv.circle(x,y,r,c);else round(cv,x-r,y-r,r*2,r*2,r,c);}
 function panel(cv,x,y,w,h,r,active){round(cv,x,y+3,w,h,r,'#080a0d');round(cv,x,y,w,h,r,active?'#467692':'#353b43');round(cv,x+1,y+1,w-2,h-2,Math.max(1,r-1),active?'#233b50':'#1c2026');}
-function carbon(cv,w,h){cv.fillRect(0,0,w,h,'#101216');for(let y=0;y<h;y+=16)for(let x=0;x<w;x+=32){const offset=(y/16)%2?16:0;const at=x+offset;if(at>=w)continue;cv.fillRect(at,y,Math.min(16,w-at),Math.min(8,h-y),'#15181d');if(y+8<h)cv.fillRect(at,y+8,Math.min(16,w-at),Math.min(8,h-y-8),'#12151a');}}
+function carbon(cv,w,h){cv.fillRect(0,0,w,h,'#101216');for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=64){const offset=(y/32)%2?32:0;const at=x+offset;if(at>=w)continue;cv.fillRect(at,y,Math.min(32,w-at),Math.min(16,h-y),'#15181d');if(y+16<h)cv.fillRect(at,y+16,Math.min(32,w-at),Math.min(16,h-y-16),'#12151a');}}
 function icon(cv,k,x,y,c){const l=(a,b,d,e)=>line(cv,x+a,y+b,x+d,y+e,2.8,c);const p=(a,b,r)=>circle(cv,x+a,y+b,r,c);
  switch(k){
  case 'home':l(-13,-2,0,-13);l(0,-13,13,-2);l(-10,-3,-10,12);l(10,-3,10,12);l(-10,12,10,12);l(-3,12,-3,3);l(3,3,3,12);l(-3,3,3,3);break;

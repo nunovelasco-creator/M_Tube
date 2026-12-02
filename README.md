@@ -1,6 +1,6 @@
-# TubeHaus-MGU — 0.0.5-dev
+# TubeHaus-MGU — 0.1.1-dev
 
-Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. No installable MGU application, network provider, OAP UI, or real vehicle adapter is included. Do not deploy this version to the car.
+Experimental independent development scaffold for BMW iDrive 7 MGU. Not a TubeHaus release; not affiliated with BMW, TubeHaus or YouTube. A desktop browser preview plays user-selected local video files. Native OAP browser source and a metadata-only HTTPS client are included, but native build and playback are not validated. No installable MGU application or trusted vehicle adapter is included. Do not deploy this version to the car.
 
 ## Run on a development computer
 Node.js 22+, no dependencies. `npm test` and `npm run demo`.
@@ -10,11 +10,11 @@ Open [`preview/index.html`](preview/index.html) from a local checkout in a moder
 The session model denies playback unless parked status is fresh, cancels sessions on motion, sleep, unknown status, or expiry checked by `tick()`. This is a simulation, not a production safety interlock. A future adapter must use verified vehicle state, call tick periodically while active, close video output and child processes upon abort, and preserve the original vehicle restrictions. No autostart, scheduled downloads or persistent daemon.
 
 ## Upstream review
-- https://github.com/biolend83/tubehaus — AGPL-3.0; study library/API architecture and comply with license when integrating code.
+- https://github.com/biolend83/tubehaus — AGPL-3.0 on main (web/server), GPL-3.0 on android-app; study library/API architecture and comply with license when integrating code.
 - https://github.com/JustAnotherPU/ridetube — GPL-3.0; study OAP, video, audio, state and packaging integration. Confirm exact commits and third-party licenses before reuse.
 - https://github.com/shjeladze/JLTube-MGU — access not verified; no dependency on this project.
 
-No third-party source is included. Choose and document compatible license and attribution before combining code; do not copy code with unknown license.
+The MIT ShmVideo module is vendored with its license. Choose and document compatible license and attribution before combining code; do not copy code with unknown license.
 
 ## Next implementation gates
 1. Run read-only `tools/mgu-probe.sh` manually via SSH on an awake, parked MGU (Linux/QNX compatibility to be confirmed); review output before sharing. No secrets required.
@@ -32,5 +32,9 @@ The independent MGVF/I420 codec and offline fixture helper implement the documen
 
 The original MIT ShmVideo module is vendored with its license and source blob SHA. Five 720p frames, stale reference rejection and cleanup passed with an in-memory filesystem substitute. Run `node tools/shm-bench.cjs` on a desktop for the real filesystem check (not executed yet). See [integration notes](docs/UPSTREAM-INTEGRATION.md). Store source builds can link against the stock BMW SDK on the unit; an installable source manifest is not ready.
 
+## Android feature parity
+
+See [ANDROID-PARITY.md](docs/ANDROID-PARITY.md) for the documented Android 2.5.0 baseline and release requirements. The target includes optional server sync, not a mandatory TubeHaus server. The existing metadata endpoint is experimental, not verified against the Android client.
+
 ## Release status
-0.0.5-dev: desktop preview, fullscreen geometry, fail-closed adapter contract and offline native frame codec. No native firmware validation, YouTube integration or MGU Store manifest yet.
+0.1.1-dev: native motorsport-inspired browser and fullscreen preview, desktop local video preview, experimental HTTPS metadata catalog, fail-closed adapter contract and offline native frame codec. Owner reports Windows preview appears to work; no native build or real video playback verified. Custom icon is not yet committed. No native firmware validation, YouTube integration or MGU Store manifest yet.

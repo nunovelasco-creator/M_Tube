@@ -20,5 +20,16 @@ try{
  assert.throws(()=>codec.decodeSegment({wasm:wasm,segment:segment,allowed:()=>false,frame:()=>{throw Error('must not render')}}),/not authorized/);
  let after=0;assert.throws(()=>codec.decodeSegment({wasm:wasm,segment:segment,allowed:()=>after===0,frame:()=>{after++;return true;}}),/Authorization lost|Frame rejected/);assert.strictEqual(after,1);
  assert.throws(()=>codec.decodeSegment({wasm:wasm,segment:Buffer.alloc(188),allowed:()=>true,frame:()=>true}),/Invalid transport/);
+ // Exercise the same isolated worker used by the native clip session.
+ const app=path.resolve(__dirname,'../apps/tubehaus_mgu');
+ const dest=path.join(dir,'clip.ts');fs.writeFileSync(dest,segment);
+ const staged=path.join(dir,'worker');fs.mkdirSync(staged);
+ for(const name of ['clip-worker.js','portable-codec.js','vendor-h264dec.js','vendor-tsdemux.js'])fs.copyFileSync(path.join(app,name),path.join(staged,name));
+ fs.copyFileSync(wasm,path.join(staged,'h264.wasm'));
+ try{
+  const out=cp.execFileSync(process.execPath,[path.join(staged,'clip-worker.js'),dir],{timeout:10000,maxBuffer:65536});
+  const meta=JSON.parse(out.toString('utf8'));assert.strictEqual(meta.frames.length,observed);assert.strictEqual(meta.frames[0],0);assert.strictEqual(meta.bytes,fs.statSync(path.join(dir,'frames.i420')).size);
+  console.log('Isolated clip worker: '+meta.frames.length+' real frames, '+meta.bytes+' bytes, PTS normalized to zero');
+ }finally{for(const n of fs.readdirSync(staged))fs.unlinkSync(path.join(staged,n));fs.rmdirSync(staged);}
  console.log('Portable H264/AAC: '+observed+' distinct real decoded frames, '+result.audio.length+' audio bytes; cancellation and malformed packet rejection passed on Node '+process.version);
 }finally{for(const n of fs.readdirSync(dir))fs.unlinkSync(path.join(dir,n));fs.rmdirSync(dir);}

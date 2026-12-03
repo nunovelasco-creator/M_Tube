@@ -19,4 +19,12 @@ function icon(cv,k,x,y,c){const l=(a,b,d,e)=>line(cv,x+a,y+b,x+d,y+e,2.8,c);cons
  case 'plus':l(-10,0,10,0);l(0,-10,0,10);break;
  default:l(-4,-8,6,0);l(6,0,-4,8);
  }}
-module.exports={round:round,panel:panel,carbon:carbon,icon:icon};
+// A single integrated tricolour mark, without a separate letter M.
+function mBadge(cv,x,y){
+ ['#56bceb','#2654a9','#e52b43'].forEach((c,i)=>{
+  const left=x+i*15;
+  if(typeof cv.quad==='function')cv.quad([[left,y+22],[left+13,y+22],[left+26,y],[left+13,y]],c);
+  else line(cv,left+5,y+20,left+18,y+2,9,c);
+ });
+}
+module.exports={round:round,panel:panel,carbon:carbon,icon:icon,mBadge:mBadge};

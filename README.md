@@ -31,3 +31,7 @@ V3.4.1 is published to the Store for the owner's in-car test. It is not a claim 
 The user confirmed `video-park-signal` before video presentation and `audio-source-unavailable` before the native speaker route was opened. Search worked, but thumbnails were blank. The fullscreen player was not reached, so the photos are not a test of the fullscreen renderer.
 
 This development branch removes the app's vehicle power read from the audio-only path (normal native media ownership and app shutdown still apply), adds a manually invoked offline AAC sound probe in Settings > About, and uses validated thumbnail URLs from the search results with JPEG CDN fallback. Video retains its parking and foreground checks. No new Store publication. Public audio source availability and physical playback are unverified.
+
+## Whole-app layout after the V3.4.1 test
+
+The published BUBE source (00e3c02, `src/drawn.js`) draws browsing in the renderer's reported app area and tries an extended surface only for playback, falling back when the renderer refuses. eDrive uses the App Kit's native geometry and touch dispatch. TubeHaus now draws its own browsing chrome inside the reported area, keeps the system region outside it, and transforms hit targets into App Kit coordinates. The M-style mark is drawn as three large slanted shapes with no extra text glyph. No reuse of BUBE code or service and no changes to vehicle/video authorization. In-car display coverage still needs confirmation.

@@ -57,3 +57,24 @@ test('fullscreen draws in the granted compositor area, with the right exit targe
  assert.deepEqual(frames.at(-1),{x:0,y:0,w:1680,h:720});
  assert.equal(ui.hit(20,-12),'video-fullscreen');
 });
+
+test('browsing paints the native app area, removes duplicate chrome and maps touch to the painted search button',()=>{
+ const n=navigation.createNavigation(),commands=[],labels=[],marks=[];
+ let searched=0;
+ const cv={own:true,chrome:{},place:{x:0,y:0,w:1920,h:720,scale:1.16,ox:76,oy:72,full:true},appArea:{x:108,y:82,w:1790,h:638},
+  xf(...x){commands.push(['xf',...x]);},fillRect(...x){commands.push(['rect',...x]);},roundRect(){},line(){},circle(){},arc(){},text(s){labels.push(s);},quad(p,c){marks.push({p,c});}};
+ const ui=screen.createScreen({navigation:n,search(){searched++;},shutdown(){},video(){}});
+ const targets=ui.draw(cv,{});
+ assert.equal(cv.chrome,null);
+ assert.deepEqual(commands.slice(0,2),[['xf',1,0,0],['rect',108,82,1790,638,'#101216']]);
+ assert.equal(marks.length,3);assert.ok(marks[2].p[2][0]-marks[0].p[0][0]>50);
+ assert.ok(!labels.includes('M'));assert.ok(labels.includes('TubeHaus'));
+ const s=targets.find(a=>a.id==='search');assert.ok(s);
+ const layoutScale=1790/1600,px=108+445*layoutScale,py=82+32*layoutScale;
+ assert.ok(ui.tap((px-76)/1.16,(py-72)/1.16));assert.equal(searched,1);
+});
+test('unreported native area retains the existing fallback rather than guessing geometry',()=>{
+ const n=navigation.createNavigation(),cv={own:true,chrome:{tabs:null},place:{full:true},xf(){assert.fail('no safe native area');},fillRect(){},roundRect(){},line(){},circle(){},arc(){},text(){}};
+ const ui=screen.createScreen({navigation:n,search(){},shutdown(){},video(){}});
+ ui.draw(cv,{});assert.deepEqual(cv.chrome,{tabs:null});
+});

@@ -95,6 +95,8 @@ function start(ctx,record){
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();
  const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
+ // A reported compositor rectangle is input geometry, not an instruction to resize its surface.
+ cv.appArea=ctx.display&&ctx.display.gpu&&ctx.display.gpu.area;
  const targets=app.draw(cv);
  if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(focused())return app.activate(t.id);},t.id,10));
  return ui.image('MAIN_GFX',cv);});

@@ -18,7 +18,7 @@
       "title": "TubeHaus MGU V3.3",
       "buttons": [],
       "bar": false,
-      "chrome": false,
+      "chrome": true,
       "fill": true
     }
   ],

@@ -906,7 +906,13 @@ async function runInner(impl) {
         // the GPU overlay meanwhile, so the popup is never covered
         if (st && st.on) st.on('focus', (ev) => ui._setFocus(s.name, !(ev && ev.focus === false)));
     });
+    const syncImmersiveStack = tracked.some(s => s.immersiveId7 === true) ?
+        require('./hmi-foreground').sync(ui, tracked.map(s => s.name), (shown) => {
+            Promise.resolve().then(() => (shown ? app.registerHmiVisible() : app.unregisterHmiVisible()))
+                .catch((e) => log.warn('hmi visible: ' + e));
+        }) : null;
     ui.rhmi.on('applicationStackChanged', (stack) => {
+        if (syncImmersiveStack) { syncImmersiveStack(stack); return; }
         const shown = stack && Object.keys(stack).length > 0 && ('ROOT_APP' in stack);
         Promise.resolve().then(() => (shown ? app.registerHmiVisible() : app.unregisterHmiVisible()))
             .catch((e) => log.warn('hmi visible: ' + e));

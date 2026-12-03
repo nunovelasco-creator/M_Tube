@@ -23,3 +23,11 @@ test('hide switches verified video to audio at same position',async()=>{
 test('shutdown cancels pending open and releases any late handle',async()=>{
  let resolve,stops=0;const s=media.createSession({openAudio:()=>new Promise(r=>resolve=r)});const p=s.play(items,items[0].id,'audio');await new Promise(r=>setImmediate(r));const q=s.shutdown();resolve({done:Promise.resolve({reason:'cancelled'}),stop:()=>stops++});await p;await q;assert.equal(stops,1);assert.equal(s.snapshot().closed,true);
 });
+
+test('video rejection reports the host condition and does not open a surface',async()=>{
+ const app=media.createSession({openAudio:async()=>{throw Error('unused');},nativePresentation:{
+  verified:true,allowed:()=>false,reason:()=> 'video-park-signal',open:async()=>{assert.fail('forbidden surface');}
+ }});
+ assert.equal(await app.play([{id:'abcdefghijk',title:'Clip'}],'abcdefghijk','video',0),false);
+ assert.equal(app.snapshot().error,'video-park-signal');
+});

@@ -12,6 +12,7 @@ function start(o){
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
+ function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;if(surface)surface.stop();if(request)request.cancel();if(videoRelay)videoRelay.stop();if(audioRelay)audioRelay.stop();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
  const input=(url,demuxer)=>['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-rw_timeout','30000000','-threads','2','-f',demuxer||'mov','-i',url];
  function extract(url){return new Promise((resolve,reject)=>{
@@ -25,7 +26,7 @@ function start(o){
    decoder.on('close',code=>{finished=true;if(code!==0&&!stopped)failed=true;decoder=null;resolve();});
   });
   decoder.stdout.on('data',b=>{
-   if(!allowed()){stop('video-not-parked');return;}
+   if(!allowed()){stop(blockReason());return;}
    if(buf.length+b.length>SIZE*12){stop('decoder-buffer-limit');return;}
    buf=Buffer.concat([buf,b]);if(buf.length>=SIZE*6)decoder.stdout.pause();
   });
@@ -33,7 +34,7 @@ function start(o){
  }
  function blank(){if(ready&&surface&&allowed())surface.frame(black);ready=false;shown=-1;}
  function tick(){
-  if(!allowed()){stop('video-not-parked');return;}
+  if(!allowed()){stop(blockReason());return;}
   if(failed){stop('video-decoder-error');return;}
   if(!player)return;
   const pos=player.position();
@@ -49,7 +50,7 @@ function start(o){
  }
  const done=(async()=>{
   try{
-   timer=setInterval(()=>{if(!allowed())stop('video-not-parked');},50);
+   timer=setInterval(()=>{if(!allowed())stop(blockReason());},50);
    request=o.resolve(allowed);const source=await request.promise;request=null;check();
    const p=profile(source);W=p.w;H=p.h;FPS=p.fps;SIZE=W*H*3/2;black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);format=source.container==='webm'?'matroska':'mov';if(o.report)o.report({sourceHeight:source.height,codec:source.codec,outputWidth:W,outputHeight:H,fps:FPS});
    videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport});
@@ -64,7 +65,7 @@ function start(o){
    player=o.openAudio({root:dir,file:audio,allowed:allowed,audioOnly:f=>f===audio&&allowed(),position:0});
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;
-  }catch(e){return {reason:stopped?reason:String(e&&e.message||'av-error').slice(0,120)};}
+  }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||String(e&&e.message||'av-error').slice(0,120)};}
   finally{stop('av-finished');await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});for(const f of [audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
  return {done:done,stop:stop,position:()=>lastPos,ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};

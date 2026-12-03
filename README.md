@@ -9,3 +9,9 @@ Run `npm test` with FFmpeg installed. `TUBEHAUS_FFMPEG` can point at the distrib
 Verified in the lab: Node 8.16.2 app launch with a staged App Kit host fixture, Portuguese glyphs, targets and close, OAP package structure, and independent AV playback pipeline with local media and the distributed decoder. Live YouTube resolution, native audio output, physical touch/rotary, and fullscreen placement require verification on a parked MGU. App Kit owns the available display surface; there is no firmware or factory protection change.
 
 Independent project; not affiliated with BMW, TubeHaus or YouTube.
+
+## Follow-up to the V3.4 vehicle test
+
+The published V3.4 is not vehicle-validated: the user saw `authorization-lost`, `video-presentation-unavailable`, `audio-unavailable`, empty thumbnails, the BMW header still visible, and dead controls after reopening. Do not treat successful desktop A/V as proof of in-car playback.
+
+This follow-up separates page close from permanent shutdown, restores the M mark, keeps the renderer session alive between UI changes, transmits images in the correct native dialect and distinguishes failure conditions without relaxing the presentation checks. Native audio and online video output, in-vehicle thumbnails and final fullscreen geometry still need confirmation. Do not promote this branch to the Store based on bench tests alone.

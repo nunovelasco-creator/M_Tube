@@ -42,3 +42,15 @@ test('closing without Promise.finally releases the UI once',async t=>{
  finally{Promise.prototype.finally=saved;}
  await completion;assert.equal(closes,1);assert.equal(app.data().media.closed,true);
 });
+
+test('Power closes the page, releases multimedia and allows native controls on the same instance',async t=>{
+ const dir=fixture(t),stops=[];let closes=0,searches=0;
+ const host=appModel.createApplication({dir,closePage:()=>{closes++;},spell:async()=>{searches++;return 'jazz';},search:async()=>[b],openAudio:async()=>{let end;return {stop:r=>{stops.push(r);end({reason:r});},done:new Promise(r=>end=r)};}});
+ assert.equal(await host.audio(a),true);
+ await host.powerOff();
+ assert.equal(closes,1);assert.deepEqual(stops,['power']);assert.equal(host.visible(),false);
+ assert.equal(host.data().media.closed,false);
+ host.show();host.draw(cv);assert.equal(host.activate('search'),true);
+ await new Promise(r=>setImmediate(r));assert.equal(searches,1);assert.equal(host.data().items[0].id,b.id);
+ assert.equal(await host.audio(b),true);await host.shutdown();
+});

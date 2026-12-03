@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V3.1",
-  "description": "Independent AV trial: H264/AAC while parked, MGU physical test pending",
+  "title": "TubeHaus V3.1 - AV Test",
+  "description": "Experimental ID7 trial: independent H264/AAC playback while parked; physical MGU playback unverified.",
   "version": "0.3.2",
   "vendor": "custom",
   "loggingId": "OATH",

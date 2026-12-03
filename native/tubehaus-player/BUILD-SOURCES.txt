@@ -1,0 +1,12 @@
+FFmpeg 7.1.5 (LGPL 2.1 or later), complete corresponding source:
+https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz
+SHA256 de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f
+QuickJS 2026-06-04 (MIT), source:
+https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz
+SHA256 b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a
+yt-dlp 2026.11.23, source and license:
+https://github.com/yt-dlp/yt-dlp/tree/2026.11.23
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23
+musl and build environment: Alpine Linux 3.22, see installed package versions in build log.
+Build/configuration script: tools/build-player-deps.sh in the corresponding development revision.
+No Bube binaries or source are included.

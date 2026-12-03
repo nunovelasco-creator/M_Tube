@@ -67,12 +67,16 @@ function mediaUrl(value){
 function selectAudio(html,id){
  const p=jsonAssignment(html,'ytInitialPlayerResponse');
  if(!p.videoDetails||p.videoDetails.videoId!==id||!p.playabilityStatus||p.playabilityStatus.status!=='OK'||p.videoDetails.isLiveContent===true)throw Error('Public playback unavailable');
- const a=p.streamingData&&p.streamingData.adaptiveFormats;if(!Array.isArray(a))throw Error('Public audio format unavailable');
+ const a=p.streamingData&&Array.isArray(p.streamingData.adaptiveFormats)?p.streamingData.adaptiveFormats:[];
  // Only an already supplied, unencrypted, AAC audio-only URL; no deciphering or fallback identity.
  const candidates=a.filter(f=>f&&typeof f.url==='string'&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&typeof f.mimeType==='string'&&/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&/^\d+$/.test(String(f.contentLength||''))&&Number(f.contentLength)>0&&Number(f.contentLength)<=16*1024*1024);
  candidates.sort((a,b)=>(Number(b.bitrate)||0)-(Number(a.bitrate)||0));
  for(const f of candidates){try{return {id:id,audio:mediaUrl(f.url),audioUrl:mediaUrl(f.url),audioFormat:'m4a',bytes:Number(f.contentLength)};}catch(e){}}
- throw Error('No compatible unprotected public audio format');
+ // Some public watch pages only provide a direct progressive MP4.
+ // Keep the existing HTTPS/DRM checks and demux only its AAC track on the host.
+ let muxed;
+ try{muxed=selectVideo(html,id,720);}catch(e){throw Error('audio-source-unavailable');}
+ return {id:id,audio:muxed.url,audioUrl:muxed.url,audioFormat:'mp4',muxed:true};
 }
 // Prefer a single muxed stream (H.264/AAC) so audio and video share a media timeline.
 // Only direct, unencrypted, publicly supplied media URLs are accepted.

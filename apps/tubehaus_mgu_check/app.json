@@ -20,6 +20,7 @@
       "buttons": [],
       "bar": false,
       "chrome": true,
+      "nativeTitle": true,
       "fill": true
     }
   ],

@@ -1,6 +1,6 @@
 {
-  "series": "V3.4.2",
-  "status": "vehicle-test-candidate",
+  "series": "V3.4.3",
+  "status": "isolated-audio-ui-test",
   "installable": true,
   "storePublication": false,
   "verified": {
@@ -17,8 +17,8 @@
     "oapStructure": true
   },
   "pending": [
-    "confirmation of catalog refresh on a real MGU",
-    "live streaming and physical audio/video, touch, rotary and display placement"
+    "BMW audio output and online stream verification",
+    "native video presentation not included in this trial"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

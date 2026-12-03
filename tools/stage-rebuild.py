@@ -32,7 +32,10 @@ def main():
     # Preserve the SDK and platform protections. Only the upstream offline preview is requested.
     subprocess.run(["python3", str(out/"kit"/"tools"/"build.py"), "--preview-only", "tubehaus_mgu"], cwd=out, check=True)
     staged = out/"dist"/"tubehaus_mgu"/"source"
-    assert (staged/"main.js").is_file()
+    assert (staged/"javascript"/"app.js").is_file()
+    assert (staged/"javascript"/"native-host.js").is_file()
+    assert (staged/"javascript"/"application.js").is_file()
+    assert (staged/"javascript"/"kit"/"mgu.js").is_file()
     assert (staged/"package.json").is_file()
     shutil.copy2(ROOT/"STATUS.json", out/"STATUS.json")
     print("Validated offline UI staging; NOT an installable Store package.")

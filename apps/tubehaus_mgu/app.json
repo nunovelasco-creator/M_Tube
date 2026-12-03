@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU V3.1",
-  "description": "V3.1 rebuild — native audio, search and UI candidate; video presentation pending verification. Not a complete release.",
-  "version": "0.3.1",
+  "description": "Independent AV trial: H264/AAC while parked, MGU physical test pending",
+  "version": "0.3.2",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -17,7 +17,9 @@
       "kind": "canvas",
       "title": "TubeHaus MGU V3.1",
       "buttons": [],
-      "bar": false
+      "bar": false,
+      "chrome": false,
+      "fill": true
     }
   ],
   "settings": [],
@@ -53,6 +55,27 @@
       "_instances": "1",
       "statusSearchSwitch1": "rs",
       "_optional": "optional media next and previous; not playback authorization"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_instances": "1",
+      "statusCarSpeed2": "rs",
+      "_optional": "read-only vehicle speed"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_instances": "1",
+      "statusGearboxDrive": "rs",
+      "DataPowerTrain2": "rs",
+      "_optional": "read-only gearbox and selector position; getters subject to firmware"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "_instances": "1",
+      "statusHandBrake": "rs",
+      "_optional": "independent read-only parking brake confirmation"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_instances": "1",
+      "VehicleCondition": "s",
+      "_optional": "read-only positive non-drive-ready evidence when P signal unavailable"
     }
   }
 }

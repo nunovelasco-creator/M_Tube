@@ -1,0 +1,104 @@
+{
+  "baseRevision": "3ec77496db8683bb3d24ad3ac6facb05022625c4",
+  "referenceRevision": "78b3a951da22ba338959b92ccbc83ede7cc6289c",
+  "files": [
+    {
+      "path": "kit/runtime/record.js",
+      "baseBlob": "6d98ffd32bd0c9ab5cf9489282ae8c127b2d62c1",
+      "operations": [
+        {
+          "old": "XF: 17, IMAGE: 18,",
+          "new": "XF: 17, IMAGE: 18, VIDEO: 19,",
+          "count": 1
+        },
+        {
+          "old": "const imageById = new Map();",
+          "new": "const videoById = new Map();\nfunction setVideo(id, p, w, h) { videoById.set(id, { path: String(p), w: w | 0, h: h | 0 }); }\n\nconst imageById = new Map();",
+          "count": 1
+        },
+        {
+          "old": "this.images = new Set();     // pixel images it draws (setImage)",
+          "new": "this.images = new Set();     // pixel images it draws (setImage)\n        this.videos = new Set();",
+          "count": 1
+        },
+        {
+          "old": "this.images.clear(); return this;",
+          "new": "this.images.clear(); this.videos.clear(); return this;",
+          "count": 1
+        },
+        {
+          "old": "    image(id, x, y, w, h) {",
+          "new": "    video(id, x, y, w, h, r) {\n        const v = videoById.get(id);\n        if (!v || !(w > 0 && h > 0)) return this;\n        this._grow(7); const f = this.f, i = this.n;\n        this.u[i] = OP.VIDEO; f[i + 1] = x; f[i + 2] = y; f[i + 3] = w; f[i + 4] = h; f[i + 5] = r || 0; this.u[i + 6] = id;\n        this.videos.add(id);\n        this.n += 7; return this;\n    }\n    image(id, x, y, w, h) {",
+          "count": 1
+        },
+        {
+          "old": "if (r.images) r.images.forEach((id) => this.images.add(id));",
+          "new": "if (r.images) r.images.forEach((id) => this.images.add(id));\n        if (r.videos) r.videos.forEach((id) => this.videos.add(id));",
+          "count": 1
+        },
+        {
+          "old": "        case OP.CLIP: clip =",
+          "new": "        case OP.VIDEO: { i += 6; break; }\n        case OP.CLIP: clip =",
+          "count": 1
+        },
+        {
+          "old": "setImage, imageById };",
+          "new": "setImage, imageById, setVideo, videoById };",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "kit/runtime/renderd.js",
+      "baseBlob": "5a1e99bb599092785616dd6de66504af95086a21",
+      "operations": [
+        {
+          "old": "IMAGE: 9, GRAB: 10 }",
+          "new": "IMAGE: 9, GRAB: 10, VIDEO: 13, DROP_VIDEO: 14 }",
+          "count": 1
+        },
+        {
+          "old": "image: new Map() };",
+          "new": "image: new Map(), video: new Map() };",
+          "count": 1
+        },
+        {
+          "old": "this.sent.image.clear(); this.waiting",
+          "new": "this.sent.image.clear(); this.sent.video.clear(); this.waiting",
+          "count": 1
+        },
+        {
+          "old": "frontGate: !!(caps & 4) };",
+          "new": "frontGate: !!(caps & 4), video: !!(caps & 16) };",
+          "count": 1
+        },
+        {
+          "old": "if (r.images) r.images.forEach((id) => this._ensureImage(id));",
+          "new": "if (r.images) r.images.forEach((id) => this._ensureImage(id));\n        if (r.videos) r.videos.forEach((id) => this._ensureVideo(id));",
+          "count": 1
+        },
+        {
+          "old": "    _ensureImage(id) {",
+          "new": "    _ensureVideo(id) {\n        if (!this.native || !this.info || !this.info.video || !this.info.frontGate) return;\n        const v = rec.videoById.get(id);\n        if (!v || !v.path || this.sent.video.get(id) === v.path) return;\n        const head = Buffer.alloc(4); head.writeUInt32LE(id, 0);\n        if (this._write(msg(M.VIDEO, Buffer.concat([head, Buffer.from(v.path, 'utf8'), Buffer.from([0])])))) this.sent.video.set(id, v.path);\n    }\n    dropVideo(id) {\n        this.sent.video.delete(id);\n        if (this.native && this.info && this.info.video) this._write(this._u32msg(M.DROP_VIDEO, [id]));\n    }\n    _ensureImage(id) {",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "kit/runtime/display.js",
+      "baseBlob": "b4379ab1ccfb8f9580253ab5626d6bc5ab392304",
+      "operations": [
+        {
+          "old": "images: new Set(r.images || [])",
+          "new": "images: new Set(r.images || []), videos: new Set(r.videos || [])",
+          "count": 4
+        },
+        {
+          "old": "if (a.images) a.images.forEach((x) => o.images.add(x));",
+          "new": "if (a.images) a.images.forEach((x) => o.images.add(x));\n        if (a.videos) a.videos.forEach((x) => o.videos.add(x));",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

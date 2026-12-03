@@ -1,6 +1,6 @@
 {
   "series": "V3.1",
-  "status": "ui-audio-trial",
+  "status": "independent-av-trial-build",
   "installable": false,
   "storePublication": false,
   "verified": {
@@ -13,12 +13,12 @@
     "nativeAudioMocks": true
   },
   "pending": [
-    "verify native audio startup on target",
-    "native video presentation respecting original factory video restrictions",
-    "synchronized audio/video",
-    "physical 1920x720 display",
-    "Store package",
-    "verify final trial archive after stock Recorder integration"
+    "CI tool build and OAP verification",
+    "physical MGU playback and audio clock",
+    "physical fullscreen geometry",
+    "live source availability",
+    "long clip streaming beyond 16 MiB",
+    "resume and controls refinement"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

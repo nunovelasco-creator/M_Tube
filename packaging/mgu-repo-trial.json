@@ -9,7 +9,8 @@
     ],
     "requires": {
       "idrive7-renderd": "2.1.19",
-      "mgu-python": "1.0.3"
+      "mgu-python": "1.0.3",
+      "tubehaus-player": "0.1.1"
     },
     "build": {
       "python": "kit/tools/build.py",
@@ -27,5 +28,18 @@
       ]
     }
   },
-  "components": []
+  "components": [
+    {
+      "id": "tubehaus-player",
+      "kind": "tool",
+      "path": "native/tubehaus-player",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "mgu-python": "1.0.3"
+      },
+      "uninstallable": true
+    }
+  ]
 }

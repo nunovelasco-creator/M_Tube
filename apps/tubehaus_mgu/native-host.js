@@ -2,16 +2,17 @@
 // MGU integration limited to documented audio, keyboard, touch and controller ports.
 // Do not claim a native video presentation adapter until its contract is verified.
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink'),policy=require('./audio-policy');
+const screen=require('./screen');
 const os=require('os'),fs=require('fs'),av=require('./av-session'),vehicle=require('./vehicle-state');
 function start(ctx,record){
- const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,power=null,powerAt=0,powerProxy=null,timer=null,revision=1,drawn=-1,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false;
+ const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,power=null,powerAt=0,powerProxy=null,timer=null,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false;
  const dirty=()=>{revision++;};
  function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
  function awake(){return !closed&&!panic&&Date.now()-powerAt<=1800&&policy.awake(power);}
  function audioAllowed(){return awake()&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
  function nativeImage(){try{return ctx.display&&ctx.display.active('MAIN')===true&&ctx.display.gpu&&ctx.display.gpu.native===true&&ctx.display.gpu.onScreen===true;}catch(e){return false;}}
  function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}
- const images=thumb.create({record:record,visible:()=>isVisible()&&!closed&&!panic,native:nativeImage,redraw:dirty,drop:dropImage});
+ const images=thumb.create({record:record,visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
  const park=vehicle.watchVehicle(ctx,dirty);
  function videoAllowed(){try{const p=park.snapshot(),g=ctx.display.gpu;return !!(awake()&&focused()&&p.speedKmh===0&&p.gearbox==='P'&&p.selection==='P'&&p.brake==='applied'&&p.parked&&nativeImage()&&g.info&&g.info.video===true&&g.info.frontGate===true&&typeof record.setVideo==='function'&&resolver.ready());}catch(e){return false;}}
  function openVideo(item,o){return av.start({root:fs.realpathSync(os.tmpdir()),record:record,allowed:()=>o.allowed()&&videoAllowed(),redraw:dirty,ffmpeg:resolver.dependencies().ffmpeg,resolve:allowed=>resolver.resolve(item.id,{kind:'av',quality:app.data().prefs.quality,allowed:allowed,root:ctx.dataDir}),openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position}),dropVideo:id=>{const g=ctx.display.gpu;if(g&&g.dropVideo)g.dropVideo(id);}});}
@@ -23,7 +24,7 @@ function start(ctx,record){
   const source=await h.promise;if(!allowed())throw Error('Audio request cancelled');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,open:openVideo},search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true,region:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,open:openVideo},search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
  function stopPower(){clearTimeout(timer);timer=null;const p=powerProxy;powerProxy=null;power=null;powerAt=0;if(p&&p.shutdown)try{Promise.resolve(p.shutdown()).catch(()=>{});}catch(e){}}
  async function startPower(){
   if(!sig||typeof sig.proxy!=='function')return;
@@ -35,15 +36,8 @@ function start(ctx,record){
  function focused(){try{return !closed&&!panic&&!keyboard&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
  function grab(){if(!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
- // App Kit supplies logical drawing coordinates (not raw panel pixels).
- let touchDown=null;
- if(typeof ctx.onTouch==='function')ctx.onTouch((phase,x,y)=>{
-  if(phase===1){const id=focused()?app.hit(x,y):null;touchDown=id?{id,x,y}:null;return !!touchDown;}
-  if(!touchDown)return false;
-  if(Math.abs(x-touchDown.x)>30||Math.abs(y-touchDown.y)>30)touchDown.cancelled=true;
-  if(phase===3){const t=touchDown;touchDown=null;if(!t.cancelled&&focused()&&app.hit(x,y)===t.id)app.tap(x,y);}
-  return true;
- });
+ // Native Recorder targets are registered on every frame. App Kit uses
+ // these same rectangles for touch and for the rotary controller in its ID7 layout.
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
@@ -54,14 +48,21 @@ function start(ctx,record){
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });
  if(sig&&typeof sig.watch==='function')Promise.resolve().then(()=>sig.watch('de.bmw.infotainment.controlelements.SteeringWheelPushButton','1',{statusSearchSwitch1:app.wheel},ctx.log)).catch(()=>{});
- function visibility(on){touchDown=null;visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard)app.hide();}}
+ function visibility(on){visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard)app.hide();}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
  if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else release();dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown());
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();stopPower();app.shutdown();}else if(!closed)startPower();});
  startPower();park.start().catch(()=>park.stop());visibility(isVisible());
- ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(focused())grab();else release();if(drawn===revision)return;drawn=revision;const cv=ctx.canvas(1600,520).clear('#101216');app.draw(cv);return ui.image('MAIN_GFX',cv);});
+ ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(focused())grab();else release();// The native compositor requires a heartbeat while the app owns a video surface.
+ const keepAlive=app.data().media.kind==='video'&&Date.now()-paintedAt>=800;
+ if(drawn===revision&&!keepAlive)return;
+ drawn=revision;paintedAt=Date.now();
+ const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
+ const targets=app.draw(cv);
+ if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(focused())return app.activate(t.id);},t.id,10));
+ return ui.image('MAIN_GFX',cv);});
  return app;
 }
 module.exports={start:start};

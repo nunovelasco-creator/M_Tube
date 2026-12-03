@@ -7,14 +7,14 @@ function create(o){
   const v=cache.get(id);if(!v)return;cache.delete(id);
   rec.imageById.delete(v.imageId);try{if(o.drop)o.drop(v.imageId);}catch(e){}
  }
- function usable(){try{return !closed&&o.visible()&&rec&&typeof rec.setImage==='function'&&rec.imageById&&o.native();}catch(e){return false;}}
+ function usable(){try{return !closed&&o.visible()&&rec&&typeof rec.setImage==='function'&&rec.imageById;}catch(e){return false;}}
  function load(ids){
   if(working||!usable())return;
   const keep=new Set(ids.filter(source.validId));
   const id=Array.from(keep).find(x=>!cache.has(x)&&(!failed.has(x)||Date.now()-failed.get(x)>60000));
   if(!id)return;
   working=id;
-  source.thumbnail(id,usable).then(v=>{
+  (o.fetch||source.thumbnail)(id,usable).then(v=>{
    if(closed||!usable())return;
    while(cache.size>=limit){const old=Array.from(cache.keys()).find(x=>!keep.has(x))||cache.keys().next().value;evict(old);}
    let imageId;do{imageId=crypto.randomBytes(4).readUInt32LE(0);}while(!imageId||rec.imageById.has(imageId));

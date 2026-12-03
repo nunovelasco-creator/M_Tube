@@ -12,7 +12,7 @@ function fixture(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-reb
 test('application composition: search while video plays, thumbnails, background preference and shutdown',async t=>{
  const dir=fixture(t),stops=[],frames=[],loaded=[],thumbs=[];let opens=0,resolveSearch;
  const app=appModel.createApplication({dir,openAudio:async()=>{throw Error('not used');},nativePresentation:{verified:true,allowed:()=>true,open:async()=>{opens++;let end;const done=new Promise(r=>end=r);return {done,draw:(cv,r)=>frames.push({...r}),position:()=>17,stop:r=>{stops.push(r);end({reason:r});}};}},search:()=>({promise:new Promise(r=>resolveSearch=r),cancel(){}}),spell:async()=> 'Jazz',drawThumbnail:(cv,id)=>{thumbs.push(id);return true;},loadThumbnails:ids=>loaded.push(ids)});
- await app.choose(a);app.draw(cv);assert.equal(opens,1);assert.deepEqual(frames.at(-1),{x:246,y:135,w:768,h:432});
+ await app.choose(a);app.draw(cv);assert.equal(opens,1);assert.deepEqual(frames.at(-1),{x:246,y:146,w:768,h:347});
  const searching=app.search();await new Promise(r=>setImmediate(r));app.draw(cv);assert.equal(app.data().searchState,'loading');assert.equal(opens,1);assert.deepEqual(stops,[]);
  resolveSearch([b]);assert.equal(await searching,true);app.draw(cv);assert.equal(app.data().media.item.id,a.id);assert.ok(loaded.at(-1).includes(b.id));assert.ok(thumbs.includes(b.id));assert.equal(opens,1);
  assert.equal(app.setPreference('backgroundStyle','hexa'),true);assert.equal(settings.createSettings({dir}).get('backgroundStyle'),'hexa');assert.equal(app.setPreference('backgroundStyle','bad'),false);
@@ -32,3 +32,13 @@ test('actual audio-only command does not claim unsupported video works',async t=
 test('approved photographic BMW M Ambient Blue is the default, with procedural fallback until packaged',async t=>{const dir=fixture(t);assert.equal(settings.createSettings({dir}).get('backgroundStyle'),'m-dashboard');assert.equal(carbon.styles.length,6);assert.equal(carbon.generate(96,36,'m-dashboard').length,96*36*4);});
 
 test('stock App Kit Recorder image() is sufficient to draw backgrounds',()=>{const r={imageById:new Map(),setImage(id,w,h,data){this.imageById.set(id,{w,h,data});}},calls=[],texture=carbon.create(r);assert.equal(texture.preview({image(...a){calls.push(a);}},'hexa',10,20,320,120),true);assert.equal(calls.length,1);assert.deepEqual(calls[0].slice(1),[10,20,320,120]);texture.close();});
+
+test('closing without Promise.finally releases the UI once',async t=>{
+ const dir=fixture(t);let closes=0;
+ const app=appModel.createApplication({dir,openAudio:async()=>{throw Error('not used');},close:()=>closes++});
+ const saved=Promise.prototype.finally;
+ let completion;
+ try{delete Promise.prototype.finally;completion=app.shutdown();assert.equal(app.shutdown(),completion);}
+ finally{Promise.prototype.finally=saved;}
+ await completion;assert.equal(closes,1);assert.equal(app.data().media.closed,true);
+});

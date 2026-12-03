@@ -24,5 +24,5 @@ test('native audio owns only its route, waits for service, retries PLAY and resu
 test('existing shared audio route is never disconnected',async t=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-audio-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const file=path.join(root,'track.m4a');fs.writeFileSync(file,'fixture');let writes=0;
  const sig={proxy:async()=>({shutdown:async()=>{}}),call:async(p,m)=>{if(m==='getListMainSources')return [{name:'OapGenericMedia',sourceID:1046}];if(m==='getListMainSinks')return [{name:'MediaSink_Front',sinkID:1024}];if(m==='getListMainConnections')return [{sourceID:1046,mainConnectionID:99,connectionState:2}];writes++;throw Error('unexpected write');}};
- const h=audio.startNativeAudio({root,file,sig,allowed:()=>true,audioOnly:()=>true});assert.equal((await h.done).reason,'audio-error');assert.equal(writes,0);
+ const h=audio.startNativeAudio({root,file,sig,allowed:()=>true,audioOnly:()=>true});assert.equal((await h.done).reason,'OAP audio already owned by another session');assert.equal(writes,0);
 });

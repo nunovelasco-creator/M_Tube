@@ -52,7 +52,7 @@ function infoFile(file){
   const size=fs.fstatSync(fd).size;let page=null,base=-1;
   function get(p,n){if(!Number.isSafeInteger(p)||p<0||p+n>size)throw Error('Truncated audio');
    if(!page||p<base||p+n>base+page.length){base=Math.floor(p/65536)*65536;page=Buffer.alloc(Math.min(size-base,65536+n));let got=0;while(got<page.length){const count=fs.readSync(fd,page,got,page.length-got,base+got);if(!count)throw Error('Truncated audio');got+=count;}}
-   return page.subarray(p-base,p-base+n);
+   return page.slice(p-base,p-base+n);
   }
   return parse({length:size,toString:(enc,p,e)=>get(p,e-p).toString(enc),readUInt32BE:p=>get(p,4).readUInt32BE(0),readUInt16BE:p=>get(p,2).readUInt16BE(0)});
  }finally{fs.closeSync(fd);}

@@ -59,7 +59,17 @@ function createApplication(o){
  function togglePlaylist(id,v){const b=lib.togglePlaylist(id,v);change();return b;}
  function hide(){visible=false;if(prefs.get('background')==='off')return media.hide().then(()=>media.stop('hidden'));return media.hide();}
  function show(){if(!closed){visible=true;media.show();change();}}
- function shutdown(){if(closed)return Promise.resolve();closed=true;cancelSearch();controls.reset();renderer.close();return Promise.resolve().then(()=>media.shutdown()).finally(()=>{if(o.close)return o.close();});}
- return {draw:cv=>renderer.draw(cv,data()),hit:renderer.hit,tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,shutdown:shutdown,wheel:controls.event,data:data,visible:()=>visible,fullScreen:renderer.fullScreen};
+ let shuttingDown;
+ async function finishShutdown(){
+  try{renderer.close();await media.shutdown();}
+  finally{if(o.close)await o.close();}
+ }
+ function shutdown(){
+  if(shuttingDown)return shuttingDown;
+  closed=true;cancelSearch();controls.reset();
+  shuttingDown=Promise.resolve().then(finishShutdown);
+  return shuttingDown;
+ }
+ return {draw:cv=>renderer.draw(cv,data()),hit:renderer.hit,activate:id=>{const a=renderer.activate(id);if(a)change();return a;},tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,shutdown:shutdown,wheel:controls.event,data:data,visible:()=>visible,fullScreen:renderer.fullScreen};
 }
 module.exports={createApplication:createApplication};

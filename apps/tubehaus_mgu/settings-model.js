@@ -1,6 +1,6 @@
 'use strict';
 // Catalog mapped from official Android SettingsScreen.kt, 2.5.0.
-// Options requiring an unavailable capability are shown as pending, not interactive.
+// Screen only exposes rows with implemented behaviour.
 const categories=[
  ['display','Ecrã e tema','Display & theme'],['language','Idioma e região','Language & region'],
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
@@ -95,7 +95,7 @@ const rows={
         "BR"
       ],
       "PT",
-      "provider"
+      "region"
     ]
   ],
   "player": [
@@ -384,8 +384,7 @@ const rows={
         "off",
         "on"
       ],
-      "off",
-      "provider"
+      "off"
     ],
     [
       "hideComments",

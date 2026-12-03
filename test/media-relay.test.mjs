@@ -33,3 +33,35 @@ test('V3.3 chooses actual 2160p VP9 or AV1 when offered; manual quality remains 
  assert.equal(resolver.chooseAV(v,id,'1080').height,1080);
  assert.equal(resolver.chooseAV({...v,formats:[v.formats[0],v.formats[3],audio]},id).codec,'av1');
 });
+
+test('production AV session remuxes AAC and presents decoded frames, then releases resources',async t=>{
+ const av=(await import('../apps/tubehaus_mgu/av-session.js')).default;
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-session-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const file=path.join(root,'av.mp4');
+ execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','3','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',file]);
+ const data=fs.readFileSync(file);
+ const transport={get(options,cb){
+  const q=new EventEmitter();let stream,cancelled=false;
+  q.setTimeout=()=>q;q.destroy=()=>{if(cancelled)return;cancelled=true;if(stream)stream.destroy();q.emit('close');};
+  setImmediate(()=>{if(cancelled)return;const range=options.headers.Range;const from=range?Number(range.slice(6).split('-')[0]):0;const end=range&&range.split('-')[1]?Math.min(Number(range.split('-')[1]),data.length-1):data.length-1;
+   stream=Readable.from([data.subarray(from,end+1)]);stream.statusCode=range?206:200;stream.headers={'content-type':'video/mp4','content-length':String(end-from+1),'content-range':'bytes '+from+'-'+end+'/'+data.length};stream.on('close',()=>q.destroy());cb(stream);
+  });return q;
+ }};
+ const rec={videoById:new Map(),setVideo(id,p,w,h){this.videoById.set(id,{p,w,h});}};
+ let anchor=null,drop=0,end,seen=false;
+ const url='https://rr1.googlevideo.com/videoplayback?id=fixture';
+ const h=av.start({root,shmRoot:root,record:rec,allowed:()=>true,redraw(){},ffmpeg:process.env.TUBEHAUS_FFMPEG||'ffmpeg',resolve:()=>({promise:Promise.resolve({url,audioUrl:url,height:360,fps:15,container:'mp4',codec:'h264'}),cancel(){}}),transport,dropVideo(){drop++;},openAudio(o){
+  assert.ok(aac.infoFile(o.file).rate>0);
+  anchor=Date.now();
+  return {position:()=>Math.min(.5,(Date.now()-anchor)/1000),done:new Promise(r=>end=r),stop:reason=>end({reason})};
+ }});
+ t.after(()=>h.stop('cleanup'));
+ for(let i=0;i<200&&!seen;i++){
+  await new Promise(r=>setTimeout(r,20));
+  seen=h.draw({video(){}},{x:0,y:0,w:640,h:360});
+  if(!seen&&rec.videoById.size===0&&anchor!==null&&Date.now()-anchor>1200)break;
+ }
+ if(!seen){h.stop('no-frame');assert.fail(JSON.stringify(await h.done));}
+ assert.equal(rec.videoById.size,1);
+ h.stop('test-stop');assert.equal((await h.done).reason,'test-stop');assert.equal(rec.videoById.size,0);assert.equal(drop,1);
+});

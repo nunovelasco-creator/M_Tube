@@ -21,6 +21,8 @@ def main():
     out.mkdir(parents=True)
     shutil.copytree(kit/"kit", out/"kit", ignore=shutil.ignore_patterns("__pycache__", "oap-sdk", ".git", "node_modules"))
     shutil.copy2(kit/"LICENSE", out/"LICENSE-AppKit")
+    for font in (ROOT/"packaging"/"fonts").iterdir():
+        shutil.copy2(font, out/"kit"/"runtime"/"fonts"/font.name)
     subprocess.run(["python3", str(ROOT/"tools"/"patch-av-transport.py"), str(out)], check=True)
     app = out/"apps"/"tubehaus_mgu"
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu", app)
@@ -37,9 +39,6 @@ def main():
     if args.package:
         if not args.photo:
             raise SystemExit("Approved background required for trial package")
-        spec["title"] = "TubeHaus MGU V3.3"
-        spec["description"] = "ID7: adaptive video streaming up to 2160p, H264/VP9/AV1 and native AAC playback while parked."
-        (app/"app.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         builder = out/"kit"/"tools"/"build.py"
         code = builder.read_text(encoding="utf-8")
         def patch(old,new):

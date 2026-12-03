@@ -1,7 +1,7 @@
 {
-  "series": "V3.3",
-  "status": "v3.3-release-build",
-  "installable": false,
+  "series": "V3.4",
+  "status": "v3.4-tested-offline",
+  "installable": true,
   "storePublication": false,
   "verified": {
     "mockApplication": true,
@@ -10,13 +10,15 @@
     "settingsPersistence": true,
     "photographPackaging": true,
     "desktopAVFixture": true,
-    "nativeAudioMocks": true
+    "nativeAudioMocks": true,
+    "node8162StagedUI": true,
+    "portugueseAtlas": true,
+    "packagedDecoderAVFixture": true,
+    "oapStructure": true
   },
   "pending": [
-    "release build and publication checks",
-    "physical MGU playback, audio synchronization and 2160p throughput",
-    "physical fullscreen geometry",
-    "live source availability and native audio preparation latency"
+    "confirmation of catalog refresh on a real MGU",
+    "live streaming and physical audio/video, touch, rotary and display placement"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

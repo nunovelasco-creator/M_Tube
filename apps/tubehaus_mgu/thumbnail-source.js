@@ -14,9 +14,27 @@ function pixels(buf){
  }
  return {w:w,h:h,data:out};
 }
-function thumbnail(id,allowed,transport){
- if(!validId(id))return Promise.reject(Error('Invalid video id'));
- try{return net.fetchBytes({url:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg',mime:['image/jpeg'],limit:256*1024,allowed:allowed,transport:transport}).promise.then(pixels);}
- catch(e){return Promise.reject(e);}
+// Only use thumbnails on Google's own approved image hosts, for this result ID.
+function safeURL(raw,id){
+ if(!validId(id)||typeof raw!=='string'||raw.length>1024)return null;
+ try{
+  const u=new (require('url').URL)(raw);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!(/^(?:i[1-4]?\.ytimg\.com|img\.youtube\.com)$/i.test(u.hostname)))return null;
+  const parts=u.pathname.split('/');
+  if(parts.length!==4||parts[1]!=='vi'||parts[2]!==id||!/^[-a-zA-Z0-9_]+\.jpg$/.test(parts[3]))return null;
+  return u.href;
+ }catch(e){return null;}
 }
-module.exports={validId:validId,thumbnail:thumbnail,pixels:pixels};
+async function thumbnail(id,allowed,transport,supplied){
+ if(!validId(id))throw Error('Invalid video id');
+ const path='/vi/'+id+'/mqdefault.jpg';
+ const urls=Array.from(new Set([safeURL(supplied,id),'https://i.ytimg.com'+path,'https://img.youtube.com'+path].filter(Boolean)));
+ let last;
+ for(const url of urls){
+  if(!allowed())throw Error('Thumbnail cancelled');
+  try{return pixels(await net.fetchBytes({url:url,mime:['image/jpeg'],limit:256*1024,allowed:allowed,transport:transport,timeout:6500}).promise);}
+  catch(e){last=e;}
+ }
+ throw last||Error('Thumbnail unavailable');
+}
+module.exports={validId:validId,safeURL:safeURL,thumbnail:thumbnail,pixels:pixels};

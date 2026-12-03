@@ -7,7 +7,7 @@ function createApplication(o){
  const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false;
  const change=()=>{if(o.redraw)o.redraw();};
  const prefs=settings.createSettings({dir:o.dir,capabilities:o.capabilities||{},change:change,error:e=>{error='preferences-error';change();}});
- const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,change:change,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p)=>{if(prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now());}catch(e){error='library-save-error';change();}}});
+ const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,change:change,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p)=>{if(!v.localProbe&&prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now());}catch(e){error='library-save-error';change();}}});
  const controls=wheel.createWheel({owns:media.ownsAudioFocus,step:d=>media.step(d)});
  const renderer=screen.createScreen({navigation:nav,language:()=>prefs.get('language'),record:o.record,dropImage:o.dropImage,search:search,shutdown:powerOff,setting:change,option:option,setPreference:setPreference,video:choose,audio:audio,drawVideo:media.drawVideo,drawThumbnail:o.drawThumbnail,loadThumbnails:o.loadThumbnails});
  function list(){const d=lib.snapshot(),r=nav.current();
@@ -39,7 +39,7 @@ function createApplication(o){
   }catch(e){if(!closed&&token===searchEpoch){searchState='error';error='search-unavailable';searchRequest=null;change();}return false;}
  }
  function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
- function option(k){if(k==='version')return true;return prefs.cycle(k);}
+ function option(k){if(k==='version')return true;if(k==='audioProbe'&&o.capabilities&&o.capabilities.audioProbe===true){const v={id:'audiotest00',title:prefs.get('language')==='pt-PT'?'Teste de som local':'Local sound test',localProbe:true};error=null;return media.play([v],v.id,'audio',0);}return prefs.cycle(k);}
  function choose(v){
   if(closed||!v)return Promise.resolve(false);
   const r=nav.current();

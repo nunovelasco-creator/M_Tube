@@ -30,13 +30,19 @@ function duration(v){
  const t=a.reduce((s,x)=>s*60+Number(x),0);return Math.min(t,864000);
 }
 function parseResults(html){return parseSearchData(jsonAssignment(html,'ytInitialData'));}
+const thumbnail=require('./thumbnail-source');
+function resultThumbnail(v,id){
+ const a=v&&v.thumbnail&&v.thumbnail.thumbnails;
+ if(!Array.isArray(a))return null;
+ return a.slice(0,12).filter(x=>x&&Number.isFinite(x.width)&&x.width>=120&&x.width<=640).sort((a,b)=>Math.abs(a.width-320)-Math.abs(b.width-320)).map(x=>thumbnail.safeURL(x.url,id)).find(Boolean)||null;
+}
 function parseSearchData(data){
  const root=data&&data.contents,rows=[],seen=new Set(),stack=[root];let visited=0;
  while(stack.length&&rows.length<40){
   const n=stack.pop();if(!n||typeof n!=='object')continue;if(++visited>60000)throw Error('Metadata traversal limit');
   if(n.videoRenderer){
    const v=n.videoRenderer,id=v.videoId,title=clean(txt(v.title),110),runs=v.ownerText&&v.ownerText.runs,owner=runs&&runs[0],nav=owner&&owner.navigationEndpoint&&owner.navigationEndpoint.browseEndpoint,authorId=nav&&nav.browseId;
-   if(ID.test(id)&&title&&!seen.has(id)){seen.add(id);rows.push({id:id,title:title,author:clean(txt(v.ownerText||v.longBylineText),70),authorId:typeof authorId==='string'&&/^UC[A-Za-z0-9_-]{22}$/.test(authorId)?authorId:'',seconds:duration(v.lengthText),provider:'youtube-public'});}
+   if(ID.test(id)&&title&&!seen.has(id)){seen.add(id);rows.push({id:id,title:title,author:clean(txt(v.ownerText||v.longBylineText),70),authorId:typeof authorId==='string'&&/^UC[A-Za-z0-9_-]{22}$/.test(authorId)?authorId:'',seconds:duration(v.lengthText),provider:'youtube-public',thumbnail:resultThumbnail(v,id)});}
    continue;
   }
   const children=Array.isArray(n)?n:Object.keys(n).map(k=>n[k]);

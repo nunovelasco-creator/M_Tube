@@ -524,10 +524,10 @@ class Display {
         const W = pl.w, hx = HMI.left - pl.x, by = pl.h - this.barH();
         // the header as far as the HMI's status corner shows through it (iDrive 7); iDrive 8 has none in the
         // app's area: the whole row is the app's, as a tap there must not count as the HMI's (mgu-render closes)
-        const he = HMI.status.h ? this.headEnd : W;
+        const he = HMI.status.h ? (Number.isFinite(this.headEnd) ? this.headEnd : hx) : W;
         if (this.own()) {
-            // header (tabs), page and the slim bar: the back column and the status corner stay the HMI's
-            this.gpu.claim([{ x: hx, y: 0, w: he - hx, h: this.headH() }, { x: hx, y: this.headH(), w: W - hx, h: pl.h - this.headH() }].map(logical));
+            // The app can draw its own page without composing a header. Keep the system's back/status areas.
+            this.gpu.claim([{ x: hx, y: 0, w: he - hx, h: this.headH() }, { x: hx, y: this.headH(), w: W - hx, h: pl.h - this.headH() }].filter(q => q.w > 0 && q.h > 0).map(logical));
             return;
         }
         if (!this.onTab || this.tabs.length < 2) { this.gpu.claim([]); return; }

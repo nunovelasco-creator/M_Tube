@@ -808,6 +808,7 @@ const rows={
     ]
   ]
 };
+rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe']);
 rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});

@@ -10,11 +10,20 @@ function start(ctx,record){
  function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('TubeHaus',e);}
  function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
  function awake(){return !closed&&!panic&&Date.now()-powerAt<=1800&&policy.awake(power);}
- function audioAllowed(){return awake()&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
+ function audioAllowed(){return !closed&&!panic&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
  function nativeImage(){try{return ctx.display&&ctx.display.active('MAIN')===true&&ctx.display.gpu&&ctx.display.gpu.native===true&&ctx.display.gpu.onScreen===true;}catch(e){return false;}}
  function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}
- const images=thumb.create({record:record,visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
+ const thumbnailURLs=new Map(),thumbnailSource=require('./thumbnail-source');
+ const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
  const park=vehicle.watchVehicle(ctx,dirty);
+ function searchSource(q,allowed,prefs){
+  const h=metadata.search(q,allowed,undefined,prefs.language,prefs.region);
+  return {cancel:h.cancel,promise:h.promise.then(rows=>{
+   if(allowed())for(const row of rows){if(row.thumbnail) thumbnailURLs.set(row.id,row.thumbnail);}
+   while(thumbnailURLs.size>160)thumbnailURLs.delete(thumbnailURLs.keys().next().value);
+   return rows;
+  })};
+ }
  function videoBlock(){
   try{
    if(!awake())return 'video-lifecycle';
@@ -36,7 +45,8 @@ function start(ctx,record){
  uplink.configure(ctx.dataDir);
  async function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
-  if(!allowed())throw Error('audio-lifecycle');
+  if(!allowed())throw Error('audio-route-unavailable');
+  if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   let source;
   if(resolver.ready()){
    try{source=await resolver.resolveAudio(item.id,{allowed:allowed,root:ctx.dataDir}).promise;}
@@ -49,7 +59,7 @@ function start(ctx,record){
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true,region:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,reason:videoBlock,open:openVideo},search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true,region:true,audioProbe:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,reason:videoBlock,open:openVideo},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
  function stopPower(){clearTimeout(timer);timer=null;const p=powerProxy;powerProxy=null;power=null;powerAt=0;if(p&&p.shutdown)try{Promise.resolve(p.shutdown()).catch(()=>{});}catch(e){}}
  async function startPower(){
   if(!sig||typeof sig.proxy!=='function')return;
@@ -85,6 +95,8 @@ function start(ctx,record){
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();
  const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
+ // A reported compositor rectangle is input geometry, not an instruction to resize its surface.
+ cv.appArea=ctx.display&&ctx.display.gpu&&ctx.display.gpu.area;
  const targets=app.draw(cv);
  if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(focused())return app.activate(t.id);},t.id,10));
  return ui.image('MAIN_GFX',cv);});

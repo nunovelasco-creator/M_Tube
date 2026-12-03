@@ -1,4 +1,4 @@
-name: V3.1 rebuild tests
+name: V3.3 rebuild tests
 on:
   push:
     branches: [v3.1-rebuild]

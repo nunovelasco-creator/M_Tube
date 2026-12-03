@@ -35,6 +35,15 @@ function start(ctx,record){
  function focused(){try{return !closed&&!panic&&!keyboard&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
  function grab(){if(!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
+ // App Kit supplies logical drawing coordinates (not raw panel pixels).
+ let touchDown=null;
+ if(typeof ctx.onTouch==='function')ctx.onTouch((phase,x,y)=>{
+  if(phase===1){const id=focused()?app.hit(x,y):null;touchDown=id?{id,x,y}:null;return !!touchDown;}
+  if(!touchDown)return false;
+  if(Math.abs(x-touchDown.x)>30||Math.abs(y-touchDown.y)>30)touchDown.cancelled=true;
+  if(phase===3){const t=touchDown;touchDown=null;if(!t.cancelled&&focused()&&app.hit(x,y)===t.id)app.tap(x,y);}
+  return true;
+ });
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
@@ -45,14 +54,14 @@ function start(ctx,record){
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });
  if(sig&&typeof sig.watch==='function')Promise.resolve().then(()=>sig.watch('de.bmw.infotainment.controlelements.SteeringWheelPushButton','1',{statusSearchSwitch1:app.wheel},ctx.log)).catch(()=>{});
- function visibility(on){visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard)app.hide();}}
+ function visibility(on){touchDown=null;visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard)app.hide();}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
  if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else release();dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown());
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();stopPower();app.shutdown();}else if(!closed)startPower();});
  startPower();park.start().catch(()=>park.stop());visibility(isVisible());
- ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(focused())grab();else release();if(drawn===revision)return;drawn=revision;const cv=ctx.canvas(1600,600).clear('#101216');app.draw(cv);return ui.image('MAIN_GFX',cv);});
+ ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(focused())grab();else release();if(drawn===revision)return;drawn=revision;const cv=ctx.canvas(1600,520).clear('#101216');app.draw(cv);return ui.image('MAIN_GFX',cv);});
  return app;
 }
 module.exports={start:start};

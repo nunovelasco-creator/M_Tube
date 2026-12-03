@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import timeline from '../apps/tubehaus_mgu/video-timeline.js';
+const ff=(args)=>execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-threads','1',...args],{maxBuffer:24*1024*1024});
+test('real H264/AAC fixture: decode frames and PCM, select video by audio clock, blank on permission loss',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const clip=path.join(dir,'sample.mp4');
+ ff(['-f','lavfi','-i','testsrc2=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','3','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',clip]);
+ const frames=ff(['-i',clip,'-map','0:v:0','-an','-f','rawvideo','-pix_fmt','yuv420p','pipe:1']);
+ const pcm=ff(['-i',clip,'-map','0:a:0','-vn','-f','s16le','-ac','1','-ar','48000','pipe:1']);
+ const size=160*90*3/2;assert.equal(frames.length,size*45);assert.ok(pcm.length>=48000*2*3&&pcm.length<48000*2*3.1);
+ assert.notDeepEqual(frames.subarray(0,size),frames.subarray(size*30,size*31));assert.ok(pcm.some(v=>v!==0));
+ let sample=0,allowed=true,shown=[],blanked=0;
+ const tline=timeline.createTimeline({fps:15,frameCount:45,position:()=>sample/48000,readFrame:i=>frames.subarray(i*size,(i+1)*size),present:(b,i)=>{assert.equal(b.length,size);shown.push(i);return true;},blank:()=>blanked++,allowed:()=>allowed});
+ assert.equal(tline.tick(),true);assert.deepEqual(shown,[0]);
+ sample=48000;assert.equal(tline.tick(),true);assert.deepEqual(shown,[0,15]);
+ sample=96000;assert.equal(tline.tick(),true);assert.deepEqual(shown,[0,15,30]);
+ assert.equal(tline.tick(),true);assert.equal(shown.length,3);
+ sample=NaN;assert.equal(tline.tick(),false);assert.equal(blanked,1);
+ sample=72000;tline.tick();assert.equal(shown.at(-1),22);
+ allowed=false;assert.equal(tline.tick(),false);assert.equal(blanked,2);allowed=true;assert.equal(tline.tick(),false);
+});

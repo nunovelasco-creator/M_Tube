@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install media fixture decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: python3 -m pip install Pillow==11.3.0
       - name: Fetch owner-approved BMW photo

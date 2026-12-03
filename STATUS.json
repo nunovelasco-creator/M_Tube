@@ -7,7 +7,8 @@
     "mockApplication": true,
     "simulatedSearchContinuity": true,
     "simulatedFullscreen": true,
-    "settingsPersistence": true
+    "settingsPersistence": true,
+    "photographPackaging": true
   },
   "pending": [
     "verify native audio startup on target",
@@ -15,7 +16,7 @@
     "synchronized audio/video",
     "physical 1920x720 display",
     "Store package",
-    "exact BMW M photograph asset"
+    "CI decode fixture and audio-clock timeline verification"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

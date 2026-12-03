@@ -19,7 +19,7 @@ test('application composition: search while video plays, thumbnails, background 
  await app.shutdown();assert.deepEqual(stops,['shutdown']);assert.equal(app.data().media.closed,true);
 });
 test('five carbon materials differ; preview cache releases native images',()=>{
- const keys=carbon.styles.map(s=>s[0]);const data=keys.map(k=>carbon.generate(96,36,k));assert.equal(new Set(data.map(b=>b.toString('base64'))).size,5);assert.ok(data.every(b=>b.length===96*36*4&&b[3]===255));
+ const keys=carbon.styles.map(s=>s[0]).filter(k=>k!=='m-dashboard');const data=keys.map(k=>carbon.generate(96,36,k));assert.equal(new Set(data.map(b=>b.toString('base64'))).size,5);assert.ok(data.every(b=>b.length===96*36*4&&b[3]===255));
  const record={imageById:new Map(),setImage(id,w,h,data){this.imageById.set(id,{w,h,data});}},dropped=[],tex=carbon.create(record,id=>dropped.push(id));
  keys.forEach(k=>tex.preview(cv,k,0,0,320,120));assert.equal(record.imageById.size,5);tex.preview(cv,keys[0],0,0,320,120);assert.equal(record.imageById.size,5);tex.close();assert.equal(record.imageById.size,0);assert.equal(dropped.length,5);
 });
@@ -28,3 +28,5 @@ test('actual audio-only command does not claim unsupported video works',async t=
  const app=appModel.createApplication({dir,openAudio:async()=>{open++;let finish;return {done:new Promise(r=>finish=r),stop:r=>finish({reason:r}),ownsAudioFocus:()=>true};}});
  assert.equal(await app.choose(a),false);assert.equal(open,0);assert.equal(await app.audio(a),true);assert.equal(open,1);await app.shutdown();
 });
+
+test('approved photographic BMW M Ambient Blue is the default, with procedural fallback until packaged',async t=>{const dir=fixture(t);assert.equal(settings.createSettings({dir}).get('backgroundStyle'),'m-dashboard');assert.equal(carbon.styles.length,6);assert.equal(carbon.generate(96,36,'m-dashboard').length,96*36*4);});

@@ -7,6 +7,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kit", required=True, type=pathlib.Path)
     parser.add_argument("--out", required=True, type=pathlib.Path)
+    parser.add_argument("--photo", type=pathlib.Path, help="Owner-approved BMW dashboard source image")
     args = parser.parse_args()
     kit, out = args.kit.resolve(), args.out.resolve()
     if out.exists():
@@ -21,6 +22,8 @@ def main():
     shutil.copy2(kit/"LICENSE", out/"LICENSE-AppKit")
     app = out/"apps"/"tubehaus_mgu"
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu", app)
+    if args.photo:
+        subprocess.run(["python3", str(ROOT/"tools"/"prepare-dashboard.py"), "--photo", str(args.photo.resolve()), "--out", str(app/"bmw-dashboard-photo.js")], check=True)
     icon = app/"icon.png.b64"
     data = base64.b64decode(icon.read_text(encoding="ascii").strip(), validate=True)
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data)>128*1024:
@@ -37,6 +40,9 @@ def main():
     assert (staged/"javascript"/"application.js").is_file()
     assert (staged/"javascript"/"kit"/"mgu.js").is_file()
     assert (staged/"package.json").is_file()
+    if args.photo:
+        assert (staged/"javascript"/"bmw-dashboard-photo.js").is_file()
+        subprocess.run(["node", "-e", "const c=require(process.argv[1]); if(!c.hasPhoto()||c.generate(1600,600,\'m-dashboard\').length!==3840000||c.generate(320,120,\'m-dashboard\').length!==153600)process.exit(1);", str(staged/"javascript"/"carbon-texture.js")], check=True)
     shutil.copy2(ROOT/"STATUS.json", out/"STATUS.json")
     print("Validated offline UI staging; NOT an installable Store package.")
 if __name__ == "__main__":

@@ -1,15 +1,18 @@
 'use strict';
 // Procedural materials inspired by the five owner-approved references.
 // Full backgrounds cached one at a time; preview textures are small and reusable.
-const styles=[['m-carbon','BMW M Carbon'],['flow','Carbono Flow'],['blue-flakes','Carbono Blue Flakes'],['weave-duo','Carbono Weave Duo'],['hexa','Hexa Dark']];
-function style(key){return styles.some(s=>s[0]===key)?key:'m-carbon';}
+const styles=[['m-dashboard','BMW M Ambient Blue'],['m-carbon','BMW M Carbon'],['flow','Carbono Flow'],['blue-flakes','Carbono Blue Flakes'],['weave-duo','Carbono Weave Duo'],['hexa','Hexa Dark']];
+function style(key){return styles.some(s=>s[0]===key)?key:'m-dashboard';}
+let photograph=null;try{photograph=require('./bmw-dashboard-photo');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}
+function hasPhoto(){return !!(photograph&&typeof photograph.full==='string'&&typeof photograph.preview==='string');}
+function photoPixels(w,h){if(!hasPhoto())return null;const isPreview=w===320&&h===120;if(!isPreview&&(w!==1600||h!==600))return null;const bytes=Buffer.from(isPreview?photograph.preview:photograph.full,'base64');if(bytes.length>512*1024)throw Error('Oversized photograph');const v=require('./vendor-jpeg')(bytes,{useTArray:true,formatAsRGBA:true,tolerantDecoding:false,maxResolutionInMP:1,maxMemoryUsageInMB:32});if(v.width!==w||v.height!==h||v.data.length!==w*h*4)throw Error('Invalid photograph geometry');return Buffer.from(v.data);}
 function hash(x,y){let v=Math.imul(x,374761393)+Math.imul(y,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;}
 function weave(x,y,pitch){const u=x/pitch,v=y/pitch,ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy,warp=((ix+iy)%4+4)%4<2,cross=warp?fx:fy,along=warp?fy:fx;
  const crown=Math.pow(Math.max(0,Math.sin(Math.PI*cross)),0.65),filament=.5+.5*Math.cos(cross*2*Math.PI*7),edge=Math.min(1,cross*13,(1-cross)*13),bend=.78+.22*Math.sin(Math.PI*along),highlight=Math.exp(-Math.pow((cross-.31)/.19,2));return 9+edge*(5+14*crown*bend+6*highlight+filament*3);
 }
 function generate(w,h,key){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1600*600)throw Error('Invalid carbon texture size');
- key=style(key);const rgba=Buffer.alloc(w*h*4);
+ key=style(key);if(key==='m-dashboard'){const p=photoPixels(w,h);if(p)return p;key='m-carbon';}const rgba=Buffer.alloc(w*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const X=x*1600/w,Y=y*600/h,u=X/1600,v=Y/600;
   const light=.72+.28*Math.exp(-Math.pow((u-.32-v*.36)/.36,2));
@@ -41,4 +44,4 @@ function create(record,drop){
  }
  return {draw:(cv,w,h,key)=>render(cv,key,0,0,w,h,false),preview:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,true),close:()=>Array.from(cache.keys()).forEach(remove)};
 }
-module.exports={styles:styles,generate:generate,create:create};
+module.exports={styles:styles,generate:generate,create:create,hasPhoto:hasPhoto};

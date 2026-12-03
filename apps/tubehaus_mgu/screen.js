@@ -11,12 +11,18 @@ function nativeArea(cv){
  if(![a.x,a.y,a.w,a.h,p.x,p.y,p.w,p.h,p.ox,p.oy,p.scale].every(Number.isFinite)||p.scale<=0||a.w<600||a.h<300)return null;
  const x=a.x-p.x,y=a.y-p.y;
  if(x<0||y<0||x+a.w>p.w||y+a.h>p.h)return null;
- const scale=Math.min(a.w/W,a.h/H);
- return {x:x,y:y,w:a.w,h:a.h,scale:scale,ox:x+(a.w-W*scale)/2,height:a.h/scale,p:p};
+ // The reported rectangle may be biased towards the lower-right. Center the
+ // controls on the real surface while keeping the full hitbox inside the safe rectangle.
+ const midX=p.w/2,midY=p.h/2;
+ const halfW=Math.min(midX-x,x+a.w-midX),halfH=Math.min(midY-y,y+a.h-midY);
+ const balanced=halfW>=300&&halfH>=150;
+ const contentW=balanced?halfW*2:a.w,contentH=balanced?halfH*2:a.h;
+ const scale=Math.min(contentW/W,contentH/H);
+ return {x:x,y:y,w:a.w,h:a.h,scale:scale,ox:(balanced?midX:x+a.w/2)-W*scale/2,oy:balanced?midY-halfH:y,height:contentH/scale,p:p};
 }
 function mapTarget(b,a){
  const p=a.p;
- b.x=(a.ox+b.x*a.scale-p.ox)/p.scale;b.y=(a.y+b.y*a.scale-p.oy)/p.scale;
+ b.x=(a.ox+b.x*a.scale-p.ox)/p.scale;b.y=(a.oy+b.y*a.scale-p.oy)/p.scale;
  b.w=b.w*a.scale/p.scale;b.h=b.h*a.scale/p.scale;
 }
 function createScreen(o){
@@ -96,7 +102,7 @@ function createScreen(o){
    // App-drawn shell throughout browsing. Keep the system bar outside the granted app area.
    cv.chrome=null;
    cv.xf(1,0,0);cv.fillRect(area.x,area.y,area.w,area.h,'#101216');
-   cv.xf(area.scale,area.ox,area.y);
+   cv.xf(area.scale,area.ox,area.oy);
   }
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-fullscreen'&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,bottom,prefs.backgroundStyle))cv.fillRect(0,0,W,bottom,'#15181d');}else cv.fillRect(0,0,W,bottom,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(12,top,W-24,pageY(74)-top,'#13161b');cv.fillRect(12,pageY(75),208,bottom-pageY(75),'#14171c');

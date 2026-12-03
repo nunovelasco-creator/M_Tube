@@ -70,7 +70,8 @@ test('browsing paints the native app area, removes duplicate chrome and maps tou
  assert.equal(marks.length,3);assert.ok(marks[2].p[2][0]-marks[0].p[0][0]>50);
  assert.ok(!labels.includes('M'));assert.ok(labels.includes('TubeHaus'));
  const s=targets.find(a=>a.id==='search');assert.ok(s);
- const layoutScale=1790/1600,px=108+445*layoutScale,py=82+32*layoutScale;
+ const layoutScale=1704/1600,px=108+445*layoutScale,py=82+32*layoutScale;
+ assert.equal(commands.find(c=>c[0]==='xf'&&c[1]===layoutScale)[2]+800*layoutScale,960);
  assert.ok(ui.tap((px-76)/1.16,(py-72)/1.16));assert.equal(searched,1);
 });
 test('unreported native area retains the existing fallback rather than guessing geometry',()=>{

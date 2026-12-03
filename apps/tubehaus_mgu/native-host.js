@@ -74,11 +74,12 @@ function start(ctx,record){
  // Native Recorder targets are registered on every frame. App Kit uses
  // these same rectangles for touch and for the rotary controller in its ID7 layout.
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
+ if(ctx.display)ctx.display.appOwnController=true;
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
-  const n=v.frontRotaryEncoderOperation,p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
+  const n=Number(v.frontRotaryEncoderOperation),p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
   if(Number.isInteger(n)&&n>=0&&n<=65535){if(position!==null){const delta=((n-position+32768)&65535)-32768;if(delta&&Math.abs(delta)<=64)app.move(delta>0?1:-1);}position=n;}
-  const down=p===1||p===2||p==='DREHGEBER_KURZ_GEDRUECKT'||p==='DREHGEBER_LANG_GEDRUECKT';if(down&&!pressed)app.confirm();pressed=down;
+  const down=Number(p)===1||Number(p)===2||p==='DREHGEBER_KURZ_GEDRUECKT'||p==='DREHGEBER_LANG_GEDRUECKT';if(down&&!pressed)app.confirm();pressed=down;
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });

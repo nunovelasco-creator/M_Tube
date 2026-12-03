@@ -26,6 +26,7 @@ def main():
     subprocess.run(["python3", str(ROOT/"tools"/"patch-av-transport.py"), str(out)], check=True)
     subprocess.run(["python3", str(ROOT/"tools"/"patch-native-images.py"), str(out)], check=True)
     subprocess.run(["python3", str(ROOT/"tools"/"patch-app-area.py"), str(out)], check=True)
+    subprocess.run(["python3", str(ROOT/"tools"/"patch-app-controller.py"), str(out)], check=True)
     app = out/"apps"/"tubehaus_mgu"
     shutil.copytree(ROOT/"apps"/"tubehaus_mgu", app)
     if args.photo:

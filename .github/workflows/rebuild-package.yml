@@ -1,0 +1,27 @@
+name: V3.1 source packaging
+on:
+  push:
+    branches: [v3.1-rebuild]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cauliflowermossgrape/idrive7-apps
+          ref: 3ec77496db8683bb3d24ad3ac6facb05022625c4
+          path: .upstream
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: python3 tools/stage-rebuild.py --kit .upstream --out /tmp/tubehaus-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tubehaus-v31-offline-preview-NOT-INSTALLABLE
+          path: /tmp/tubehaus-preview
+          retention-days: 7

@@ -1,18 +1,21 @@
 {
   "series": "V3.1",
-  "status": "rebuild",
+  "status": "native-host-integration",
   "installable": false,
   "storePublication": false,
-  "retainedModules": [
-    "apps/tubehaus_mgu/m-theme.js",
-    "apps/tubehaus_mgu/library.js",
-    "apps/tubehaus_mgu/play-queue.js",
-    "apps/tubehaus_mgu/settings-model.js",
-    "apps/tubehaus_mgu/native-speller.js",
-    "apps/tubehaus_mgu/media-wheel.js",
-    "apps/tubehaus_mgu/i18n.js",
-    "test/play-queue.test.mjs",
-    "test/media-wheel.test.mjs"
+  "verified": {
+    "mockApplication": true,
+    "simulatedSearchContinuity": true,
+    "simulatedFullscreen": true,
+    "settingsPersistence": true
+  },
+  "pending": [
+    "verify native audio startup on target",
+    "native video presentation respecting original factory video restrictions",
+    "synchronized audio/video",
+    "physical 1920x720 display",
+    "Store package",
+    "exact BMW M photograph asset"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

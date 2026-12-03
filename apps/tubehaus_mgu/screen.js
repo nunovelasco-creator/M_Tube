@@ -61,12 +61,31 @@ function createScreen(o){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   if(id!==mediaId){expanded=false;mediaId=id;if(id){n.reset();focusId='video-window';}}
   targets=layout(data);if(!targets.some(x=>x.id===focusId))focusId='search';
-  if(expanded){cv.fillRect(0,0,W,H,'#000000');o.drawVideo(cv,{x:12,y:38,w:W-24,h:H-38});return targets.slice();}
+  if(expanded){
+   const p=cv.place;
+   if(cv.own&&p&&p.full&&typeof cv.xf==='function'&&[p.w,p.h,p.scale,p.ox,p.oy].every(Number.isFinite)&&p.w>0&&p.h>0&&p.scale>0){
+    // Use the area granted by the native compositor; do not change any vehicle or renderer gate.
+    cv.chrome=null;
+    void cv.extra;
+    cv.xf(1,0,0);cv.fillRect(0,0,p.w,p.h,'#000000');
+    o.drawVideo(cv,{x:0,y:0,w:p.w,h:p.h});
+    cv.xf();
+    Object.assign(targets[0],{x:-p.ox/p.scale,y:-p.oy/p.scale,w:p.w/p.scale,h:p.h/p.scale});
+   }else{
+    cv.fillRect(0,0,W,H,'#000000');o.drawVideo(cv,{x:12,y:38,w:W-24,h:H-38});
+   }
+   return targets.slice();
+  }
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-fullscreen'&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,H,prefs.backgroundStyle))cv.fillRect(0,0,W,H,'#15181d');}else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(12,38,W-24,pageY(74)-38,'#13161b');cv.fillRect(12,pageY(75),208,H-pageY(75),'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,pageY(71),W/3,3,c));
   function label(s,x,y,size,color){cv.text(String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' '),x,y,prefs.font==='large'?size+2:size,color,{literal:true,font:'tubehaus-latin'});}
-  if(prefs.logo==='on')label('TubeHaus',28,pageY(45),34,'#f2f5fa');label('MGU '+version,225,pageY(45),19,'#9eb0c4');
+  if(prefs.logo==='on'){
+   const y=pageY(44);
+   ['#51b7e7','#2654a9','#e52b43'].forEach((color,i)=>cv.line(26+i*7,y,34+i*7,y-14,4,color));
+   label('M',54,y,22,'#f2f5fa');label('TubeHaus',79,y,30,'#f2f5fa');
+  }
+  label('MGU '+version,253,pageY(45),19,'#9eb0c4');
   const cur=n.current(),cat=cur.route==='settings'&&model.categories.find(r=>r[0]===category);label(backgroundMenu&&cur.route==='settings'?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route),246,pageY(113),28,prefs.theme==='light'?'#1a2633':'#f2f5fa');
   if(playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,pageY(113),24,'#f2f5fa');
   targets.forEach(b=>{
@@ -87,7 +106,18 @@ function createScreen(o){
   });
   if(data.searchState==='loading'&&cur.route==='search')label(t('searching'),1040,pageY(575),18,'#9eb0c4');
   if(data.media&&data.media.kind==='audio'&&data.media.item)label('♫  '+String(data.media.item.title||'').slice(0,65),246,pageY(570),19,'#51b7e7');
-  if(data.error)label(data.error==='native-video-unavailable'?(pt()?'Reprodução de vídeo indisponível':'Video playback unavailable'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,pageY(592),17,'#f5ac98');
+  const mediaErrors={
+   'video-lifecycle':['Vídeo: estado de alimentação indisponível','Video: power state unavailable'],
+   'audio-source-unavailable':['Áudio: a fonte não forneceu uma faixa compatível','Audio: no compatible track from the source'],
+   'audio-route-discovery':['Áudio: a unidade não confirmou a ligação aos altifalantes','Audio: speaker route unavailable'],
+   'audio-lifecycle':['Áudio: estado de alimentação indisponível','Audio: power state unavailable'],
+   'video-focus':['Vídeo: a aplicação perdeu o foco','Video: the application lost focus'],
+   'video-park-signal':['Vídeo: não foi possível confirmar estacionamento','Video: park state not confirmed'],
+   'video-renderer':['Vídeo: renderer indisponível','Video: renderer unavailable'],
+   'media-dependencies':['Motor multimédia indisponível','Media engine unavailable'],
+   'resolver-failed':['Não foi possível obter o vídeo ou áudio da fonte','Could not resolve the media source']
+  };
+  if(data.error)label(mediaErrors[data.error]?mediaErrors[data.error][pt()?0:1]+' ('+data.error+')':data.error==='native-video-unavailable'?(pt()?'Reprodução de vídeo indisponível':'Video playback unavailable'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,pageY(592),17,'#f5ac98');
   return targets.slice();
  }
  function hit(x,y){return targets.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);}

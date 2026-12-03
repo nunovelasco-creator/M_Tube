@@ -31,7 +31,7 @@ function createSession(o){
   if(active!==a||closed)return;record(a);active=null;desired=null;state=r&&r.reason==='ended'?'idle':'error';lastError=state==='error'?String(r&&r.reason||'media-error'):null;notify();
   if(r&&r.reason==='ended'&&(!o.autoplay||o.autoplay()===true)){const next=queue.step(1);if(next)request(next,'audio',0);}
  }
- function play(items,id,kind,resume){if(closed)return Promise.resolve(false);if(!permitted(kind||'audio')){lastError='video-presentation-unavailable';state='error';notify();return Promise.resolve(false);}const item=queue.set(items,id);return request(item,kind||'audio',resume);}
+ function play(items,id,kind,resume){if(closed)return Promise.resolve(false);if(!permitted(kind||'audio')){lastError=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason()||'video-presentation-unavailable';state='error';notify();return Promise.resolve(false);}const item=queue.set(items,id);return request(item,kind||'audio',resume);}
  function step(delta){if(closed||!ownsAudioFocus())return Promise.resolve(false);const next=queue.step(delta);return next?request(next,'audio',0):Promise.resolve(false);}
  function ownsAudioFocus(){try{return !!(active&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
  // Rendering is a view operation only; no decoder restart or audio renegotiation.
@@ -41,8 +41,8 @@ function createSession(o){
  }
  function hide(){visible=false;notify();if(active&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
  function show(){if(!closed){visible=true;notify();}}
- function stop(reason){revision++;desired=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
+ function stop(reason){revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,hide:hide,show:show,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,ownsAudioFocus:ownsAudioFocus};
+ return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,ownsAudioFocus:ownsAudioFocus};
 }
 module.exports={createSession:createSession};

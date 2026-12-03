@@ -37,6 +37,27 @@ const CLAIM = 9, TOUCH = 105, CLOSED = 106;
 // mgu-render/1 (mgu-store native/mgu-render/PROTOCOL.md)
 const X = { MODE: 0x4d520001, GRAB: 0x4d520002, READY: 0x4d520101, STATE: 0x4d520102, CCU: 0x4d520103 };
 const X_MODE_LAYER = 1;
+const NATIVE_IMAGE = 10, NATIVE_DROP_IMAGE = 11;
+// Recorder and fallback keep the legacy IMAGE layout. Translate only on native wire.
+function imageWords(input) {
+    const out = new Uint32Array(input);
+    const fixed = [0,2,6,0,7,8,0,9,12,7,0,0,4,5,1,10,2,4,7,7];
+    for (let i=0; i<out.length;) {
+        const op=input[i];
+        let n=fixed[op];
+        if (op===3) n=6+2*input[i+5];
+        else if (op===6) n=7+2*input[i+6];
+        else if (op===10) n=2+9*input[i+1];
+        else if (op===11) n=4+8*input[i+3];
+        if (!Number.isSafeInteger(n)||n<1||i+n>out.length) throw Error('Unsupported render command');
+        if (op===18) {
+            for(let k=1;k<=4;k++) out[i+k]=input[i+k+2];
+            out[i+5]=0; out[i+6]=input[i+1];
+        }
+        i+=n;
+    }
+    return out;
+}
 
 function msg(type, payload) {
     const len = payload ? payload.length : 0;
@@ -330,16 +351,19 @@ class RenderClient extends EventEmitter {
         if (this.native && this.info && this.info.video) this._write(this._u32msg(M.DROP_VIDEO, [id]));
     }
     _ensureImage(id) {
-        if (this.native) { if (!this.imgWarned) { this.imgWarned = true; this.log.warn('renderd: pixel images need the upstream dialect'); } return; }
         const im = rec.imageById.get(id);
         if (!im || !im.data) return;
         if (this.sent.image.get(id) === im.ver) return;
+        if (this.native && (im.w>1024 || im.h>1024)) return;
         const n = im.w * im.h * 4, b = this._imageBuf(8 + 12 + n);
-        b.writeUInt32LE(M.IMAGE, 0); b.writeUInt32LE(12 + n, 4);
+        b.writeUInt32LE(this.native ? NATIVE_IMAGE : M.IMAGE, 0); b.writeUInt32LE(12 + n, 4);
         b.writeUInt32LE(id, 8); b.writeUInt32LE(im.w, 12); b.writeUInt32LE(im.h, 16);
         Buffer.from(im.data.buffer, im.data.byteOffset, n).copy(b, 20);
         this._write(b);
         this.sent.image.set(id, im.ver);
+    }
+    dropNativeImage(id) {
+        if (this.sent.image.delete(id) && this.native && this.ready) this._write(this._u32msg(NATIVE_DROP_IMAGE, [id]));
     }
     _ensureLayer(id) {
         if (this.sent.layer.has(id)) return;
@@ -348,7 +372,7 @@ class RenderClient extends EventEmitter {
         this._ensureRes(L);
         const head = Buffer.alloc(12);
         head.writeUInt32LE(id, 0); head.writeFloatLE(L.w, 4); head.writeFloatLE(L.h, 8);
-        this._write(msg(M.LAYER, Buffer.concat([head, words(L.words)])));
+        this._write(msg(M.LAYER, Buffer.concat([head, words(this.native && L.images && L.images.size ? imageWords(L.words) : L.words)])));
         this.sent.layer.add(id);
     }
     dropLayer(id) {
@@ -360,7 +384,7 @@ class RenderClient extends EventEmitter {
         if (!this.ready || !this.placement) return false;
         this._ensureRes(r);
         this.waiting = true;
-        return this._write(msg(M.FRAME, words(r.words())));
+        return this._write(msg(M.FRAME, words(this.native && r.images && r.images.size ? imageWords(r.words()) : r.words())));
     }
 }
 

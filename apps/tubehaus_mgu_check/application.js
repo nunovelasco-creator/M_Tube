@@ -23,8 +23,8 @@ function createApplication(o){
  function cancelSearch(){searchEpoch++;if(searchRequest&&typeof searchRequest.cancel==='function')try{searchRequest.cancel();}catch(e){}searchRequest=null;}
  async function search(){
   if(closed||spelling||typeof o.spell!=='function')return false;
-  spelling=true;let q;try{q=await o.spell('Pesquisar vídeos');}catch(e){error='keyboard-unavailable';change();return false;}finally{spelling=false;}
-  if(closed||typeof q!=='string'||!q.trim())return false;
+  const spellEpoch=searchEpoch;spelling=true;let q;try{q=await o.spell('Pesquisar vídeos');}catch(e){error='keyboard-unavailable';change();return false;}finally{spelling=false;}
+  if(closed||!visible||spellEpoch!==searchEpoch||typeof q!=='string'||!q.trim())return false;
   return searchQuery(q);
  }
  async function searchQuery(q){
@@ -64,13 +64,13 @@ function createApplication(o){
  function powerOff(){
   if(closed)return Promise.resolve();
   if(closingPage)return closingPage;
-  visible=false;cancelSearch();controls.reset();error=null;searchState='idle';
+  visible=false;cancelSearch();controls.reset();error=null;searchState='idle';query='';results=[];
   media.hideForClose();nav.reset();change();
   const stopped=media.stop('power');
   function closePage(){if(o.closePage)return o.closePage();}
   const page=Promise.resolve().then(closePage);
   const completion=Promise.all([page,stopped]).then(()=>true);
-  closingPage=completion.then(v=>{closingPage=null;return v;},e=>{closingPage=null;if(!closed)show();throw e;});
+  closingPage=completion.then(v=>{closingPage=null;return v;},e=>{closingPage=null;if(!closed){error='close-page-error';show();}if(o.logError)o.logError(e);return false;});
   return closingPage;
  }
  let shuttingDown;

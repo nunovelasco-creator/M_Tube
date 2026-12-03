@@ -345,7 +345,7 @@ class Display {
     }
 
     _dispatchAppController(v) {
-        if (this.onCcu && (!this.own() || (this.appOwnController && !this.sheet))) this.onCcu(v);
+        if (this.onCcu && !this.own()) this.onCcu(v);
         else this._ccu(v);
     }
 

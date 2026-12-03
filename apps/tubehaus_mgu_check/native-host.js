@@ -38,14 +38,15 @@ function start(ctx,record){
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:false,reason:()=> 'video-native-unavailable'},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true},logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:false,reason:()=> 'video-native-unavailable'},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
- function grab(){if(!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
+ function kitOwns(){const d=ctx.display;return !!(d&&typeof d.own==='function'&&d.own());}
+ function canSelect(){const d=ctx.display;return focused()||(kitOwns()&&d.active('MAIN')===true&&!closed&&!panic&&!keyboard&&app.visible()&&isVisible());}
+ function grab(){if(kitOwns()||!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
  // Native Recorder targets are registered on every frame. App Kit uses
  // these same rectangles for touch and for the rotary controller in its ID7 layout.
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
- if(ctx.display)ctx.display.appOwnController=true;
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
   const n=Number(v.frontRotaryEncoderOperation),p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
@@ -61,15 +62,13 @@ function start(ctx,record){
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown().catch(logError));
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
  visibility(isVisible());
- ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
+ ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
  const keepAlive=ctx.display&&ctx.display.active('MAIN')===true&&Date.now()-paintedAt>=850;
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();
  const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
- // A reported compositor rectangle is input geometry, not an instruction to resize its surface.
- cv.appArea=ctx.display&&ctx.display.gpu&&ctx.display.gpu.area;
  const targets=app.draw(cv);
- if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(focused())return app.activate(t.id);},t.id,10));
+ if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(canSelect())return app.activate(t.id);},t.id,10));
  return ui.image('MAIN_GFX',cv);});
  return app;
 }

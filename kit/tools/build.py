@@ -389,12 +389,13 @@ def manifest_for(spec):
         else:
             entry = '*'
         proxies[iface] = entry
-    # the car's time zone for every app (kit/runtime/carclock.js), beside the app's own KombiIF fields
-    k = proxies.get(CLOCK_IFACE)
-    if k is None:
-        proxies[CLOCK_IFACE] = {'instances': '1', 'attributes': {CLOCK_FIELD: 'rs'}}
-    elif isinstance(k, dict):
-        k.setdefault('attributes', {}).setdefault(CLOCK_FIELD, 'rs')
+    # Apps that opt out use the host clock; no cluster subscription is needed.
+    if spec.get('readClusterClock', True):
+        k = proxies.get(CLOCK_IFACE)
+        if k is None:
+            proxies[CLOCK_IFACE] = {'instances': '1', 'attributes': {CLOCK_FIELD: 'rs'}}
+        elif isinstance(k, dict):
+            k.setdefault('attributes', {}).setdefault(CLOCK_FIELD, 'rs')
     return {'proxies': proxies, 'services': PLATFORM_SERVICES}
 
 
@@ -742,6 +743,7 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
         with open(entry, 'wb') as file:
             file.write(comment.encode('utf-8') + body)
     rt_spec = {k: spec.get(k) for k in ('id', 'title', 'version', 'screens', 'settings', 'config', 'startWidget')}
+    rt_spec['readClusterClock'] = spec.get('readClusterClock', True)
     rt_spec['stateIds'] = state_ids
     json.dump(rt_spec, open(os.path.join(src, 'javascript', 'kit', 'app-spec.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
     locale = {'language': language, 'strings': load_locale(language)}

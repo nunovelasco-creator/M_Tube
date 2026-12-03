@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V3.4",
-  "description": "TubeHaus V3.4 — progressive video streaming up to 2160p (H.264/VP9/AV1), native BMW audio, ID7 display; video while parked.",
-  "version": "3.4.0",
+  "title": "TubeHaus MGU V3.4.1",
+  "description": "TubeHaus V3.4.1 — progressive video streaming up to 2160p (H.264/VP9/AV1), native BMW audio, ID7 display; video while parked.",
+  "version": "3.4.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V3.4",
+      "title": "TubeHaus MGU V3.4.1",
       "buttons": [],
       "bar": false,
       "chrome": true,

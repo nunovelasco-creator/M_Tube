@@ -1,6 +1,6 @@
 {
-  "series": "V3.4",
-  "status": "v3.4-tested-offline",
+  "series": "V3.4.1",
+  "status": "vehicle-test-candidate",
   "installable": true,
   "storePublication": false,
   "verified": {

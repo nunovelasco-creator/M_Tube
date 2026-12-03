@@ -23,3 +23,5 @@ RideTube's native playback uses the CommandControl `listOfMainConnections` field
 RideTube uses the compositor-provided area and suppresses its own header while playing. eDrive uses the App Kit geometry and targets for ordinary navigation. TubeHaus now uses the compositor dimensions in its expanded player; the windowed UI continues to use the App Kit geometry. This is not a request for a larger system surface or a change to the parking/renderer interlock.
 
 References: [RideTube source](https://github.com/JustAnotherPU/ridetube/tree/3aa3667ee1e3d3543cb69e4885b1dc6fd28632b2); [eDrive source](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/edrive); [BUBE releases](https://github.com/Drake1804/bube-releases).
+
+V3.4.1 is published to the Store for the owner's in-car test. It is not a claim that playback or fullscreen have been verified on the car.

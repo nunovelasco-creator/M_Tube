@@ -1,0 +1,51 @@
+{
+  "id": "tubehaus_mgu_check",
+  "title": "TubeHaus MGU V3.4.3 Teste",
+  "description": "Teste independente ID7: miniaturas, iDrive, alinhamento e áudio. Sem vídeo no MGU e sem leitura de dados do veículo.",
+  "version": "3.4.3",
+  "vendor": "custom",
+  "loggingId": "OATH",
+  "iconGlyph": "TH",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": false,
+  "internet": true,
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "TubeHaus MGU V3.4.3 Teste",
+      "buttons": [],
+      "bar": false,
+      "chrome": true,
+      "fill": true
+    }
+  ],
+  "settings": [],
+  "signals": {
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "listOfMainConnections": "r",
+      "_methods": [
+        "connect",
+        "disconnect",
+        "getListMainSources",
+        "getListMainSinks",
+        "getListMainConnections"
+      ],
+      "_optional": "native audio playback, own connection only"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": "OapGenericMedia",
+      "playerState": "r",
+      "currentItemTime": "r",
+      "_methods": [
+        "playFile",
+        "sendButtonEvent",
+        "setTime"
+      ],
+      "_optional": "native audio playback"
+    }
+  }
+}

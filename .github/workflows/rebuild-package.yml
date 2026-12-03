@@ -5,9 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: tubehaus-rebuild-trial
+  cancel-in-progress: false
 jobs:
   preview:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -36,3 +42,38 @@ jobs:
           path: /tmp/tubehaus-trial
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - name: Validate staged application syntax on the MGU Node version
+        run: |
+          set -eu
+          for f in /tmp/tubehaus-preview/apps/tubehaus_mgu/*.js; do node --check "$f"; done
+      - name: Publish explicitly labelled UI and audio trial to separate Store channel
+        if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && github.ref == 'refs/heads/v3.1-rebuild'
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git ls-remote origin refs/heads/v3.1-rebuild | cut -f1)" = "$SOURCE_SHA"
+          target="$RUNNER_TEMP/tubehaus-store-audio-test"
+          if git ls-remote --exit-code --heads origin store-audio-test >/dev/null 2>&1; then
+            git fetch --no-tags origin refs/heads/store-audio-test:refs/remotes/origin/store-audio-test
+            git worktree add --detach "$target" refs/remotes/origin/store-audio-test
+          else
+            git worktree add --detach "$target" "$SOURCE_SHA"
+          fi
+          git -C "$target" rm -r --ignore-unmatch -- .
+          cp -a /tmp/tubehaus-preview/kit /tmp/tubehaus-preview/apps /tmp/tubehaus-preview/LICENSE-AppKit "$target/"
+          find "$target" -name __pycache__ -type d -prune -exec rm -rf {} +
+          cp packaging/mgu-repo-trial.json "$target/mgu-repo.json"
+          cp /tmp/tubehaus-trial/verification.json "$target/verification.json"
+          printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
+          printf '%s\n' '# TubeHaus V3.1 - UI / Audio Test' '' 'Separate experimental ID7 test channel. Tests and OAP archive structure verified in CI. Native audio, search, artwork, touch and iDrive still require physical MGU verification. Video is not available in this build. This is not the complete V3.1 release. No BUBE or RideTube runtime dependency. No BMW SDK redistributed. No firmware or factory protection modifications.' > "$target/README.md"
+          git -C "$target" config user.name "TubeHaus build"
+          git -C "$target" config user.email "github-actions[bot]@users.noreply.github.com"
+          git -C "$target" add -A
+          git -C "$target" diff --cached --quiet || git -C "$target" commit -m "UI/audio trial from $SOURCE_SHA (video unavailable)"
+          git -C "$target" push origin HEAD:refs/heads/store-audio-test
+          git worktree remove "$target"

@@ -19,7 +19,7 @@ function createApplication(o){
   if(r.route==='subscriptions')return d.subscriptions.map(v=>Object.assign({channel:true},v));
   return [];
  }
- function data(){return Object.assign(lib.snapshot(),{prefs:prefs.snapshot(),capabilities:o.capabilities||{},query:query,items:list(),media:media.snapshot(),searchState:searchState,error:error});}
+ function data(){return Object.assign(lib.snapshot(),{prefs:prefs.snapshot(),capabilities:o.capabilities||{},query:query,items:list(),media:media.snapshot(),searchState:searchState,error:error||media.snapshot().error});}
  function cancelSearch(){searchEpoch++;if(searchRequest&&typeof searchRequest.cancel==='function')try{searchRequest.cancel();}catch(e){}searchRequest=null;}
  async function search(){
   if(closed||spelling||typeof o.spell!=='function')return false;
@@ -45,14 +45,14 @@ function createApplication(o){
   const r=nav.current();
   if(r.route==='playlists'){nav.open('playlist',{id:v.id});change();return Promise.resolve(true);}
   if(v.channel)return Promise.resolve(false);
-  const d=lib.snapshot(),p=d.history.find(x=>x.id===v.id);
+  error=null;const d=lib.snapshot(),p=d.history.find(x=>x.id===v.id);
   const rows=r.route==='home'?[].concat.apply([],navigation.homeRows(d,prefs.snapshot()).map(s=>s.items)):list();
   const items=rows.some(x=>x.id===v.id)?rows:[v];
   const kind=prefs.get('audio')==='on'&&v.kind==='music'?'audio':'video',pos=prefs.get('resume')==='on'&&p?p.position:0;
   // Do not silently downgrade a requested video to audio: expose a separate audio action.
   return media.play(items,v.id,kind,pos).then(ok=>{if(!ok){error=kind==='video'?'native-video-unavailable':'audio-unavailable';change();}return ok;});
  }
- function audio(v){const rows=list(),items=rows.some(x=>x.id===v.id)?rows:[v];error=null;return media.play(items,v.id,'audio',0).then(ok=>{if(!ok)error='audio-unavailable';change();return ok;});}
+ function audio(v){const rows=list(),items=rows.some(x=>x.id===v.id)?rows:[v];error=null;const p=lib.snapshot().history.find(x=>x.id===v.id),pos=prefs.get('resume')==='on'&&p?p.position:0;return media.play(items,v.id,'audio',pos).then(ok=>{if(!ok)error='audio-unavailable';change();return ok;});}
  function toggleFavorite(v){const b=lib.toggleVideo('favorites',v);change();return b;}
  function toggleLater(v){const b=lib.toggleVideo('later',v);change();return b;}
  function createPlaylist(id,name){lib.createPlaylist(id,name);change();}

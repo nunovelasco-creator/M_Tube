@@ -22,9 +22,9 @@ function create(o){
   },()=>{failed.set(id,Date.now());while(failed.size>64)failed.delete(failed.keys().next().value);}).then(()=>{working=null;if(!closed)o.redraw();},()=>{working=null;});
  }
  function draw(cv,id,x,y,w,h){
-  const v=cache.get(id);if(!v||typeof cv.nativeImage!=='function'||!usable())return false;
+  const v=cache.get(id);if(!v||(typeof cv.image!=='function'&&typeof cv.nativeImage!=='function')||!usable())return false;
   const scale=Math.min(w/v.w,h/v.h),dw=Math.round(v.w*scale),dh=Math.round(v.h*scale);
-  cv.nativeImage(v.imageId,Math.round(x+(w-dw)/2),Math.round(y+(h-dh)/2),dw,dh);
+  (cv.image||cv.nativeImage).call(cv,v.imageId,Math.round(x+(w-dw)/2),Math.round(y+(h-dh)/2),dw,dh);
   return true;
  }
  function close(){closed=true;Array.from(cache.keys()).forEach(evict);failed.clear();}

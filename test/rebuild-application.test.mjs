@@ -7,7 +7,7 @@ import appModel from '../apps/tubehaus_mgu/application.js';
 import settings from '../apps/tubehaus_mgu/settings-store.js';
 import carbon from '../apps/tubehaus_mgu/carbon-texture.js';
 const a={id:'abcdefghijk',title:'Current video',seconds:120},b={id:'lmnopqrstuv',title:'Next result',seconds:180};
-const cv={fillRect(){},roundRect(){},line(){},circle(){},arc(){},text(){},nativeImage(){}};
+const cv={fillRect(){},roundRect(){},line(){},circle(){},arc(){},text(){},image(){}};
 function fixture(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-rebuild-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
 test('application composition: search while video plays, thumbnails, background preference and shutdown',async t=>{
  const dir=fixture(t),stops=[],frames=[],loaded=[],thumbs=[];let opens=0,resolveSearch;
@@ -30,3 +30,5 @@ test('actual audio-only command does not claim unsupported video works',async t=
 });
 
 test('approved photographic BMW M Ambient Blue is the default, with procedural fallback until packaged',async t=>{const dir=fixture(t);assert.equal(settings.createSettings({dir}).get('backgroundStyle'),'m-dashboard');assert.equal(carbon.styles.length,6);assert.equal(carbon.generate(96,36,'m-dashboard').length,96*36*4);});
+
+test('stock App Kit Recorder image() is sufficient to draw backgrounds',()=>{const r={imageById:new Map(),setImage(id,w,h,data){this.imageById.set(id,{w,h,data});}},calls=[],texture=carbon.create(r);assert.equal(texture.preview({image(...a){calls.push(a);}},'hexa',10,20,320,120),true);assert.equal(calls.length,1);assert.deepEqual(calls[0].slice(1),[10,20,320,120]);texture.close();});

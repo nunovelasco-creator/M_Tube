@@ -1,6 +1,6 @@
 {
   "series": "V3.1",
-  "status": "native-host-integration",
+  "status": "ui-audio-trial",
   "installable": false,
   "storePublication": false,
   "verified": {
@@ -8,7 +8,9 @@
     "simulatedSearchContinuity": true,
     "simulatedFullscreen": true,
     "settingsPersistence": true,
-    "photographPackaging": true
+    "photographPackaging": true,
+    "desktopAVFixture": true,
+    "nativeAudioMocks": true
   },
   "pending": [
     "verify native audio startup on target",
@@ -16,7 +18,7 @@
     "synchronized audio/video",
     "physical 1920x720 display",
     "Store package",
-    "CI decode fixture and audio-clock timeline verification"
+    "verify final trial archive after stock Recorder integration"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

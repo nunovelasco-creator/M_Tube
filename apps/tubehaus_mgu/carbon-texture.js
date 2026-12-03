@@ -32,7 +32,7 @@ function generate(w,h,key){
 function create(record,drop){
  const cache=new Map();
  function remove(key){const id=cache.get(key);if(id===undefined)return;cache.delete(key);record.imageById.delete(id);if(drop)try{drop(id);}catch(e){}}
- function render(cv,key,x,y,w,h,preview){if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.nativeImage!=='function')return false;
+ function render(cv,key,x,y,w,h,preview){if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.image!=='function'&&typeof cv.nativeImage!=='function')return false;
   key=style(key);const cacheKey=(preview?'preview:':'full:')+key;let id=cache.get(cacheKey);
   if(id===undefined){
    if(!preview)Array.from(cache.keys()).filter(k=>k.indexOf('full:')===0).forEach(remove);
@@ -40,7 +40,7 @@ function create(record,drop){
    const W=preview?320:1600,H=preview?120:600;
    try{record.setImage(id,W,H,generate(W,H,key));cache.set(cacheKey,id);}catch(e){return false;}
   }
-  cv.nativeImage(id,x,y,w,h);return true;
+  (cv.image||cv.nativeImage).call(cv,id,x,y,w,h);return true;
  }
  return {draw:(cv,w,h,key)=>render(cv,key,0,0,w,h,false),preview:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,true),close:()=>Array.from(cache.keys()).forEach(remove)};
 }

@@ -1,7 +1,7 @@
 {
   "id": "tubehaus-player",
   "kind": "tool",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": "TubeHaus Player",
   "description": "Independent decoder and resolver binaries used by TubeHaus. No root playback daemon.",
   "mguHmi": [

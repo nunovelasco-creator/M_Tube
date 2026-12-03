@@ -3,8 +3,8 @@
 // No external data references, fragmented movies, or video tracks are accepted.
 const fs=require('fs'),path=require('path'),net=require('./online-audio');
 const LIMIT=16*1024*1024;
-function info(b){
- if(!Buffer.isBuffer(b)||b.length<64||b.length>LIMIT)throw Error('Invalid AAC container');
+function parse(b){
+ if(b.length<64||b.length>0x7fffffff)throw Error('Invalid AAC container');
  let count=0;
  function boxes(start,end){
   const out=[];let p=start;
@@ -45,6 +45,18 @@ function info(b){
  for(let i=0;i<n;i++){const pos=u32(stco.p+8+i*4,stco.end);if(pos<mdat.p||pos>=mdat.end)throw Error('External chunk offset');}
  return {channels:channels,rate:rate,bytes:b.length};
 }
+function info(b){if(!Buffer.isBuffer(b)||b.length>LIMIT)throw Error('Invalid AAC container');return parse(b);}
+function infoFile(file){
+ const fd=fs.openSync(file,'r');
+ try{
+  const size=fs.fstatSync(fd).size;let page=null,base=-1;
+  function get(p,n){if(!Number.isSafeInteger(p)||p<0||p+n>size)throw Error('Truncated audio');
+   if(!page||p<base||p+n>base+page.length){base=Math.floor(p/65536)*65536;page=Buffer.alloc(Math.min(size-base,65536+n));let got=0;while(got<page.length){const count=fs.readSync(fd,page,got,page.length-got,base+got);if(!count)throw Error('Truncated audio');got+=count;}}
+   return page.subarray(p-base,p-base+n);
+  }
+  return parse({length:size,toString:(enc,p,e)=>get(p,e-p).toString(enc),readUInt32BE:p=>get(p,4).readUInt32BE(0),readUInt16BE:p=>get(p,2).readUInt16BE(0)});
+ }finally{fs.closeSync(fd);}
+}
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
@@ -66,4 +78,4 @@ function start(o){
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }
-module.exports={info:info,start:start};
+module.exports={info:info,infoFile:infoFile,start:start};

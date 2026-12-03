@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V3.1",
-  "description": "Independent AV trial: H264/AAC while parked, MGU physical test pending",
-  "version": "0.3.2",
+  "title": "TubeHaus MGU V3.3",
+  "description": "TubeHaus V3.3: adaptive H264 video streaming, local native AAC sound, stationary AV trial",
+  "version": "3.3.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -15,7 +15,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V3.1",
+      "title": "TubeHaus MGU V3.3",
       "buttons": [],
       "bar": false,
       "chrome": false,

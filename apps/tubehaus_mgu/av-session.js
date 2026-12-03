@@ -2,23 +2,23 @@
 // Independent bounded AV trial: local AAC through BMW, frames through GPU transport.
 // No other player app, no firmware modifications, no override of vehicle or foreground gates.
 const fs=require('fs'),path=require('path'),child=require('child_process');
-const net=require('./online-audio'),aac=require('./aac-file'),output=require('./video-output');
-const W=320,H=180,FPS=15,SIZE=W*H*3/2,MAX=16*1024*1024;
+const relay=require('./media-relay'),aac=require('./aac-file'),output=require('./video-output');
+const W=640,H=360,FPS=24,SIZE=W*H*3/2;
 function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
- const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),clip=path.join(dir,'source.mp4'),audio=path.join(dir,'track.m4a');
- let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=Buffer.alloc(0),frameIndex=-1,shown=-1,decoderDone=Promise.resolve();
+ const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');
+ let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=Buffer.alloc(0),frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null;
  const black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
- function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;if(surface)surface.stop();if(request)request.cancel();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
- const input=['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','file,pipe','-f','mov','-i',clip];
- function extract(){return new Promise((resolve,reject)=>{
-  check();proc=child.execFile(o.ffmpeg,input.concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-fs',String(MAX),'-movflags','+faststart','-f','mp4',audio]),{timeout:60000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;if(surface)surface.stop();if(request)request.cancel();if(videoRelay)videoRelay.stop();if(audioRelay)audioRelay.stop();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
+ const input=url=>['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-rw_timeout','30000000','-f','mov','-i',url];
+ function extract(url){return new Promise((resolve,reject)=>{
+  check();proc=child.execFile(o.ffmpeg,input(url).concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-f','mp4',audio]),{timeout:180000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
  });}
  function decode(){
   check();
-  decoder=child.spawn(o.ffmpeg,input.concat(['-map','0:v:0','-an','-sn','-dn','-vf','fps=15,scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,scale=320:180:out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','rawvideo','-f','rawvideo','pipe:1']),{stdio:['ignore','pipe','ignore']});
+  decoder=child.spawn(o.ffmpeg,input(videoURL).concat(['-map','0:v:0','-an','-sn','-dn','-vf','fps=24,scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,scale=640:360:out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','rawvideo','-f','rawvideo','pipe:1']),{stdio:['ignore','pipe','ignore']});
   decoderDone=new Promise(resolve=>{
    decoder.on('error',()=>{failed=true;resolve();});
    decoder.on('close',code=>{finished=true;if(code!==0&&!stopped)failed=true;decoder=null;resolve();});
@@ -42,7 +42,7 @@ function start(o){
   while(frameIndex<target&&buf.length>=SIZE){frame=buf.subarray(0,SIZE);buf=buf.subarray(SIZE);frameIndex++;}
   if(decoder&&buf.length<SIZE*4)decoder.stdout.resume();
   if(frameIndex===target&&frame){ready=surface.frame(frame);shown=ready?target:-1;}
-  else if(shown!==target){blank();}
+  else if(shown<0||target-shown>Math.ceil(FPS*.25)||target<shown){blank();}
   if(finished&&buf.length<SIZE&&target>frameIndex)blank();
   o.redraw();
  }
@@ -50,13 +50,13 @@ function start(o){
   try{
    timer=setInterval(()=>{if(!allowed())stop('video-not-parked');},50);
    request=o.resolve(allowed);const source=await request.promise;request=null;check();
-   const url=require('./resolver').streamURL(source.url||source.video);
-   request=net.fetchBytes({url:url,mime:['video/mp4'],limit:MAX,allowed:allowed,transport:o.transport});
-   const bytes=await request.promise;request=null;check();fs.writeFileSync(clip,bytes,{flag:'wx',mode:0o600});
-   await extract();check();aac.info(fs.readFileSync(audio));
-   fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);
+   videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport});
+   const urls=await Promise.all([videoRelay.ready,audioRelay.ready]);check();videoURL=urls[0];
    surface=output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});
    decode();
+   // Only the audio track is prepared locally; video is read on demand via HTTP Range.
+   await extract(urls[1]);check();audioRelay.stop();aac.infoFile(audio);
+   fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);
    // Buffer a few frames before initiating the native sound path.
    const deadline=Date.now()+15000;while(buf.length<SIZE*4&&!finished&&!failed){check();if(Date.now()>deadline)throw Error('Video buffer timeout');await new Promise(r=>setTimeout(r,50));}
    check();if(failed||buf.length<SIZE)throw Error('Video decoder unavailable');
@@ -64,7 +64,7 @@ function start(o){
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;
   }catch(e){return {reason:stopped?reason:String(e&&e.message||'av-error').slice(0,120)};}
-  finally{stop('av-finished');await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});for(const f of [clip,audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
+  finally{stop('av-finished');await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});for(const f of [audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
  return {done:done,stop:stop,position:()=>lastPos,ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
 }

@@ -30,7 +30,7 @@ function createScreen(o){
    }else{
     const rows=model.rows[category]||[],prefs=model.values(data.prefs),pages=Math.max(1,Math.ceil(rows.length/5));settingsPage=Math.min(settingsPage,pages-1);
     rows.slice(settingsPage*5,settingsPage*5+5).forEach((r,i)=>{
-     const ready=model.available(r[0],data.capabilities),value=r[0]==='version'?'V3.1':r[0]==='backgroundStyle'?carbon.styles.find(v=>v[0]===prefs.backgroundStyle)[1]:prefs[r[0]],translated=value==='on'?(pt()?'Ativo':'On'):value==='off'?(pt()?'Inativo':'Off'):value;
+     const ready=model.available(r[0],data.capabilities),value=r[0]==='version'?'V3.3':r[0]==='backgroundStyle'?carbon.styles.find(v=>v[0]===prefs.backgroundStyle)[1]:prefs[r[0]],translated=value==='on'?(pt()?'Ativo':'On'):value==='off'?(pt()?'Inativo':'Off'):value;
      add('option-'+r[0],246,135+i*77,1320,68,(pt()?r[1]:r[2])+'   ·   '+(!ready?(pt()?'Por integrar':'Pending'):translated||''),'',()=>{if(r[0]==='backgroundStyle'){backgroundMenu=true;focusId='background-'+prefs.backgroundStyle;}else if(ready&&o.option)o.option(r[0]);},false);
     });
     if(settingsPage>0)add('settings-prev',246,530,320,48,t('previous'),'back',()=>settingsPage--);
@@ -62,7 +62,7 @@ function createScreen(o){
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,H,prefs.backgroundStyle))cv.fillRect(0,0,W,H,'#15181d');}else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(0,0,W,74,'#13161b');cv.fillRect(0,75,220,525,'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,71,W/3,3,c));
   function label(s,x,y,size,color){cv.text(s,x,y,prefs.font==='large'?size+2:size,color,{literal:true});}
-  if(prefs.logo==='on')label('TubeHaus',28,45,34,'#f2f5fa');label('MGU V3.1',225,45,19,'#9eb0c4');
+  if(prefs.logo==='on')label('TubeHaus',28,45,34,'#f2f5fa');label('MGU V3.3',225,45,19,'#9eb0c4');
   const cur=n.current(),cat=cur.route==='settings'&&model.categories.find(r=>r[0]===category);label(backgroundMenu&&cur.route==='settings'?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route),246,113,28,prefs.theme==='light'?'#1a2633':'#f2f5fa');
   if(playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,113,24,'#f2f5fa');
   targets.forEach(b=>{

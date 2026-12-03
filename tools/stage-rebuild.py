@@ -37,8 +37,8 @@ def main():
     if args.package:
         if not args.photo:
             raise SystemExit("Approved background required for trial package")
-        spec["title"] = "TubeHaus V3.1 - AV Test"
-        spec["description"] = "Experimental ID7 trial: independent H264/AAC playback while parked; physical MGU playback unverified."
+        spec["title"] = "TubeHaus V3.3 - AV Test"
+        spec["description"] = "Experimental ID7 trial: adaptive H264 streaming and native AAC playback while parked; physical MGU playback unverified."
         (app/"app.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         builder = out/"kit"/"tools"/"build.py"
         code = builder.read_text(encoding="utf-8")

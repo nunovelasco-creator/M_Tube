@@ -24,10 +24,10 @@ docker run --rm -v "$WORK:/work" -v "$OUT:/out" -w /work alpine:3.22 sh -euxc '
   grep -Eq "^1[.]2[.]5-r[0-9]+$" /out/MUSL-BUILD-VERSION.txt || { echo "Unexpected musl build version"; exit 1; }
   tar xf ffmpeg.tar.xz
   cd ffmpeg-7.1.5
-  ./configure --disable-everything --disable-autodetect --disable-network \
+  ./configure --disable-everything --disable-autodetect --enable-network \
     --disable-doc --disable-debug --disable-ffplay --disable-ffprobe \
     --enable-static --disable-shared --extra-ldflags="-static" \
-    --enable-protocol=pipe,file --enable-demuxer=mov --enable-decoder=h264 \
+    --enable-protocol=pipe,file,http,tcp --enable-demuxer=mov --enable-decoder=h264 \
     --enable-parser=h264,aac --enable-filter=fps,scale,pad,format \
     --enable-encoder=rawvideo --enable-muxer=rawvideo,mp4
   make -j"$(nproc)" ffmpeg

@@ -1,4 +1,4 @@
-name: V3.1 source packaging
+name: V3.3 source packaging
 on:
   push:
     branches: [v3.1-rebuild]
@@ -39,15 +39,17 @@ jobs:
           node -e "require('./apps/tubehaus_mgu/aac-file').info(require('fs').readFileSync('/tmp/av-audio.m4a'))"
           /tmp/tubehaus-player/tubehaus-ffmpeg -nostdin -hide_banner -loglevel error -protocol_whitelist file,pipe -f mov -i /tmp/av-fixture.mp4 -map 0:v:0 -an -vf 'fps=15,scale=320:180,format=yuv420p' -c:v rawvideo -f rawvideo /tmp/av-frames.i420
           test "$(stat -c%s /tmp/av-frames.i420)" = 2592000
+      - name: Verify progressive relay with the shipped decoder
+        run: TUBEHAUS_FFMPEG=/tmp/tubehaus-player/tubehaus-ffmpeg node --test test/media-relay.test.mjs
       - run: python3 tools/stage-rebuild.py --kit .upstream --out /tmp/tubehaus-preview --photo /tmp/bmw-dashboard.jpg --package
       - name: Verify complete OAP archive
         run: |
           mkdir -p /tmp/tubehaus-trial
-          cp /tmp/tubehaus-preview/dist/tubehaus_mgu@0.3.2.tgz /tmp/tubehaus-trial/
+          cp /tmp/tubehaus-preview/dist/tubehaus_mgu@3.3.0.tgz /tmp/tubehaus-trial/
           python3 tools/verify-rebuild-package.py /tmp/tubehaus-trial/*.tgz --out /tmp/tubehaus-trial/verification.json
       - uses: actions/upload-artifact@v4
         with:
-          name: tubehaus-v31-OAP-AV-TRIAL
+          name: tubehaus-v33-OAP-AV-TRIAL
           path: /tmp/tubehaus-trial
           if-no-files-found: error
           retention-days: 14
@@ -81,7 +83,7 @@ jobs:
           cp packaging/mgu-repo-trial.json "$target/mgu-repo.json"
           cp /tmp/tubehaus-trial/verification.json "$target/verification.json"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
-          printf '%s\n' '# TubeHaus V3.1 - AV Test' '' 'Separate experimental ID7 AV test channel. Independent decoder, native BMW sound and synchronized video for stationary testing. Physical MGU playback, full screen geometry and live source availability remain unverified. Initial MP4 download is bounded to 16 MiB. No BUBE or RideTube runtime dependency. No BMW SDK redistributed. No firmware or factory protection modifications.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus V3.3 - AV Test' '' 'Separate experimental ID7 AV test channel. Independent decoder, native BMW sound and synchronized video for stationary testing. Physical MGU playback, full screen geometry and live source availability remain unverified. Video is fetched on demand using HTTP Range; the AAC audio track is prepared locally before playback. No BUBE or RideTube runtime dependency. No BMW SDK redistributed. No firmware or factory protection modifications.' > "$target/README.md"
           git -C "$target" config user.name "TubeHaus build"
           git -C "$target" config user.email "github-actions[bot]@users.noreply.github.com"
           git -C "$target" add -A

@@ -59,7 +59,7 @@ function start(o){
    info(data);if(!allowed())return {reason:reason};
    // Only validated public audio, in a unique temporary directory for the native player.
    fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});if(!allowed())return {reason:reason};
-   handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed()});
+   handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){return {reason:stopped?reason:'audio-source-error'};}
   finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}

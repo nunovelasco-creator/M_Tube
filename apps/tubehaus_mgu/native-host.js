@@ -18,7 +18,7 @@ function start(ctx,record){
   if(!allowed())throw Error('Native audio lifecycle unavailable');
   const h=resolver.ready()?resolver.resolveAudio(item.id,{allowed:allowed,root:ctx.dataDir}):metadata.resolveAudio(item.id,allowed);
   const source=await h.promise;if(!allowed())throw Error('Audio request cancelled');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  const app=appModel.createApplication({dir:ctx.dataDir,record:record,dropImage:dropImage,openAudio:openAudio,search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,close:()=>{closed=true;images.close();release();stopPower();if(ui.close)return ui.close('MAIN');}});
  function stopPower(){clearTimeout(timer);timer=null;const p=powerProxy;powerProxy=null;power=null;powerAt=0;if(p&&p.shutdown)try{Promise.resolve(p.shutdown()).catch(()=>{});}catch(e){}}

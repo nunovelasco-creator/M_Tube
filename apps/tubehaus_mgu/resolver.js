@@ -34,13 +34,16 @@ function chooseAudio(v,id){
  for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size};}catch(e){}}
  throw Error('No compatible unprotected AAC audio stream');
 }
-function chooseAV(v,id){
+function qualityLimit(q){const n=Number(q);return [360,480,720,1080,1440,2160].indexOf(n)>=0?n:2160;}
+function codec(f){const c=String(f.vcodec||'');return /^(av01|av1)/i.test(c)?'av1':/^(vp09|vp9)/i.test(c)?'vp9':/^(avc1|h264)/i.test(c)?'h264':null;}
+function chooseAV(v,id,quality){
  if(!v||v.id!==id||v.is_live||v.live_status==='is_live'||v.availability&&v.availability!=='public'&&v.availability!=='unlisted'||v.age_limit>=18||v.has_drm)throw Error('Restricted or unsupported video');
  const list=(Array.isArray(v.requested_formats)?v.requested_formats:[]).concat(Array.isArray(v.formats)?v.formats:[v]);
- const videos=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&/^(?:avc1|h264)/.test(f.vcodec||'')&&f.acodec==='none'&&Number.isFinite(f.height)&&f.height<=720&&f.height>=90&&Number(f.fps||30)<=30).sort((a,b)=>b.height-a.height);
+ const limit=qualityLimit(quality);
+ const videos=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&['mp4','webm'].indexOf(f.ext)>=0&&codec(f)&&f.acodec==='none'&&Number.isFinite(f.height)&&f.height<=limit&&f.height>=90).sort((a,b)=>b.height-a.height||(codec(a)==='vp9'?-1:codec(a)==='h264'?0:1)-(codec(b)==='vp9'?-1:codec(b)==='h264'?0:1)||(Number(b.fps)||0)-(Number(a.fps)||0));
  const audios=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')).sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),height:video.height,duration:Number(v.duration)||0};}catch(e){}}
- throw Error('No compatible unprotected adaptive H264/AAC streams');
+ for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
+ throw Error('No compatible unprotected adaptive video/AAC streams for '+limit+'p');
 }
 function resolve(id,o){
  if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
@@ -52,17 +55,17 @@ function resolve(id,o){
   guard=setInterval(()=>{if(!o.allowed())stop('authorization-lost');},100);
   bridge.ready.then(address=>{
    if(closed||!o.allowed()){stop('authorization-lost');return;}
-   const args=[d.ydl,'--ignore-config','--no-cache-dir','--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]':o.kind==='av'?'bestvideo[ext=mp4][height<=720][vcodec^=avc1][fps<=30]+bestaudio[ext=m4a][acodec^=mp4a]':'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
+   const args=[d.ydl,'--ignore-config','--no-cache-dir','--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout)=>{
     proc=null;if(closed)return;
     closed=true;clearTimeout(timer);clearInterval(guard);bridge.stop();
     if(err||!o.allowed()){no(Error(err?'resolver-failed':'authorization-lost'));return;}
-    try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id));}catch(e){no(e);}
+    try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
    });
   },()=>stop('resolver-network'));
  });
  return {promise:promise,cancel:()=>stop('cancelled')};
 }
 
-module.exports={ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};
+module.exports={ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};

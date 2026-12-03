@@ -22,3 +22,14 @@ test('actual decoder reads a seekable remote MP4 through bounded progressive ran
  const audio=path.join(dir,'audio.m4a');execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:a','aac','-movflags','+faststart',audio]);
  assert.deepEqual(aac.infoFile(audio),aac.info(fs.readFileSync(audio)));
 });
+
+test('V3.3 chooses actual 2160p VP9 or AV1 when offered; manual quality remains effective',()=>{
+ const id='abcdefghijk',base='https://rr1.googlevideo.com/videoplayback?id=';
+ const mk=(height,vcodec,ext)=>({height,vcodec,ext,protocol:'https',acodec:'none',fps:60,url:base+height+vcodec});
+ const audio={ext:'m4a',protocol:'https',vcodec:'none',acodec:'mp4a.40.2',abr:128,url:base+'audio'};
+ const v={id,formats:[mk(720,'avc1.42001E','mp4'),mk(1080,'vp9','webm'),mk(2160,'vp09.00','webm'),mk(2160,'av01.0','mp4'),audio]};
+ assert.equal(resolver.chooseAV(v,id,'auto').height,2160);
+ assert.equal(resolver.chooseAV(v,id,'2160').codec,'vp9');
+ assert.equal(resolver.chooseAV(v,id,'1080').height,1080);
+ assert.equal(resolver.chooseAV({...v,formats:[v.formats[0],v.formats[3],audio]},id).codec,'av1');
+});

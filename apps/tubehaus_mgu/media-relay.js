@@ -12,7 +12,7 @@ function start(o){
   server=http.createServer((q,s)=>{
    if(!allowed()||q.url!==token||q.method!=='GET'||pending.size>=4){s.writeHead(403);s.end();return;}
    const range=q.headers.range;if(range!==undefined&&!/^bytes=\d+-\d*$/.test(range)){s.writeHead(416);s.end();return;}
-   const headers={'Accept-Encoding':'identity',Accept:'video/mp4, audio/mp4'};if(range)headers.Range=range;
+   const headers={'Accept-Encoding':'identity',Accept:'video/mp4, video/webm, audio/mp4'};if(range)headers.Range=range;
    let req;try{req=transport.get({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup},r=>{
     if(!allowed()){r.destroy();s.destroy();return;}
     const mime=String(r.headers['content-type']||'').split(';')[0].trim();
@@ -20,7 +20,7 @@ function start(o){
     const m=typeof cr==='string'&&/^bytes (\d+)-(\d+)\/(\d+)$/.exec(cr);
     const requested=range&&Number(range.slice(6).split('-')[0]);
     const validRange=r.statusCode===206&&m&&Number(m[1])===requested&&Number(m[2])>=Number(m[1])&&Number(m[3])>Number(m[2])&&Number(m[2])-Number(m[1])+1===length;
-    if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
+    if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','video/webm','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
     const h={'Content-Type':mime,'Content-Length':String(length),'Accept-Ranges':'bytes','Connection':'close'};if(validRange)h['Content-Range']=cr;
     s.writeHead(r.statusCode,h);r.on('error',()=>s.destroy());r.on('aborted',()=>s.destroy());s.on('close',()=>r.destroy());
     r.pipe(s);

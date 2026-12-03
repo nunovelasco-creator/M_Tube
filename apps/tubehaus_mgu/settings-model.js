@@ -250,17 +250,19 @@ const rows={
   "quality": [
     [
       "quality",
-      "Qualidade de vídeo",
-      "Video quality",
+      "Qualidade de vídeo (auto = máxima)",
+      "Video quality (auto = highest)",
       [
         "auto",
         "360",
         "480",
         "720",
-        "1080"
+        "1080",
+        "1440",
+        "2160"
       ],
       "auto",
-      "engine"
+      "videoQuality"
     ],
     [
       "mobileQuality",

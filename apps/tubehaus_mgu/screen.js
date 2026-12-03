@@ -83,7 +83,7 @@ function createScreen(o){
   });
   if(data.searchState==='loading'&&cur.route==='search')label(t('searching'),1040,575,18,'#9eb0c4');
   if(data.media&&data.media.kind==='audio'&&data.media.item)label('♫  '+String(data.media.item.title||'').slice(0,65),246,570,19,'#51b7e7');
-  if(data.error)label(data.error==='native-video-unavailable'?(pt()?'Vídeo não disponível nesta versão de ensaio':'Video unavailable in this test build'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,592,17,'#f5ac98');
+  if(data.error)label(data.error==='native-video-unavailable'?(pt()?'Vídeo indisponível: verificar motor e estado do veículo':'Video unavailable: check engine and vehicle state'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,592,17,'#f5ac98');
   return targets.slice();
  }
  function tap(x,y){const b=targets.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);if(!b)return false;focusId=b.id;b.action();return true;}

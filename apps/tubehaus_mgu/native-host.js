@@ -14,7 +14,7 @@ function start(ctx,record){
  const images=thumb.create({record:record,visible:()=>isVisible()&&!closed&&!panic,native:nativeImage,redraw:dirty,drop:dropImage});
  const park=vehicle.watchVehicle(ctx,dirty);
  function videoAllowed(){try{const p=park.snapshot(),g=ctx.display.gpu;return !!(awake()&&focused()&&p.speedKmh===0&&p.gearbox==='P'&&p.selection==='P'&&p.brake==='applied'&&p.parked&&nativeImage()&&g.info&&g.info.video===true&&g.info.frontGate===true&&typeof record.setVideo==='function'&&resolver.ready());}catch(e){return false;}}
- function openVideo(item,o){return av.start({root:fs.realpathSync(os.tmpdir()),record:record,allowed:()=>o.allowed()&&videoAllowed(),redraw:dirty,ffmpeg:resolver.dependencies().ffmpeg,resolve:allowed=>resolver.resolve(item.id,{kind:'av',allowed:allowed,root:ctx.dataDir}),openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position}),dropVideo:id=>{const g=ctx.display.gpu;if(g&&g.dropVideo)g.dropVideo(id);}});}
+ function openVideo(item,o){return av.start({root:fs.realpathSync(os.tmpdir()),record:record,allowed:()=>o.allowed()&&videoAllowed(),redraw:dirty,ffmpeg:resolver.dependencies().ffmpeg,resolve:allowed=>resolver.resolve(item.id,{kind:'av',quality:app.data().prefs.quality,allowed:allowed,root:ctx.dataDir}),openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position}),dropVideo:id=>{const g=ctx.display.gpu;if(g&&g.dropVideo)g.dropVideo(id);}});}
  uplink.configure(ctx.dataDir);
  async function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
@@ -23,7 +23,7 @@ function start(ctx,record){
   const source=await h.promise;if(!allowed())throw Error('Audio request cancelled');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,open:openVideo},search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,open:openVideo},search:(q,allowed,prefs)=>metadata.search(q,allowed,undefined,prefs.language,prefs.region),spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
  function stopPower(){clearTimeout(timer);timer=null;const p=powerProxy;powerProxy=null;power=null;powerAt=0;if(p&&p.shutdown)try{Promise.resolve(p.shutdown()).catch(()=>{});}catch(e){}}
  async function startPower(){
   if(!sig||typeof sig.proxy!=='function')return;

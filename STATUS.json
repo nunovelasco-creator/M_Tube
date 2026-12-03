@@ -1,6 +1,6 @@
 {
   "series": "V3.3",
-  "status": "adaptive-streaming-av-trial",
+  "status": "v3.3-release-build",
   "installable": false,
   "storePublication": false,
   "verified": {
@@ -13,11 +13,10 @@
     "nativeAudioMocks": true
   },
   "pending": [
-    "CI progressive relay and static decoder checks",
-    "physical MGU playback and audio synchronization",
+    "release build and publication checks",
+    "physical MGU playback, audio synchronization and 2160p throughput",
     "physical fullscreen geometry",
-    "live source availability",
-    "audio preparation latency and resume refinements"
+    "live source availability and native audio preparation latency"
   ],
   "legacyCommit": "163c61f1c6ddedb6781aab2bbf5bcb147a0f1319"
 }

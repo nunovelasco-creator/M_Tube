@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU V3.3",
-  "description": "TubeHaus V3.3: adaptive H264 video streaming, local native AAC sound, stationary AV trial",
+  "description": "TubeHaus V3.3 — progressive video streaming up to 2160p (H.264/VP9/AV1), native BMW audio, ID7 display; video while parked.",
   "version": "3.3.0",
   "vendor": "custom",
   "loggingId": "OATH",

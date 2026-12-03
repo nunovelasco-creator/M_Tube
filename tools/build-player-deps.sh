@@ -14,26 +14,35 @@ fetch() {
 fetch https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz ffmpeg.tar.xz de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f
 fetch https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz quickjs.tar.xz b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a
 fetch https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp yt-dlp e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256
+fetch https://downloads.videolan.org/pub/videolan/dav1d/1.5.1/dav1d-1.5.1.tar.xz dav1d.tar.xz 401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21
 # Use a clean build environment with musl and no dependency on the car's glibc.
 # The yt-dlp application is the official Python executable zip, not a Bube binary.
 docker run --rm -v "$WORK:/work" -v "$OUT:/out" -w /work alpine:3.22 sh -euxc '
-  apk add --no-cache build-base linux-headers nasm xz python3
+  apk add --no-cache build-base linux-headers nasm xz python3 meson ninja pkgconf
   # Read the installed package database, not apk info output (format differs by version).
   sed -n "/^P:musl-dev$/,/^$/p" /lib/apk/db/installed | sed -n "s/^V://p" > /out/MUSL-BUILD-VERSION.txt
   cat /out/MUSL-BUILD-VERSION.txt
   grep -Eq "^1[.]2[.]5-r[0-9]+$" /out/MUSL-BUILD-VERSION.txt || { echo "Unexpected musl build version"; exit 1; }
+  tar xf dav1d.tar.xz
+  cd dav1d-1.5.1
+  meson setup build --prefix=/usr/local --libdir=lib --default-library=static -Denable_tools=false -Denable_tests=false
+  ninja -C build
+  ninja -C build install
+  cd /work
   tar xf ffmpeg.tar.xz
   cd ffmpeg-7.1.5
   ./configure --disable-everything --disable-autodetect --enable-network \
     --disable-doc --disable-debug --disable-ffplay --disable-ffprobe \
     --enable-static --disable-shared --extra-ldflags="-static" \
-    --enable-protocol=pipe,file,http,tcp --enable-demuxer=mov --enable-decoder=h264 \
-    --enable-parser=h264,aac --enable-filter=fps,scale,pad,format \
+    --enable-protocol=pipe,file,http,tcp --enable-demuxer=mov,matroska --enable-libdav1d --pkg-config-flags="--static" --enable-decoder=h264,vp9,libdav1d \
+    --enable-parser=h264,aac,vp9,av1 --enable-filter=fps,scale,pad,format \
     --enable-encoder=rawvideo --enable-muxer=rawvideo,mp4
   make -j"$(nproc)" ffmpeg
   strip ffmpeg
   cp ffmpeg /out/tubehaus-ffmpeg
   cat COPYING.LGPLv2.1 > /out/LICENSES.txt
+  printf "\\n\\ndav1d license:\\n" >> /out/LICENSES.txt
+  cat /work/dav1d-1.5.1/COPYING >> /out/LICENSES.txt
   cd /work
   tar xf quickjs.tar.xz
   cd quickjs-2026-06-04
@@ -58,6 +67,9 @@ cat > "$OUT/BUILD-SOURCES.txt" <<'EOF'
 FFmpeg 7.1.5 (LGPL 2.1 or later), complete corresponding source:
 https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz
 SHA256 de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f
+dav1d 1.5.1 (BSD-2-Clause), source:
+https://downloads.videolan.org/pub/videolan/dav1d/1.5.1/dav1d-1.5.1.tar.xz
+SHA256 401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21
 QuickJS 2026-06-04 (MIT), source:
 https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz
 SHA256 b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a

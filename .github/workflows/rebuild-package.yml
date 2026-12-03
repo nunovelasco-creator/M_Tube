@@ -41,6 +41,14 @@ jobs:
           test "$(stat -c%s /tmp/av-frames.i420)" = 2592000
       - name: Verify progressive relay with the shipped decoder
         run: TUBEHAUS_FFMPEG=/tmp/tubehaus-player/tubehaus-ffmpeg node --test test/media-relay.test.mjs
+      - name: Verify 2160p VP9 and AV1 decode with shipped binaries
+        run: |
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=1 -frames:v 2 -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -threads 4 /tmp/4k-vp9.webm
+          /tmp/tubehaus-player/tubehaus-ffmpeg -nostdin -hide_banner -loglevel error -threads 2 -f matroska -i /tmp/4k-vp9.webm -an -vf 'scale=1280:720,format=yuv420p' -c:v rawvideo -f rawvideo /tmp/vp9.i420
+          test "$(stat -c%s /tmp/vp9.i420)" = 2764800
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=red:s=3840x2160:r=1 -frames:v 1 -c:v libaom-av1 -cpu-used 8 -threads 4 /tmp/4k-av1.mp4
+          /tmp/tubehaus-player/tubehaus-ffmpeg -nostdin -hide_banner -loglevel error -threads 2 -f mov -i /tmp/4k-av1.mp4 -an -vf 'scale=1280:720,format=yuv420p' -c:v rawvideo -f rawvideo /tmp/av1.i420
+          test "$(stat -c%s /tmp/av1.i420)" = 1382400
       - run: python3 tools/stage-rebuild.py --kit .upstream --out /tmp/tubehaus-preview --photo /tmp/bmw-dashboard.jpg --package
       - name: Verify complete OAP archive
         run: |
@@ -49,7 +57,7 @@ jobs:
           python3 tools/verify-rebuild-package.py /tmp/tubehaus-trial/*.tgz --out /tmp/tubehaus-trial/verification.json
       - uses: actions/upload-artifact@v4
         with:
-          name: tubehaus-v33-OAP-AV-TRIAL
+          name: tubehaus-v33-OAP-RELEASE
           path: /tmp/tubehaus-trial
           if-no-files-found: error
           retention-days: 14
@@ -60,7 +68,7 @@ jobs:
         run: |
           set -eu
           for f in /tmp/tubehaus-preview/apps/tubehaus_mgu/*.js; do node --check "$f"; done
-      - name: Publish explicitly labelled AV trial to separate Store channel
+      - name: Publish V3.3 release to Store
         if: github.repository == 'nunovelasco-creator/TubeHaus-mgu' && github.ref == 'refs/heads/v3.1-rebuild'
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -68,10 +76,10 @@ jobs:
           set -eu
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test "$(git ls-remote origin refs/heads/v3.1-rebuild | cut -f1)" = "$SOURCE_SHA"
-          target="$RUNNER_TEMP/tubehaus-store-av-test"
-          if git ls-remote --exit-code --heads origin store-av-test >/dev/null 2>&1; then
-            git fetch --no-tags origin refs/heads/store-av-test:refs/remotes/origin/store-av-test
-            git worktree add --detach "$target" refs/remotes/origin/store-av-test
+          target="$RUNNER_TEMP/tubehaus-store"
+          if git ls-remote --exit-code --heads origin store >/dev/null 2>&1; then
+            git fetch --no-tags origin refs/heads/store:refs/remotes/origin/store
+            git worktree add --detach "$target" refs/remotes/origin/store
           else
             git worktree add --detach "$target" "$SOURCE_SHA"
           fi
@@ -83,10 +91,10 @@ jobs:
           cp packaging/mgu-repo-trial.json "$target/mgu-repo.json"
           cp /tmp/tubehaus-trial/verification.json "$target/verification.json"
           printf '%s\n' "$SOURCE_SHA" > "$target/SOURCE_REVISION"
-          printf '%s\n' '# TubeHaus V3.3 - AV Test' '' 'Separate experimental ID7 AV test channel. Independent decoder, native BMW sound and synchronized video for stationary testing. Physical MGU playback, full screen geometry and live source availability remain unverified. Video is fetched on demand using HTTP Range; the AAC audio track is prepared locally before playback. No BUBE or RideTube runtime dependency. No BMW SDK redistributed. No firmware or factory protection modifications.' > "$target/README.md"
+          printf '%s\n' '# TubeHaus MGU V3.3' '' 'Version 3.3.0 release channel. Independent decoder, native BMW sound and synchronized video while parked. Select highest compatible source up to 2160p, H.264/VP9/AV1; fit to the 720-line display. Physical MGU playback, full screen geometry and live source availability remain unverified. Video is fetched on demand using HTTP Range; the AAC audio track is prepared locally before playback. No BUBE or RideTube runtime dependency. No BMW SDK redistributed. No firmware or factory protection modifications.' > "$target/README.md"
           git -C "$target" config user.name "TubeHaus build"
           git -C "$target" config user.email "github-actions[bot]@users.noreply.github.com"
           git -C "$target" add -A
-          git -C "$target" diff --cached --quiet || git -C "$target" commit -m "AV trial from $SOURCE_SHA (physical MGU unverified)"
-          git -C "$target" push origin HEAD:refs/heads/store-av-test
+          git -C "$target" diff --cached --quiet || git -C "$target" commit -m "V3.3.0 release from $SOURCE_SHA (physical MGU unverified)"
+          git -C "$target" push origin HEAD:refs/heads/store
           git worktree remove "$target"

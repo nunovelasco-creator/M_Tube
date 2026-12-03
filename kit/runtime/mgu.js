@@ -41,7 +41,7 @@ const DATA_DIR = fs.existsSync(path.join(APP_ROOT, 'data')) ? path.join(APP_ROOT
 const RHMI_RES = path.join(APP_ROOT, 'rhmiData', 'resources');
 // the car's time zone (carclock.js): set before the app's first Date, from where it was kept
 const carclock = require('./carclock');
-carclock.init(DATA_DIR);
+if (SPEC.readClusterClock !== false) carclock.init(DATA_DIR);
 
 /* ---------------- logging: SDK logger (DLT) + small rotating file ---------------- */
 const LOG_FILE = path.join(DATA_DIR, SPEC.id + '.log');
@@ -689,7 +689,7 @@ async function run(impl) {
     }
 }
 async function runInner(impl) {
-    carclock.start(require('./signals'), log);
+    if (SPEC.readClusterClock !== false) carclock.start(require('./signals'), log);
     const app = new OnlineApp();
     // start-up timing (#240): ms since Node started, on the lines that say where a start spends its time
     const upMs = () => Math.round(process.uptime() * 1000);

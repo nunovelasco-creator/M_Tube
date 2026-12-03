@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
-  "title": "TubeHaus MGU V3.1",
-  "description": "V3.1 rebuild — native audio, search and UI candidate; video presentation pending verification. Not a complete release.",
+  "title": "TubeHaus V3.1 - UI / Audio Test",
+  "description": "Experimental ID7 trial: interface, search and audio only. Video unavailable; physical MGU playback unverified.",
   "version": "0.3.1",
   "vendor": "custom",
   "loggingId": "OATH",

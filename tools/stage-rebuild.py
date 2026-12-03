@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage a reproducible SDK-free UI preview. Never publish this as a Store release."""
+"""Stage an SDK-free UI/audio trial. No video playback or in-car validation claimed."""
 import argparse, base64, json, pathlib, shutil, subprocess
 PIN = "3ec77496db8683bb3d24ad3ac6facb05022625c4"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -7,6 +7,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kit", required=True, type=pathlib.Path)
     parser.add_argument("--out", required=True, type=pathlib.Path)
+    parser.add_argument("--package", action="store_true", help="Build a complete SDK-free OAP trial archive")
     parser.add_argument("--photo", type=pathlib.Path, help="Owner-approved BMW dashboard source image")
     args = parser.parse_args()
     kit, out = args.kit.resolve(), args.out.resolve()
@@ -32,8 +33,28 @@ def main():
     icon.unlink()
     spec = json.loads((app/"app.json").read_text(encoding="utf-8"))
     assert spec["id"] == "tubehaus_mgu" and spec["screens"][0]["kind"] == "canvas"
-    # Preserve the SDK and platform protections. Only the upstream offline preview is requested.
-    subprocess.run(["python3", str(out/"kit"/"tools"/"build.py"), "--preview-only", "tubehaus_mgu"], cwd=out, check=True)
+    if args.package:
+        if not args.photo:
+            raise SystemExit("Approved background required for trial package")
+        spec["title"] = "TubeHaus V3.1 - UI / Audio Test"
+        spec["description"] = "Experimental ID7 trial: interface, search and audio only. Video unavailable; physical MGU playback unverified."
+        (app/"app.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+        builder = out/"kit"/"tools"/"build.py"
+        code = builder.read_text(encoding="utf-8")
+        def patch(old,new):
+            nonlocal code
+            if code.count(old)!=1:
+                raise SystemExit("Unexpected pinned builder source: "+old)
+            code = code.replace(old,new)
+        patch("def build(app_id, language='en', preview_only=False):","def build(app_id, language='en', preview_only=False, sdk_free=False):")
+        patch("if not preview_only and not all(","if not preview_only and not sdk_free and not all(")
+        patch("    if spec.get('autostart'):\n","    pkg['mguHmi'] = spec.get('mguHmi', ['ID7'])\n    if spec.get('internet'):\n        pkg['mguInternet'] = True\n    if spec.get('autostart'):\n")
+        patch("    shutil.copy(os.path.join(SDK, 'index.js'), os.path.join(src, 'node_modules', 'oap-sdk', 'index.js'))\n    shutil.copy(os.path.join(SDK, 'package.json'), os.path.join(src, 'node_modules', 'oap-sdk', 'package.json'))","    if sdk_free:\n        shutil.rmtree(os.path.join(src, 'node_modules'))\n    else:\n        shutil.copy(os.path.join(SDK, 'index.js'), os.path.join(src, 'node_modules', 'oap-sdk', 'index.js'))\n        shutil.copy(os.path.join(SDK, 'package.json'), os.path.join(src, 'node_modules', 'oap-sdk', 'package.json'))")
+        patch("    parser.add_argument('--preview-only',","    parser.add_argument('--sdk-free', action='store_true', help='Build archive without redistributing BMW SDK')\n    parser.add_argument('--preview-only',")
+        patch("build(i, args.language, preview_only=args.preview_only)","build(i, args.language, preview_only=args.preview_only, sdk_free=args.sdk_free)")
+        builder.write_text(code, encoding="utf-8")
+    # No modifications to vehicle firmware, display authorization or the donor SDK.
+    subprocess.run(["python3", str(out/"kit"/"tools"/"build.py"), "--sdk-free" if args.package else "--preview-only", "tubehaus_mgu"], cwd=out, check=True)
     staged = out/"dist"/"tubehaus_mgu"/"source"
     assert (staged/"javascript"/"app.js").is_file()
     assert (staged/"javascript"/"native-host.js").is_file()
@@ -44,6 +65,6 @@ def main():
         assert (staged/"javascript"/"bmw-dashboard-photo.js").is_file()
         subprocess.run(["node", "-e", "const c=require(process.argv[1]); if(!c.hasPhoto()||c.generate(1600,600,\'m-dashboard\').length!==3840000||c.generate(320,120,\'m-dashboard\').length!==153600)process.exit(1);", str(staged/"javascript"/"carbon-texture.js")], check=True)
     shutil.copy2(ROOT/"STATUS.json", out/"STATUS.json")
-    print("Validated offline UI staging; NOT an installable Store package.")
+    print("SDK-free trial archive built; verify archive before delivery." if args.package else "Validated offline UI staging; NOT an installable Store package.")
 if __name__ == "__main__":
     main()

@@ -24,9 +24,15 @@ jobs:
       - run: python3 -m pip install Pillow==11.3.0
       - name: Fetch owner-approved BMW photo
         run: curl --fail --location --proto '=https' --retry 2 --max-time 60 --output /tmp/bmw-dashboard.jpg https://mediapool.bmwgroup.com/cache/P9/202308/P90518071/P90518071-the-new-bmw-x6-m-competition-08-23-2248px.jpg
-      - run: python3 tools/stage-rebuild.py --kit .upstream --out /tmp/tubehaus-preview --photo /tmp/bmw-dashboard.jpg
+      - run: python3 tools/stage-rebuild.py --kit .upstream --out /tmp/tubehaus-preview --photo /tmp/bmw-dashboard.jpg --package
+      - name: Verify complete OAP archive
+        run: |
+          mkdir -p /tmp/tubehaus-trial
+          cp /tmp/tubehaus-preview/dist/tubehaus_mgu@0.3.1.tgz /tmp/tubehaus-trial/
+          python3 tools/verify-rebuild-package.py /tmp/tubehaus-trial/*.tgz --out /tmp/tubehaus-trial/verification.json
       - uses: actions/upload-artifact@v4
         with:
-          name: tubehaus-v31-offline-preview-NOT-INSTALLABLE
-          path: /tmp/tubehaus-preview
-          retention-days: 7
+          name: tubehaus-v31-OAP-UI-AUDIO-TRIAL
+          path: /tmp/tubehaus-trial
+          if-no-files-found: error
+          retention-days: 14

@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V3.4.3 Teste",
+  "title": "TubeHaus MGU V3.4.4 Teste",
   "description": "Teste independente ID7: miniaturas, iDrive, alinhamento e áudio. Sem vídeo no MGU e sem leitura de dados do veículo.",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V3.4.3 Teste",
+      "title": "TubeHaus MGU V3.4.4 Teste",
       "buttons": [],
       "bar": false,
       "chrome": true,

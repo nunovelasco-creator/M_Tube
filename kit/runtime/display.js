@@ -202,7 +202,7 @@ class Display {
                 this._lost();                       // (shows the HMI's bar again)
             }, 1500);
         });
-        gpu.on('ccu', (v) => { if (this.gpu !== gpu) return; if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v); });
+        gpu.on('ccu', (v) => { if (this.gpu === gpu) this._dispatchAppController(v); });
         gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu) this._touch(phase, x, y); });
         // the HMI was touched outside the tabs: shown again unless that left the screen
         gpu.on('closed', () => setTimeout(() => { if (this.gpu === gpu) this._syncVisible(); }, 700));
@@ -342,6 +342,11 @@ class Display {
         if (!c || !c.emit) return;
         if (this.sheet && !this.sheet.keepOnBar) this.closeSheet();
         c.emit('action', {});
+    }
+
+    _dispatchAppController(v) {
+        if (this.onCcu && (!this.own() || (this.appOwnController && !this.sheet))) this.onCcu(v);
+        else this._ccu(v);
     }
 
     /** The controller (held by the kit): knob, press and push, from the renderer. */

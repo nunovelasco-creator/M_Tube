@@ -1,0 +1,38 @@
+'use strict';
+// A single-source, private HTTP range relay. FFmpeg sees only localhost.
+// Upstream HTTPS keeps certificate verification and the Store's DNS lease.
+const http=require('http'),https=require('https'),crypto=require('crypto'),URL=require('url').URL;
+const uplink=require('./uplink'),origin=require('./resolver').streamURL;
+function start(o){
+ const source=new URL(origin(o.url)),transport=o.transport||https,token='/'+crypto.randomBytes(24).toString('hex');
+ const sockets=new Set(),pending=new Set();let closed=false,server,timer,rejectReady;
+ const allowed=()=>{try{return !closed&&o.allowed()===true;}catch(e){return false;}};
+ function stop(){if(closed)return;closed=true;clearInterval(timer);if(rejectReady)rejectReady(Error('Media relay unavailable'));pending.forEach(q=>q.destroy());sockets.forEach(s=>s.destroy());if(server)server.close();}
+ const ready=new Promise((yes,no)=>{
+  rejectReady=no;
+  server=http.createServer((q,s)=>{
+   if(!allowed()||q.url!==token||q.method!=='GET'||pending.size>=4){s.writeHead(403);s.end();return;}
+   const range=q.headers.range;if(range!==undefined&&!/^bytes=\d+-\d*$/.test(range)){s.writeHead(416);s.end();return;}
+   const headers={'Accept-Encoding':'identity',Accept:'video/mp4, video/webm, audio/mp4'};if(range)headers.Range=range;const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
+   let req;try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
+    if(!allowed()){r.destroy();s.destroy();return;}
+    const mime=String(r.headers['content-type']||'').split(';')[0].trim();
+    const length=Number(r.headers['content-length']),cr=r.headers['content-range'];
+    const m=typeof cr==='string'&&/^bytes (\d+)-(\d+)\/(\d+)$/.exec(cr);
+    const requested=range&&Number(range.slice(6).split('-')[0]);
+    const validRange=r.statusCode===206&&m&&Number(m[1])===requested&&Number(m[2])>=Number(m[1])&&Number(m[3])>Number(m[2])&&Number(m[2])-Number(m[1])+1===length;
+    if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','video/webm','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
+    const h={'Content-Type':mime,'Content-Length':String(length),'Accept-Ranges':'bytes','Connection':'close'};if(validRange)h['Content-Range']=cr;
+    s.writeHead(r.statusCode,h);r.on('error',()=>s.destroy());r.on('aborted',()=>s.destroy());s.on('close',()=>r.destroy());
+    r.pipe(s);
+   });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',()=>s.destroy());req.setTimeout(30000,()=>req.destroy());s.on('close',()=>req.destroy());
+   }catch(e){s.destroy();}
+  });
+  server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>s.destroy());if(!allowed()||sockets.size>6)s.destroy();});
+  server.once('error',e=>{stop();no(e);});
+  server.listen(0,'127.0.0.1',()=>{if(!allowed()){stop();no(Error('Media relay unavailable'));return;}rejectReady=null;yes('http://127.0.0.1:'+server.address().port+token);});
+  timer=setInterval(()=>{if(!allowed())stop();},100);
+ });
+ return {ready:ready,stop:stop};
+}
+module.exports={start:start};

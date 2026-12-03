@@ -1,2 +1,2 @@
 'use strict';
-module.exports='V3.4.1';
+module.exports='V3.4.2';

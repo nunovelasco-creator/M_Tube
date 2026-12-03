@@ -35,3 +35,5 @@ This development branch removes the app's vehicle power read from the audio-only
 ## Whole-app layout after the V3.4.1 test
 
 The published BUBE source (00e3c02, `src/drawn.js`) draws browsing in the renderer's reported app area and tries an extended surface only for playback, falling back when the renderer refuses. eDrive uses the App Kit's native geometry and touch dispatch. TubeHaus now draws its own browsing chrome inside the reported area, keeps the system region outside it, and transforms hit targets into App Kit coordinates. The M-style mark is drawn as three large slanted shapes with no extra text glyph. No reuse of BUBE code or service and no changes to vehicle/video authorization. In-car display coverage still needs confirmation.
+
+V3.4.2 is prepared for the requested vehicle test: larger mark, app-area layout, local sound check and alternative thumbnail URLs. Online audio and physical video playback are not yet verified.

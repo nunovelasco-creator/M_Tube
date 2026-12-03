@@ -47,3 +47,9 @@ The user confirmed the M mark, but reported a lower-right drawing offset and los
 Based on the documented ID7 selector enums in leschi/mgu-media-client, video now recognizes either positive selector field as sufficient only with fresh zero speed and no contradictory selector. NP is ambiguous and never permits video on its own. Missing/stale speed, movement, renderer and background checks still block presentation. The app does not request parking-brake or vehicle-condition reads for this path.
 
 Audio can now extract AAC from an unencrypted muxed MP4 if the source has no separate compatible audio track. Only the validated audio file is handed to BMW's media service, and the old direct audio-only path remains available. The integration fixture uses a real file and the shipped decoder.
+
+## No vehicle telemetry development build
+
+This branch retains centred navigation, touch, iDrive controls, native audio and preview work. The native app no longer requests speed, selector, power or steering-wheel vehicle signals. Existing BMW audio commands/status and the app's iDrive UI events remain. Local media regression fixtures still exercise demuxing, the packaged video decoder and simulated fullscreen output. The live MGU video path is deliberately unavailable in this branch until an independent, verified native presentation adapter exists. This build is not a Store release.
+
+HTTPS requests use the existing Store CA bundle when present and continue to validate hostnames. The media client forwards only the provider's plain User-Agent, never tokens or cookies. This is not a mechanism to bypass a source's 403 or DRM.

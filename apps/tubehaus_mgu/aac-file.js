@@ -83,7 +83,7 @@ function start(o){
    if(o.muxed){
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
     const remote=require('./media-relay');
-    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport});
+    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
     const url=await relay.ready;if(!allowed())return {reason:reason};
     await new Promise((resolve,reject)=>{
      proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-f','mov','-i',url,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs','67108864','-f','mp4',file],{timeout:120000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(e):resolve();});
@@ -92,7 +92,7 @@ function start(o){
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
     infoFile(file);fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport});
+    request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
     const data=await request.promise;request=null;
     if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
     info(data);if(!allowed())return {reason:reason};

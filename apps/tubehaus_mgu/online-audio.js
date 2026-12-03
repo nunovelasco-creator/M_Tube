@@ -40,9 +40,10 @@ function fetchBytes(o){
  watch=setInterval(()=>{if(!allowed())finish(Error('Authorization lost'));},100);
  try{
   const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};
+  const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
   const post=o.body!==undefined;
   if(post){if(u.hostname!=='www.youtube.com'||u.pathname!=='/youtubei/v1/search'||typeof o.body!=='string'||Buffer.byteLength(o.body)>8192)throw Error('Unsupported request');headers['Content-Type']='application/json';headers['Content-Length']=Buffer.byteLength(o.body);}
-  const options={hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:headers,method:post?'POST':'GET'};
+  const options=uplink.addTrustedCA({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:headers,method:post?'POST':'GET'});
   const receive=r=>{
    res=r;if(closed||!allowed()){r.destroy();finish(Error('Cancelled'));return;}
    const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase(),n=Number(r.headers['content-length']||0);

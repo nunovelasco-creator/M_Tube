@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu",
   "title": "TubeHaus MGU V3.4.2",
-  "description": "TubeHaus V3.4.2 — progressive video streaming up to 2160p (H.264/VP9/AV1), native BMW audio, ID7 display; video while parked.",
+  "description": "TubeHaus ID7, with search, previews and native audio. Integrated video available only with a verified native presentation adapter.",
   "version": "3.4.2",
   "vendor": "custom",
   "loggingId": "OATH",
@@ -46,27 +46,6 @@
         "setTime"
       ],
       "_optional": "native audio playback"
-    },
-    "de.bmw.infotainment.lifecycle.lifecycle.Lifecycle": {
-      "_instances": "Front",
-      "powerStateDetailed": "rs",
-      "_optional": "native audio lifecycle"
-    },
-    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
-      "_instances": "1",
-      "statusSearchSwitch1": "rs",
-      "_optional": "optional media next and previous; not playback authorization"
-    },
-    "de.bmw.infotainment.vehicle.Vehicle2": {
-      "_instances": "1",
-      "statusCarSpeed2": "rs",
-      "_optional": "read-only vehicle speed"
-    },
-    "de.bmw.infrastructure.VehicleInformation": {
-      "_instances": "1",
-      "statusGearboxDrive": "rs",
-      "DataPowerTrain2": "rs",
-      "_optional": "read-only gearbox and selector position; getters subject to firmware"
     }
   }
 }

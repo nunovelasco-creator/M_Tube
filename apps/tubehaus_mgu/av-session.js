@@ -53,7 +53,7 @@ function start(o){
    timer=setInterval(()=>{if(!allowed())stop(blockReason());},50);
    request=o.resolve(allowed);const source=await request.promise;request=null;check();
    const p=profile(source);W=p.w;H=p.h;FPS=p.fps;SIZE=W*H*3/2;black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);format=source.container==='webm'?'matroska':'mov';if(o.report)o.report({sourceHeight:source.height,codec:source.codec,outputWidth:W,outputHeight:H,fps:FPS});
-   videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport});
+   videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
    const urls=await Promise.all([videoRelay.ready,audioRelay.ready]);check();videoURL=urls[0];
    surface=output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});
    // BMW requires a complete audio file. Prepare it without loading the entire video.

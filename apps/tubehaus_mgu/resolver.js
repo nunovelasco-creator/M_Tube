@@ -2,7 +2,7 @@
 // Standalone app-owned resolver and decoder, not a Bube client.
 // Runs only with the app's normal uid and the Store's internet lease.
 const fs=require('fs'),path=require('path'),child=require('child_process'),URL=require('url').URL;
-const proxy=require('./stream-proxy');
+const proxy=require('./stream-proxy'),network=require('./uplink');
 const TOOL='/var/opt/tubehaus-player/current',PY='/var/opt/mgu-python/current/bin/python3',CA='/var/opt/mgu-python/current/ssl/cacert.pem';
 const ID=/^[A-Za-z0-9_-]{11}$/;
 function dependencies(o){
@@ -26,15 +26,19 @@ function choose(v,id){
  for(const f of usable){try{return {id:id,url:streamURL(f.url),height:f.height,duration:Number(v.duration)||0};}catch(e){}}
  throw Error('No compatible unprotected H264/AAC stream');
 }
+function agent(v,f){
+ const h=f.http_headers||v.http_headers||{};
+ return network.userAgent(h['User-Agent']||h['user-agent']);
+}
 function chooseAudio(v,id){
  if(!v||v.id!==id||v.is_live||v.live_status==='is_live'||v.availability&&v.availability!=='public'&&v.availability!=='unlisted'||v.age_limit>=18||v.has_drm)throw Error('Restricted or unsupported audio');
  const list=Array.isArray(v.formats)?v.formats:[v],limit=16*1024*1024;
  const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')&&(!Number.isFinite(f.filesize)||(f.filesize>0&&f.filesize<=limit))&&(!Number.isFinite(f.filesize_approx)||f.filesize_approx<=limit));
  usable.sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size};}catch(e){}}
+ for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size,userAgent:agent(v,f)};}catch(e){}}
  const muxed=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&codec(f)&&/^(?:mp4a|aac)/.test(f.acodec||''));
  muxed.sort((a,b)=>(Number(a.filesize||a.filesize_approx)||Infinity)-(Number(b.filesize||b.filesize_approx)||Infinity)||(Number(a.height)||0)-(Number(b.height)||0));
- for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true};}catch(e){}}
+ for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true,userAgent:agent(v,f)};}catch(e){}}
  throw Error('No compatible unprotected AAC audio stream');
 }
 function qualityLimit(q){const n=Number(q);return [360,480,720,1080,1440,2160].indexOf(n)>=0?n:2160;}
@@ -45,7 +49,7 @@ function chooseAV(v,id,quality){
  const limit=qualityLimit(quality);
  const videos=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&['mp4','webm'].indexOf(f.ext)>=0&&codec(f)&&f.acodec==='none'&&Number.isFinite(f.height)&&f.height<=limit&&f.height>=90).sort((a,b)=>b.height-a.height||(codec(a)==='vp9'?-1:codec(a)==='h264'?0:1)-(codec(b)==='vp9'?-1:codec(b)==='h264'?0:1)||(Number(b.fps)||0)-(Number(a.fps)||0));
  const audios=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')).sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
+ for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
  throw Error('No compatible unprotected adaptive video/AAC streams for '+limit+'p');
 }
 function resolve(id,o){

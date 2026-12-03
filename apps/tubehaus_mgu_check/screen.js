@@ -62,7 +62,7 @@ function createScreen(o){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   if(id!==mediaId){expanded=false;mediaId=id;if(id){n.reset();focusId='video-window';}}
   const extra=!expanded&&cv.own&&Number.isFinite(cv.extra)?Math.max(0,cv.extra):0;
-  top=38;bottom=H+extra;
+  top=cv.own&&cv.place&&cv.place.immersive===true?0:38;bottom=H+extra;
   if(extra)cv.extraUsed=true;
   targets=layout(data);if(!targets.some(x=>x.id===focusId))focusId='search';
   if(expanded){

@@ -110,16 +110,6 @@ const rows={
       "on"
     ],
     [
-      "background",
-      "Áudio em segundo plano",
-      "Background audio",
-      [
-        "on",
-        "off"
-      ],
-      "on"
-    ],
-    [
       "resume",
       "Retomar reprodução",
       "Resume playback",

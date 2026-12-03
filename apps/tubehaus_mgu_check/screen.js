@@ -5,26 +5,6 @@ const model=require('./settings-model'),carbon=require('./carbon-texture');
 const version=require('./version');
 const W=1600,H=520;
 // App Kit ID7 logical content: y=38..520. Keep drawing and hit targets in the same space.
-function nativeArea(cv){
- const p=cv.place,a=cv.appArea;
- if(!cv.own||!p||!p.full||!a||typeof cv.xf!=='function')return null;
- if(![a.x,a.y,a.w,a.h,p.x,p.y,p.w,p.h,p.ox,p.oy,p.scale].every(Number.isFinite)||p.scale<=0||a.w<600||a.h<300)return null;
- const x=a.x-p.x,y=a.y-p.y;
- if(x<0||y<0||x+a.w>p.w||y+a.h>p.h)return null;
- // The reported rectangle may be biased towards the lower-right. Center the
- // controls on the real surface while keeping the full hitbox inside the safe rectangle.
- const midX=p.w/2,midY=p.h/2;
- const halfW=Math.min(midX-x,x+a.w-midX),halfH=Math.min(midY-y,y+a.h-midY);
- const balanced=halfW>=300&&halfH>=150;
- const contentW=balanced?halfW*2:a.w,contentH=balanced?halfH*2:a.h;
- const scale=Math.min(contentW/W,contentH/H);
- return {x:x,y:y,w:a.w,h:a.h,scale:scale,ox:(balanced?midX:x+a.w/2)-W*scale/2,oy:balanced?midY-halfH:y,height:contentH/scale,p:p};
-}
-function mapTarget(b,a){
- const p=a.p;
- b.x=(a.ox+b.x*a.scale-p.ox)/p.scale;b.y=(a.oy+b.y*a.scale-p.oy)/p.scale;
- b.w=b.w*a.scale/p.scale;b.h=b.h*a.scale/p.scale;
-}
 function createScreen(o){
  const n=o.navigation,language=o.language||(()=> 'pt-PT'),texture=carbon.create(o.record,o.dropImage);
  let top=38,bottom=H;
@@ -81,8 +61,9 @@ function createScreen(o){
  function draw(cv,data){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   if(id!==mediaId){expanded=false;mediaId=id;if(id){n.reset();focusId='video-window';}}
-  const area=expanded?null:nativeArea(cv);
-  top=area?8:38;bottom=area?area.height:H;
+  const extra=!expanded&&cv.own&&Number.isFinite(cv.extra)?Math.max(0,cv.extra):0;
+  top=38;bottom=H+extra;
+  if(extra)cv.extraUsed=true;
   targets=layout(data);if(!targets.some(x=>x.id===focusId))focusId='search';
   if(expanded){
    const p=cv.place;
@@ -98,12 +79,6 @@ function createScreen(o){
    }
    return targets.slice();
   }
-  if(area){
-   // App-drawn shell throughout browsing. Keep the system bar outside the granted app area.
-   cv.chrome=null;
-   cv.xf(1,0,0);cv.fillRect(area.x,area.y,area.w,area.h,'#101216');
-   cv.xf(area.scale,area.ox,area.oy);
-  }
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-fullscreen'&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,bottom,prefs.backgroundStyle))cv.fillRect(0,0,W,bottom,'#15181d');}else cv.fillRect(0,0,W,bottom,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(12,top,W-24,pageY(74)-top,'#13161b');cv.fillRect(12,pageY(75),208,bottom-pageY(75),'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,pageY(71),W/3,3,c));
@@ -116,7 +91,7 @@ function createScreen(o){
   const cur=n.current(),cat=cur.route==='settings'&&model.categories.find(r=>r[0]===category);label(backgroundMenu&&cur.route==='settings'?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route),246,pageY(113),28,prefs.theme==='light'?'#1a2633':'#f2f5fa');
   if(playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,pageY(113),24,'#f2f5fa');
   targets.forEach(b=>{
-   const focus=b.id===focusId;
+   const focus=!cv.own&&b.id===focusId;
    if(b.id==='video-window'){theme.panel(cv,b.x-3,b.y-3,b.w+6,b.h+6,10,focus);cv.fillRect(b.x,b.y,b.w,b.h,'#000000');o.drawVideo(cv,{x:b.x,y:b.y,w:b.w,h:b.h});return;}
    theme.panel(cv,b.x,b.y,b.w,b.h,b.id==='search'?24:16,b.active||focus);
    if(b.id.startsWith('background-')){const key=b.id.slice(11);texture.preview(cv,key,b.x+9,b.y+9,b.w-18,145);label(b.label,b.x+14,b.y+180,22,'#f2f5fa');if(key==='m-dashboard'&&!carbon.hasPhoto())label(pt()?'Foto por integrar':'Photo pending',b.x+14,b.y+29,15,'#f5ac98');if(b.active)label('✓',b.x+b.w-35,b.y+180,24,'#51b7e7');return;}
@@ -152,7 +127,6 @@ function createScreen(o){
    'resolver-failed':['Não foi possível obter o vídeo ou áudio da fonte','Could not resolve the media source']
   };
   if(data.error)label(mediaErrors[data.error]?mediaErrors[data.error][pt()?0:1]+' ('+data.error+')':data.error==='native-video-unavailable'?(pt()?'Reprodução de vídeo indisponível':'Video playback unavailable'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,pageY(592),17,'#f5ac98');
-  if(area){cv.xf();targets.forEach(b=>mapTarget(b,area));}
   return targets.slice();
  }
  function hit(x,y){return targets.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);}

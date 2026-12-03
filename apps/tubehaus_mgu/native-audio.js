@@ -76,7 +76,7 @@ function startNativeAudio(o){
     // stop() must release the wait immediately, including while a state read is pending.
     wakeStop=resolve;
    });
-  }catch(e){if(!stopped){stopped=true;reason='audio-error';}}
+  }catch(e){if(!stopped){stopped=true;reason=String(e&&e.message||'audio-error').slice(0,120);}}
   finally{await release();finish({reason:reason});}
  }
  let wakeStop=()=>{};

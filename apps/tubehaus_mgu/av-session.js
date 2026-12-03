@@ -40,7 +40,7 @@ function start(o){
   if(!Number.isFinite(pos)||pos<0){blank();o.redraw();return;}
   lastPos=pos;const target=Math.floor(pos*FPS);
   let frame=null;
-  while(frameIndex<target&&buf.length>=SIZE){frame=buf.subarray(0,SIZE);buf=buf.subarray(SIZE);frameIndex++;}
+  while(frameIndex<target&&buf.length>=SIZE){frame=buf.slice(0,SIZE);buf=buf.slice(SIZE);frameIndex++;}
   if(decoder&&buf.length<SIZE*2)decoder.stdout.resume();
   if(frameIndex===target&&frame){ready=surface.frame(frame);shown=ready?target:-1;}
   else if(shown<0||target-shown>Math.ceil(FPS*.25)||target<shown){blank();}

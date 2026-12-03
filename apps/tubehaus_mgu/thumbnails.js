@@ -7,7 +7,7 @@ function create(o){
   const v=cache.get(id);if(!v)return;cache.delete(id);
   rec.imageById.delete(v.imageId);try{if(o.drop)o.drop(v.imageId);}catch(e){}
  }
- function usable(){try{return !closed&&o.visible()&&rec&&typeof rec.setImage==='function'&&rec.imageById;}catch(e){return false;}}
+ function usable(){try{return !!(!closed&&o.visible()&&rec&&typeof rec.setImage==='function'&&rec.imageById);}catch(e){return false;}}
  function load(ids){
   if(working||!usable())return;
   const keep=new Set(ids.filter(source.validId));

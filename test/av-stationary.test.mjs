@@ -10,3 +10,14 @@ test('park evidence expires and a moving frame is blanked and removed',t=>{
  assert.equal(s.frame(Buffer.alloc(384,80)),true);assert.equal(registry.size,1);const rect=[];assert.equal(s.draw({video:(...a)=>rect.push(a)},0,0,1600,600),true);assert.equal(rect[0][4],600);
  read('speed',{speedVehicleCentreOfGravity:64});assert.equal(s.frame(Buffer.alloc(384,80)),false);assert.equal(registry.size,0);assert.equal(fs.existsSync(s.file),false);now+=2000;assert.equal(p.snapshot().parked,false);
 });
+
+test('fresh speed and a positive ID7 selector are required; ambiguity never authorizes on its own',()=>{
+ let now=100;const p=vehicle.createState({now:()=>now});const read=(k,v)=>p.observe(k,v,now);
+ read('speed',{speedVehicleCentreOfGravity:0});read('selection',{statusGearSelectionDrive:4});
+ assert.equal(p.snapshot().parked,false);read('gearbox',{statusActualStageDrive:1});assert.equal(p.snapshot().parked,true);
+ p.negative('selection',{statusGearSelectionDrive:2});assert.equal(p.snapshot().parked,false);
+ read('selection',{statusGearSelectionDrive:4});assert.equal(p.snapshot().parked,true);
+ p.negative('speed',{speedVehicleCentreOfGravity:64});assert.equal(p.snapshot().parked,false);
+ read('speed',{speedVehicleCentreOfGravity:0});now+=1501;assert.equal(p.snapshot().parked,false);
+ p.clear();read('speed',{speedVehicleCentreOfGravity:0});read('selection',{statusGearSelectionDrive:3});assert.equal(p.snapshot().parked,true);
+});

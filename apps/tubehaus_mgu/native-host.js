@@ -29,7 +29,7 @@ function start(ctx,record){
    if(!awake())return 'video-lifecycle';
    if(!focused())return 'video-focus';
    const p=park.snapshot();
-   if(p.speedKmh!==0||p.gearbox!=='P'||p.selection!=='P'||p.brake!=='applied'||!p.parked)return 'video-park-signal';
+   if(!p.parked)return p.speedKmh===null?'video-speed-unavailable':p.speedKmh!==0?'video-moving':'video-park-signal';
    const g=ctx.display&&ctx.display.gpu;
    if(!nativeImage()||!g||!g.info||g.info.video!==true||g.info.frontGate!==true||typeof record.setVideo!=='function')return 'video-renderer';
    if(!resolver.ready())return 'media-dependencies';
@@ -57,7 +57,7 @@ function start(ctx,record){
    catch(e){throw Error(allowed()?'audio-source-unavailable':'audio-lifecycle');}
   }
   if(!allowed())throw Error('audio-lifecycle');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{videoQuality:true,region:true,audioProbe:true},record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:true,allowed:videoAllowed,reason:videoBlock,open:openVideo},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();stopPower();park.stop();if(ui.close)return ui.close('MAIN');}});
  function stopPower(){clearTimeout(timer);timer=null;const p=powerProxy;powerProxy=null;power=null;powerAt=0;if(p&&p.shutdown)try{Promise.resolve(p.shutdown()).catch(()=>{});}catch(e){}}

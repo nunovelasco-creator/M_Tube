@@ -41,3 +41,9 @@ V3.4.2 is prepared for the requested vehicle test: larger mark, app-area layout,
 ## V3.4.2 vehicle result
 
 The user confirmed the M mark, but reported a lower-right drawing offset and loss of the iDrive press. The app-drawn page had left the App Kit handling press state while the app drew and tracked a different focus. This branch delivers rotary events to the app's own focus while visible and balances content within the available area. An App Kit fixture exercises the real adapter's first press and repeated-press filtering. The physical screen extent, audio and the parked-video signal are unresolved on the target unit; no Store release.
+
+## Media fixes for the next vehicle validation
+
+Based on the documented ID7 selector enums in leschi/mgu-media-client, video now recognizes either positive selector field as sufficient only with fresh zero speed and no contradictory selector. NP is ambiguous and never permits video on its own. Missing/stale speed, movement, renderer and background checks still block presentation. The app does not request parking-brake or vehicle-condition reads for this path.
+
+Audio can now extract AAC from an unencrypted muxed MP4 if the source has no separate compatible audio track. Only the validated audio file is handed to BMW's media service, and the old direct audio-only path remains available. The integration fixture uses a real file and the shipped decoder.

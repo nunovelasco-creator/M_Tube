@@ -3,8 +3,8 @@
 // Native power-state semantics and independent renderer interlock still require bench verification.
 const FIELDS={
  speed:{iface:'de.bmw.infotainment.vehicle.Vehicle2',instance:'1',field:'statusCarSpeed2',parse:v=>{const x=v&&v.speedVehicleCentreOfGravity;return Number.isInteger(x)&&x>=0&&x<65535?x:null;}},
- gearbox:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'statusGearboxDrive',parse:v=>{const x=v&&v.statusActualStageDrive;return x===1||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
- selection:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'DataPowerTrain2',parse:v=>{const x=v&&v.statusGearSelectionDrive;return x===3||x==='P'?'P':x===undefined||x===null?null:'not-P';}},
+ gearbox:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'statusGearboxDrive',parse:v=>{const x=v&&v.statusActualStageDrive;return x===1||x==='P'?'P':[2,3,4,'R','N','D'].indexOf(x)>=0?'not-P':null;}},
+ selection:{iface:'de.bmw.infrastructure.VehicleInformation',instance:'1',field:'DataPowerTrain2',parse:v=>{const x=v&&v.statusGearSelectionDrive;return x===3||x==='P'?'P':x===4||x==='NP'?'ambiguous':[1,2,'N','R'].indexOf(x)>=0||Number.isInteger(x)&&x>=5&&x<=13||typeof x==='string'&&/^_([1-9])$/.test(x)?'not-P':null;}},
  brake:{iface:'de.bmw.infotainment.vehicle.CDS',instance:'1',field:'statusHandBrake',parse:v=>{const x=v&&v.statusContactHandBrake;return x===2||x==='HANDBREMSE_ANGEZOGEN'?'applied':x===1||x==='HANDBREMSE_GELOEST'?'released':null;}},
  condition:{iface:'de.bmw.infrastructure.VehicleCondition',instance:'1',field:'VehicleCondition',parse:v=>{const x=v&&v.statusConditionVehicle;return [1,2,3,5,7,'PARKEN_BN_NIO','PARKEN_BN_IO','STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG','WOHNEN','PRUEFEN_ANALYSE_DIAGNOSE'].indexOf(x)>=0?'not-ready':[8,10,12,'FAHRBEREITSCHAFT_HERSTELLEN','FAHREN','FAHRBEREITSCHAFT_BEENDEN'].indexOf(x)>=0?'drive-ready':null;}},
  power:{iface:'de.bmw.infotainment.lifecycle.lifecycle.Lifecycle',instance:'Front',field:'powerStateDetailed',parse:v=>{try{const s=JSON.stringify(v);return typeof s==='string'&&s.length<=512?s:null;}catch(e){return null;}}}
@@ -12,22 +12,29 @@ const FIELDS={
 function createState(o){
  o=o||{};const now=o.now||Date.now,maxAge=1500,values=Object.create(null),veto=Object.create(null);
  function invalidate(key){delete values[key];}
- function negative(key,v){const x=FIELDS[key].parse(v);if(key==='gearbox'||key==='selection'){if(x==='P')delete veto[key];else{veto[key]=true;invalidate(key);}}else if(key==='speed'?x!==0:key==='brake'?x!=='applied':true)invalidate(key);}
+ function negative(key,v){
+  const x=FIELDS[key].parse(v);
+  if(key==='gearbox'||key==='selection'){
+   if(x==='not-P')veto[key]=true;
+   if(x==='P'||x==='ambiguous')delete veto[key];
+   invalidate(key);
+  }else if(key==='speed'?x!==0:key==='brake'?x!=='applied':true)invalidate(key);
+ }
  function observe(key,v,started){
   if(!Object.prototype.hasOwnProperty.call(FIELDS,key))throw Error('Unknown signal');
   const t=now(),x=FIELDS[key].parse(v);
   if(x===null||!Number.isFinite(started)||started>t||t-started>maxAge){invalidate(key);return false;}
-  if(key==='gearbox'||key==='selection'){if(x==='P')delete veto[key];else veto[key]=true;}
+  if(key==='gearbox'||key==='selection'){if(x==='P'||x==='ambiguous')delete veto[key];else if(x==='not-P')veto[key]=true;}
   values[key]={value:x,at:started};return true;
  }
  function value(k){const v=values[k],t=now();return v&&t>=v.at&&t-v.at<=maxAge?v.value:null;}
  function snapshot(){const s=value('speed'),g=value('gearbox'),p=value('selection'),brake=value('brake');
-  // When the platform port is absent, use positive, freshly read native BMW park evidence and an independent brake signal. An unavailable second gear getter is not treated as P. Any contradictory gear notification vetoes until a positive observation.
-  const condition=value('condition');
-  // Alternative positive OEM evidence: propulsion not ready + applied parking brake + fresh zero speed.
-  // Never authorize an unknown condition or an explicitly non-P selector through this route.
-  const nativeParked=s===0&&brake==='applied'&&(g==='P'||p==='P'||condition==='not-ready')&&g!=='not-P'&&p!=='not-P'&&!veto.gearbox&&!veto.selection;
-  return {speedKmh:s===null?null:s/64,gearbox:g,selection:p,brake:brake,condition:condition,power:value('power'),parked:s===0&&g==='P'&&p==='P'&&!veto.gearbox&&!veto.selection,nativeParked:nativeParked};}
+  // The two ID7 selector fields are alternative encodings, not independent
+  // requirements. NP alone never authorizes video. Require fresh zero speed,
+  // at least one explicit fresh P and no contradictory drive/neutral reading.
+  const parked=s===0&&(g==='P'||p==='P')&&!veto.gearbox&&!veto.selection;
+  return {speedKmh:s===null?null:s/64,gearbox:g,selection:p,brake:brake,condition:value('condition'),power:value('power'),parked:parked};}
+
  return {observe:observe,invalidate:invalidate,negative:negative,snapshot:snapshot,clear:()=>{Object.keys(values).forEach(invalidate);Object.keys(veto).forEach(k=>delete veto[k]);}};
 }
 // A bounded, non-overlapping read loop. Do not refresh authorization with an un-timestamped
@@ -46,7 +53,7 @@ function watchVehicle(ctx,onChange){
   expiry=setInterval(publish,250);
   const live=()=>running&&generation===g;
   const groups=[];
-  for(const key of Object.keys(FIELDS)){
+  for(const key of ['speed','gearbox','selection']){
    const f=FIELDS[key];let group=groups.find(x=>x.iface===f.iface&&x.instance===f.instance);
    if(!group){group={iface:f.iface,instance:f.instance,keys:[],p:null,available:false,epoch:0,revisions:Object.create(null),readable:null};groups.push(group);}
    group.keys.push(key);

@@ -65,3 +65,33 @@ test('production AV session remuxes AAC and presents decoded frames, then releas
  assert.equal(rec.videoById.size,1);
  h.stop('test-stop');assert.equal((await h.done).reason,'test-stop');assert.equal(rec.videoById.size,0);assert.equal(drop,1);
 });
+
+test('audio-only playback falls back to AAC in a public MP4 and passes only audio to the BMW adapter',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tube-muxed-audio-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const file=path.join(root,'av.mp4'),id='abcdefghijk',url='https://rr1.googlevideo.com/videoplayback?id=audio-fixture';
+ execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','1','-c:v','libx264','-c:a','aac',file]);
+ const source=resolver.chooseAudio({id,formats:[{ext:'mp4',protocol:'https',vcodec:'avc1.4d001e',acodec:'mp4a.40.2',height:360,url}]},id);
+ assert.equal(source.muxed,true);
+ assert.throws(()=>resolver.chooseAudio({id,formats:[{ext:'mp4',protocol:'https',vcodec:'avc1',acodec:'mp4a',has_drm:true,url}]},id));
+ const data=fs.readFileSync(file);
+ const transport={get(options,cb){
+  const q=new EventEmitter();let stream,cancelled=false;
+  q.setTimeout=()=>q;q.destroy=()=>{if(cancelled)return;cancelled=true;if(stream)stream.destroy();q.emit('close');};
+  setImmediate(()=>{if(cancelled)return;const range=options.headers.Range;const from=range?Number(range.slice(6).split('-')[0]):0;const end=range&&range.split('-')[1]?Math.min(Number(range.split('-')[1]),data.length-1):data.length-1;
+   stream=Readable.from([data.subarray(from,end+1)]);stream.statusCode=range?206:200;stream.headers={'content-type':'video/mp4','content-length':String(end-from+1),'content-range':'bytes '+from+'-'+end+'/'+data.length};stream.on('close',()=>q.destroy());cb(stream);
+  });return q;
+ }};
+ let playable=false;
+ const h=aac.start({root,url,muxed:source.muxed,ffmpeg:process.env.TUBEHAUS_FFMPEG||'ffmpeg',allowed:()=>true,transport,open:o=>{
+  assert.ok(o.audioOnly(o.file));assert.equal(aac.infoFile(o.file).rate,48000);playable=true;
+  return {done:Promise.resolve({reason:'ended'}),stop(){}};
+ }});
+ assert.deepEqual(await h.done,{reason:'ended'});assert.equal(playable,true);
+ assert.deepEqual(fs.readdirSync(root),['av.mp4']);
+});
+
+test('cancelling the range relay before listen settles without hanging a session',async()=>{
+ const b=relay.start({url:'https://rr1.googlevideo.com/videoplayback?id=cancel',allowed:()=>true});
+ b.stop();
+ await assert.rejects(b.ready,/unavailable/);
+});

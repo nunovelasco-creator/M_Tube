@@ -5,10 +5,11 @@ const http=require('http'),https=require('https'),crypto=require('crypto'),URL=r
 const uplink=require('./uplink'),origin=require('./resolver').streamURL;
 function start(o){
  const source=new URL(origin(o.url)),transport=o.transport||https,token='/'+crypto.randomBytes(24).toString('hex');
- const sockets=new Set(),pending=new Set();let closed=false,server,timer;
+ const sockets=new Set(),pending=new Set();let closed=false,server,timer,rejectReady;
  const allowed=()=>{try{return !closed&&o.allowed()===true;}catch(e){return false;}};
- function stop(){if(closed)return;closed=true;clearInterval(timer);pending.forEach(q=>q.destroy());sockets.forEach(s=>s.destroy());if(server)server.close();}
+ function stop(){if(closed)return;closed=true;clearInterval(timer);if(rejectReady)rejectReady(Error('Media relay unavailable'));pending.forEach(q=>q.destroy());sockets.forEach(s=>s.destroy());if(server)server.close();}
  const ready=new Promise((yes,no)=>{
+  rejectReady=no;
   server=http.createServer((q,s)=>{
    if(!allowed()||q.url!==token||q.method!=='GET'||pending.size>=4){s.writeHead(403);s.end();return;}
    const range=q.headers.range;if(range!==undefined&&!/^bytes=\d+-\d*$/.test(range)){s.writeHead(416);s.end();return;}
@@ -29,7 +30,7 @@ function start(o){
   });
   server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>s.destroy());if(!allowed()||sockets.size>6)s.destroy();});
   server.once('error',e=>{stop();no(e);});
-  server.listen(0,'127.0.0.1',()=>{if(!allowed()){stop();no(Error('Media relay unavailable'));return;}yes('http://127.0.0.1:'+server.address().port+token);});
+  server.listen(0,'127.0.0.1',()=>{if(!allowed()){stop();no(Error('Media relay unavailable'));return;}rejectReady=null;yes('http://127.0.0.1:'+server.address().port+token);});
   timer=setInterval(()=>{if(!allowed())stop();},100);
  });
  return {ready:ready,stop:stop};

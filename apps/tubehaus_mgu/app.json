@@ -67,16 +67,6 @@
       "statusGearboxDrive": "rs",
       "DataPowerTrain2": "rs",
       "_optional": "read-only gearbox and selector position; getters subject to firmware"
-    },
-    "de.bmw.infotainment.vehicle.CDS": {
-      "_instances": "1",
-      "statusHandBrake": "rs",
-      "_optional": "independent read-only parking brake confirmation"
-    },
-    "de.bmw.infrastructure.VehicleCondition": {
-      "_instances": "1",
-      "VehicleCondition": "s",
-      "_optional": "read-only positive non-drive-ready evidence when P signal unavailable"
     }
   }
 }

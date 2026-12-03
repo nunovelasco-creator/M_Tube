@@ -75,21 +75,34 @@ function startProbe(o){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
- let stopped=false,request=null,handle=null,reason='stopped';
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped';
  const allowed=()=>!stopped&&o.allowed()===true;
- function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(handle)handle.stop(reason);}
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
  const done=(async()=>{
   try{
-   request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport});
-   const data=await request.promise;request=null;
-   if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
-   info(data);if(!allowed())return {reason:reason};
-   // Only validated public audio, in a unique temporary directory for the native player.
-   fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});if(!allowed())return {reason:reason};
+   if(o.muxed){
+    if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
+    const remote=require('./media-relay');
+    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport});
+    const url=await relay.ready;if(!allowed())return {reason:reason};
+    await new Promise((resolve,reject)=>{
+     proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-f','mov','-i',url,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs','67108864','-f','mp4',file],{timeout:120000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(e):resolve();});
+    });
+    relay.stop();relay=null;
+    if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
+    infoFile(file);fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
+   }else{
+    request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport});
+    const data=await request.promise;request=null;
+    if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
+    info(data);if(!allowed())return {reason:reason};
+    fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});
+   }
+   if(!allowed())return {reason:reason};
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
-  }catch(e){return {reason:stopped?reason:'audio-source-error'};}
-  finally{try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+  }catch(e){return {reason:stopped?reason:e&&e.code==='HTTP_403'?'audio-http-403':o.muxed?'audio-remux-failed':'audio-source-error'};}
+  finally{if(relay)relay.stop();try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }

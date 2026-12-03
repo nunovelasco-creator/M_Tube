@@ -68,7 +68,16 @@ function startNativeAudio(o){
    const route=await discoverRoute();check();
    if(route.current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
    mp=await o.sig.proxy(MP,'OapGenericMedia');check();await readyProxy(mp);check();
-   const answer=await call(am,'connect',{sourceID:route.src,sinkID:route.sink});
+   const connect=()=>call(am,'connect',{sourceID:route.src,sinkID:route.sink});
+   let answer=await connect();
+   // An MGU may still be releasing the media route from the preceding track.
+   // Retry only an explicit temporary refusal, and never take an existing connection.
+   if(answer&&(answer.amError==='E_NOT_POSSIBLE'||answer.amError===7)){
+    check();await wait(1000);check();
+    const current=await connections();check();
+    if(current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
+    answer=await connect();
+   }
    if(!answer||(answer.amError!==undefined&&answer.amError!==0&&answer.amError!=='E_OK')||!id(answer.mainConnectionID))throw Error('Audio manager refused connection');
    conn=answer.mainConnectionID;check();
    let ready=false;

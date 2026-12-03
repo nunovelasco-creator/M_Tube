@@ -61,7 +61,7 @@ function createScreen(o){
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-fullscreen'&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,H,prefs.backgroundStyle))cv.fillRect(0,0,W,H,'#15181d');}else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(0,0,W,74,'#13161b');cv.fillRect(0,75,220,525,'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,71,W/3,3,c));
-  function label(s,x,y,size,color){cv.text(s,x,y,prefs.font==='large'?size+2:size,color,{literal:true});}
+  function label(s,x,y,size,color){cv.text(String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/…/g,'...').replace(/·/g,'-'),x,y,prefs.font==='large'?size+2:size,color,{literal:true});}
   if(prefs.logo==='on')label('TubeHaus',28,45,34,'#f2f5fa');label('MGU V3.3',225,45,19,'#9eb0c4');
   const cur=n.current(),cat=cur.route==='settings'&&model.categories.find(r=>r[0]===category);label(backgroundMenu&&cur.route==='settings'?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route),246,113,28,prefs.theme==='light'?'#1a2633':'#f2f5fa');
   if(playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,113,24,'#f2f5fa');
@@ -83,7 +83,7 @@ function createScreen(o){
   });
   if(data.searchState==='loading'&&cur.route==='search')label(t('searching'),1040,575,18,'#9eb0c4');
   if(data.media&&data.media.kind==='audio'&&data.media.item)label('♫  '+String(data.media.item.title||'').slice(0,65),246,570,19,'#51b7e7');
-  if(data.error)label(data.error==='native-video-unavailable'?(pt()?'Vídeo indisponível: verificar motor e estado do veículo':'Video unavailable: check engine and vehicle state'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,592,17,'#f5ac98');
+  if(data.error)label(data.error==='native-video-unavailable'?(pt()?'Reprodução de vídeo indisponível':'Video playback unavailable'):data.error==='search-unavailable'?t('failed'):data.error==='keyboard-unavailable'?(pt()?'Teclado indisponível':'Keyboard unavailable'):String(data.error).slice(0,95),246,592,17,'#f5ac98');
   return targets.slice();
  }
  function tap(x,y){const b=targets.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);if(!b)return false;focusId=b.id;b.action();return true;}

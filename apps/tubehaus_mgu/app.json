@@ -26,6 +26,7 @@
   "signals": {
     "org.genivi.am.commandinterface.CommandControl": {
       "_instances": "1",
+      "listOfMainConnections": "r",
       "_methods": [
         "connect",
         "disconnect",

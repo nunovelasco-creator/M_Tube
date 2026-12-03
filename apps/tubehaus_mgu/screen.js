@@ -61,7 +61,21 @@ function createScreen(o){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   if(id!==mediaId){expanded=false;mediaId=id;if(id){n.reset();focusId='video-window';}}
   targets=layout(data);if(!targets.some(x=>x.id===focusId))focusId='search';
-  if(expanded){cv.fillRect(0,0,W,H,'#000000');o.drawVideo(cv,{x:12,y:38,w:W-24,h:H-38});return targets.slice();}
+  if(expanded){
+   const p=cv.place;
+   if(cv.own&&p&&p.full&&typeof cv.xf==='function'&&[p.w,p.h,p.scale,p.ox,p.oy].every(Number.isFinite)&&p.w>0&&p.h>0&&p.scale>0){
+    // Use the area granted by the native compositor; do not change any vehicle or renderer gate.
+    cv.chrome=null;
+    void cv.extra;
+    cv.xf(1,0,0);cv.fillRect(0,0,p.w,p.h,'#000000');
+    o.drawVideo(cv,{x:0,y:0,w:p.w,h:p.h});
+    cv.xf();
+    Object.assign(targets[0],{x:-p.ox/p.scale,y:-p.oy/p.scale,w:p.w/p.scale,h:p.h/p.scale});
+   }else{
+    cv.fillRect(0,0,W,H,'#000000');o.drawVideo(cv,{x:12,y:38,w:W-24,h:H-38});
+   }
+   return targets.slice();
+  }
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-fullscreen'&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,H,prefs.backgroundStyle))cv.fillRect(0,0,W,H,'#15181d');}else cv.fillRect(0,0,W,H,prefs.theme==='light'?'#dce1e7':'#101216');cv.fillRect(12,38,W-24,pageY(74)-38,'#13161b');cv.fillRect(12,pageY(75),208,H-pageY(75),'#14171c');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(i*W/3,pageY(71),W/3,3,c));
@@ -95,6 +109,7 @@ function createScreen(o){
   const mediaErrors={
    'video-lifecycle':['Vídeo: estado de alimentação indisponível','Video: power state unavailable'],
    'audio-source-unavailable':['Áudio: a fonte não forneceu uma faixa compatível','Audio: no compatible track from the source'],
+   'audio-route-discovery':['Áudio: a unidade não confirmou a ligação aos altifalantes','Audio: speaker route unavailable'],
    'audio-lifecycle':['Áudio: estado de alimentação indisponível','Audio: power state unavailable'],
    'video-focus':['Vídeo: a aplicação perdeu o foco','Video: the application lost focus'],
    'video-park-signal':['Vídeo: não foi possível confirmar estacionamento','Video: park state not confirmed'],

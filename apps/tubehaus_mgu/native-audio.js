@@ -18,13 +18,43 @@ function startNativeAudio(o){
  function check(){if(!allowed())throw Error('Audio session cancelled');}
  function list(v){if(Array.isArray(v))return v;if(v&&typeof v==='object'){for(const k of Object.keys(v))if(Array.isArray(v[k]))return v[k];}throw Error('Unexpected audio manager response');}
  function call(p,m,a){return o.sig.call(p,m,a||{},3000);}
+ // Prefer the firmware's standard read-only field; some ID7 catalogs do
+ // not expose a method named getListMainConnections at all.
+ async function connections(){
+  if(am&&typeof am.getValue==='function'){
+   try{return list(await am.getValue('listOfMainConnections',1200));}
+   catch(e){}
+  }
+  return list(await call(am,'getListMainConnections'));
+ }
+ async function discoverRoute(){
+  let sources,sinks;
+  try{
+   sources=list(await call(am,'getListMainSources'));check();
+   sinks=list(await call(am,'getListMainSinks'));check();
+  }catch(e){
+   check();
+   // This fallback is specific to the ID7 OapGenericMedia route. Require
+   // the standard field to be readable before making any connection.
+   if(!am||typeof am.getValue!=='function')throw Error('audio-route-discovery');
+   let current;
+   try{current=list(await am.getValue('listOfMainConnections',1200));}
+   catch(e){throw Error('audio-route-discovery');}
+   check();
+   return {src:1046,sink:1024,current:current};
+  }
+  const src=sources.find(x=>x&&typeof x.name==='string'&&/^oap.?generic.?media$/i.test(x.name));
+  const sink=sinks.find(x=>x&&typeof x.name==='string'&&/^mediasink.?front$/i.test(x.name));
+  if(!src||!sink||!id(src.sourceID)||!id(sink.sinkID))throw Error('audio-route-discovery');
+  return {src:src.sourceID,sink:sink.sinkID,current:await connections()};
+ }
  function readyProxy(p){if(typeof o.sig.onAvailable!=='function')return Promise.resolve();return new Promise((resolve,reject)=>{let done=false;const timer=setTimeout(()=>end(Error('Native service unavailable')),8000);function end(e){if(done)return;done=true;clearTimeout(timer);e?reject(e):resolve();}try{Promise.resolve(o.sig.onAvailable(p,on=>{if(on===true)end();})).catch(end);}catch(e){end(e);}});}
  async function button(b){check();await call(mp,'sendButtonEvent',{button:b,action:'PRESS'});await call(mp,'sendButtonEvent',{button:b,action:'RELEASE'});check();}
  function id(v){return Number.isInteger(v)&&v>=0&&v<=65535;}
  async function release(){
   if(cleanup)return cleanup;
   cleanup=(async()=>{
-   if(mp&&playRequested&&conn!==null){try{const current=list(await call(am,'getListMainConnections'));if(current.some(connected)){await call(mp,'sendButtonEvent',{button:'PAUSE',action:'PRESS'});await call(mp,'sendButtonEvent',{button:'PAUSE',action:'RELEASE'});}}catch(e){}}
+   if(mp&&playRequested&&conn!==null){try{const current=await connections();if(current.some(connected)){await call(mp,'sendButtonEvent',{button:'PAUSE',action:'PRESS'});await call(mp,'sendButtonEvent',{button:'PAUSE',action:'RELEASE'});}}catch(e){}}
    if(am&&conn!==null){const c=conn;conn=null;try{await call(am,'disconnect',{mainConnectionID:c});}catch(e){reason='release-error';}}
    if(watch)clearInterval(watch);watch=null;
    for(const p of [mp,am]){if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
@@ -35,22 +65,17 @@ function startNativeAudio(o){
  async function run(){
   try{
    check();am=await o.sig.proxy(AM,'1');check();await readyProxy(am);check();
-   const sources=list(await call(am,'getListMainSources'));check();
-   const sinks=list(await call(am,'getListMainSinks'));check();
-   const connections=list(await call(am,'getListMainConnections'));check();
-   const src=sources.find(x=>typeof x.name==='string'&&/^oap.?generic.?media$/i.test(x.name));
-   const sink=sinks.find(x=>typeof x.name==='string'&&/^mediasink.?front$/i.test(x.name));
-   if(!src||!sink||!id(src.sourceID)||!id(sink.sinkID))throw Error('Native BMW audio source unavailable');
-   if(connections.some(c=>c.sourceID===src.sourceID))throw Error('OAP audio already owned by another session');
+   const route=await discoverRoute();check();
+   if(route.current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
    mp=await o.sig.proxy(MP,'OapGenericMedia');check();await readyProxy(mp);check();
-   const answer=await call(am,'connect',{sourceID:src.sourceID,sinkID:sink.sinkID});
+   const answer=await call(am,'connect',{sourceID:route.src,sinkID:route.sink});
    if(!answer||(answer.amError!==undefined&&answer.amError!==0&&answer.amError!=='E_OK')||!id(answer.mainConnectionID))throw Error('Audio manager refused connection');
    conn=answer.mainConnectionID;check();
    let ready=false;
-   for(let i=0;i<20;i++){check();const current=list(await call(am,'getListMainConnections'));check();if(current.some(connected)){ready=true;break;}await wait(250);}
+   for(let i=0;i<20;i++){check();const current=await connections();check();if(current.some(connected)){ready=true;break;}await wait(250);}
    if(!ready)throw Error('BMW audio connection not active');
    playRequested=true;
-   const played=await call(mp,'playFile',{path:file,languageCode:0});check();
+   const played=await call(mp,'playFile',{path:file,languageCode:0x756e64});check();
    if(played&&(played.error||(played.EntError!==undefined&&played.EntError!=='OK'&&played.EntError!==0)))throw Error('Player refused file');
    // No video surface is opened. Visibility does not participate in audio authorization.
    let busy=false,seenPlaying=false,retried=false,seeked=false,started=Date.now();
@@ -59,7 +84,7 @@ function startNativeAudio(o){
      if(!allowed()){if(!stopped){stopped=true;reason='audio-authorization-lost';}clearInterval(watch);watch=null;resolve();return;}
      if(busy)return;busy=true;
      try{
-      const current=list(await call(am,'getListMainConnections'));
+      const current=await connections();
       if(stopped)return;
       if(!current.some(c=>c.mainConnectionID===conn)){conn=null;clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(!current.some(connected)){clock=null;stopped=true;reason='audio-focus-lost';return;}

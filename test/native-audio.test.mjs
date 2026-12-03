@@ -26,3 +26,23 @@ test('existing shared audio route is never disconnected',async t=>{
  const sig={proxy:async()=>({shutdown:async()=>{}}),call:async(p,m)=>{if(m==='getListMainSources')return [{name:'OapGenericMedia',sourceID:1046}];if(m==='getListMainSinks')return [{name:'MediaSink_Front',sinkID:1024}];if(m==='getListMainConnections')return [{sourceID:1046,mainConnectionID:99,connectionState:2}];writes++;throw Error('unexpected write');}};
  const h=audio.startNativeAudio({root,file,sig,allowed:()=>true,audioOnly:()=>true});assert.equal((await h.done).reason,'OAP audio already owned by another session');assert.equal(writes,0);
 });
+test('ID7 read-only field works without list methods and stops only the app route',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-audio-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const file=path.join(root,'track.m4a');fs.writeFileSync(file,'fixture');
+ const foreign={sourceID:55,mainConnectionID:66,connectionState:2};let owned=false;const writes=[];
+ const sig={proxy:async name=>({getValue:async field=>{
+  if(field==='listOfMainConnections')return {data:owned?[foreign,{sourceID:1046,sinkID:1024,mainConnectionID:88,connectionState:2}]:[foreign]};
+  if(field==='playerState')return 'PLAYER_STATE_PLAY';if(field==='currentItemTime')return {elapsed:250};
+  throw Error(name+' unexpected field');
+ }}),call:async(p,m,a)=>{
+  if(m.startsWith('getList'))throw Error('not in ID7 config');
+  writes.push([m,a]);
+  if(m==='connect'){assert.deepEqual(a,{sourceID:1046,sinkID:1024});owned=true;return {amError:'E_OK',mainConnectionID:88};}
+  if(m==='playFile'){assert.equal(a.languageCode,7695972);return {EntError:'OK'};}
+  if(m==='disconnect')owned=false;
+ }};
+ const h=audio.startNativeAudio({root,file,sig,allowed:()=>true,audioOnly:()=>true});
+ t.after(()=>h.stop('cleanup'));for(let i=0;i<30&&!h.ownsAudioFocus();i++)await sleep(50);
+ assert.ok(h.ownsAudioFocus());h.stop('test-stop');assert.equal((await h.done).reason,'test-stop');
+ assert.deepEqual(writes.filter(([m])=>m==='disconnect'),[['disconnect',{mainConnectionID:88}]]);
+});

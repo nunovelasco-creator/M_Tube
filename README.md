@@ -15,3 +15,11 @@ Independent project; not affiliated with BMW, TubeHaus or YouTube.
 The published V3.4 is not vehicle-validated: the user saw `authorization-lost`, `video-presentation-unavailable`, `audio-unavailable`, empty thumbnails, the BMW header still visible, and dead controls after reopening. Do not treat successful desktop A/V as proof of in-car playback.
 
 This follow-up separates page close from permanent shutdown, restores the M mark, keeps the renderer session alive between UI changes, transmits images in the correct native dialect and distinguishes failure conditions without relaxing the presentation checks. Native audio and online video output, in-vehicle thumbnails and final fullscreen geometry still need confirmation. Do not promote this branch to the Store based on bench tests alone.
+
+## ID7 reference comparison
+
+RideTube's native playback uses the CommandControl `listOfMainConnections` field, not a mandatory application-specific list method, and opens an AAC file through BMW's OapGenericMedia route. TubeHaus now supports that field and the known ID7 route if discovery is unavailable, with ownership checks and without disconnecting other apps. TubeHaus does not depend on RideTube's service or BUBE. Its current AAC staging already makes the file readable by the media player; this does not prove that the BMW service can read the entire path on every MGU.
+
+RideTube uses the compositor-provided area and suppresses its own header while playing. eDrive uses the App Kit geometry and targets for ordinary navigation. TubeHaus now uses the compositor dimensions in its expanded player; the windowed UI continues to use the App Kit geometry. This is not a request for a larger system surface or a change to the parking/renderer interlock.
+
+References: [RideTube source](https://github.com/JustAnotherPU/ridetube/tree/3aa3667ee1e3d3543cb69e4885b1dc6fd28632b2); [eDrive source](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/edrive); [BUBE releases](https://github.com/Drake1804/bube-releases).

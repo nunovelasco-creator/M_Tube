@@ -47,3 +47,13 @@ test('Portuguese settings retain accents and never show unimplemented options',(
  assert.ok(!options.some(b=>b.id==='option-captions'||b.id==='settings-next'));
  assert.ok(!labels.some(x=>/Pending|Por integrar/.test(x)));
 });
+test('fullscreen draws in the granted compositor area, with the right exit target',()=>{
+ const n=navigation.createNavigation(),frames=[],xforms=[];
+ const cv={own:true,chrome:{},place:{x:80,y:0,w:1680,h:720,scale:1.04,ox:22,oy:76,full:true},xf(...a){xforms.push(a);},fillRect(){},roundRect(){},line(){},circle(){},arc(){},text(){}};
+ const ui=screen.createScreen({navigation:n,search(){},shutdown(){},video(){},drawVideo:(c,r)=>frames.push(r)});
+ const data={media:{kind:'video',state:'playing',item:{id:'abcdefghijk'}}};
+ ui.draw(cv,data);ui.activate('video-window');ui.draw(cv,data);
+ assert.equal(cv.chrome,null);assert.deepEqual(xforms,[[1,0,0],[]]);
+ assert.deepEqual(frames.at(-1),{x:0,y:0,w:1680,h:720});
+ assert.equal(ui.hit(20,-12),'video-fullscreen');
+});

@@ -15,7 +15,7 @@ function createScreen(o){
  function fullScreen(){return expanded;}
  const pt=()=>language()==='pt-PT',t=k=>i18n.t(language(),k);
  function title(k){return k==='music'?(pt()?'Música':'Music'):k==='resume'?(pt()?'Retomar':'Resume'):t(k);}
- function usable(r,data){return r[0]==='version'||(Array.isArray(r[3])&&model.available(r[0],data.capabilities));}
+ function usable(r,data){return r[0]==='version'||r[0]==='audioProbe'&&data.capabilities&&data.capabilities.audioProbe===true||(Array.isArray(r[3])&&model.available(r[0],data.capabilities));}
  function layout(data){
   const cur=n.current(),out=[];
   function add(id,x,y,w,h,label,icon,action,active){out.push({id:id,x:x,y:pageY(y),w:w,h:pageY(y+h)-pageY(y),label:label,icon:icon,action:action,active:!!active});}
@@ -110,6 +110,8 @@ function createScreen(o){
    'video-lifecycle':['Vídeo: estado de alimentação indisponível','Video: power state unavailable'],
    'audio-source-unavailable':['Áudio: a fonte não forneceu uma faixa compatível','Audio: no compatible track from the source'],
    'audio-route-discovery':['Áudio: a unidade não confirmou a ligação aos altifalantes','Audio: speaker route unavailable'],
+   'audio-route-unavailable':['Áudio: serviço nativo indisponível','Audio: native service unavailable'],
+   'audio-test-timeout':['Teste local: o leitor BMW não terminou a faixa','Local test: BMW player did not finish the sample'],
    'audio-lifecycle':['Áudio: estado de alimentação indisponível','Audio: power state unavailable'],
    'video-focus':['Vídeo: a aplicação perdeu o foco','Video: the application lost focus'],
    'video-park-signal':['Vídeo: não foi possível confirmar estacionamento','Video: park state not confirmed'],

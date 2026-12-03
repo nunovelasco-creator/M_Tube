@@ -54,3 +54,16 @@ test('Power closes the page, releases multimedia and allows native controls on t
  await new Promise(r=>setImmediate(r));assert.equal(searches,1);assert.equal(host.data().items[0].id,b.id);
  assert.equal(await host.audio(b),true);await host.shutdown();
 });
+
+test('local sound probe can be launched from About without a query and is never added to history',async t=>{
+ const dir=fixture(t),items=[];let finish;
+ const app=appModel.createApplication({dir,capabilities:{audioProbe:true},openAudio:async item=>{
+   items.push(item);return {done:new Promise(r=>finish=r),stop:r=>finish({reason:r}),position:()=>1};
+ }});
+ app.draw(cv);assert.equal(app.activate('rail-settings'),true);
+ app.draw(cv);assert.equal(app.activate('settings-about'),true);
+ app.draw(cv);assert.equal(app.activate('option-audioProbe'),true);
+ await new Promise(r=>setImmediate(r));assert.equal(items[0].localProbe,true);
+ finish({reason:'ended'});await new Promise(r=>setImmediate(r));assert.deepEqual(app.data().history,[]);
+ await app.shutdown();
+});

@@ -25,3 +25,9 @@ RideTube uses the compositor-provided area and suppresses its own header while p
 References: [RideTube source](https://github.com/JustAnotherPU/ridetube/tree/3aa3667ee1e3d3543cb69e4885b1dc6fd28632b2); [eDrive source](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/edrive); [BUBE releases](https://github.com/Drake1804/bube-releases).
 
 V3.4.1 is published to the Store for the owner's in-car test. It is not a claim that playback or fullscreen have been verified on the car.
+
+## V3.4.1 vehicle result
+
+The user confirmed `video-park-signal` before video presentation and `audio-source-unavailable` before the native speaker route was opened. Search worked, but thumbnails were blank. The fullscreen player was not reached, so the photos are not a test of the fullscreen renderer.
+
+This development branch removes the app's vehicle power read from the audio-only path (normal native media ownership and app shutdown still apply), adds a manually invoked offline AAC sound probe in Settings > About, and uses validated thumbnail URLs from the search results with JPEG CDN fallback. Video retains its parking and foreground checks. No new Store publication. Public audio source availability and physical playback are unverified.

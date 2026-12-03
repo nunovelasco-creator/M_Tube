@@ -57,6 +57,21 @@ function infoFile(file){
   return parse({length:size,toString:(enc,p,e)=>get(p,e-p).toString(enc),readUInt32BE:p=>get(p,4).readUInt32BE(0),readUInt16BE:p=>get(p,2).readUInt16BE(0)});
  }finally{fs.closeSync(fd);}
 }
+// Local probe uses the same validated file and native route as online audio.
+function startProbe(o){
+ if(o.allowed()!==true)throw Error('audio-route-unavailable');
+ const data=require('./audio-test-tone')();info(data);
+ const dir=fs.mkdtempSync(path.join(o.root,'aac-probe-')),file=path.join(dir,'track.m4a');
+ let handle=null,timer;
+ function cleanup(){clearTimeout(timer);try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+ try{
+  fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});
+  handle=o.open({root:dir,file:file,allowed:o.allowed,audioOnly:f=>f===file&&o.allowed()===true,position:0});
+  timer=setTimeout(()=>handle.stop('audio-test-timeout'),12000);
+  const done=Promise.resolve(handle.done).then(r=>{cleanup();return r;},e=>{cleanup();throw e;});
+  return {done:done,stop:r=>handle.stop(r),ownsAudioFocus:()=>handle.ownsAudioFocus&&handle.ownsAudioFocus(),position:()=>handle.position&&handle.position()};
+ }catch(e){cleanup();throw e;}
+}
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
@@ -78,4 +93,4 @@ function start(o){
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }
-module.exports={info:info,infoFile:infoFile,start:start};
+module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe};

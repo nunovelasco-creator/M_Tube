@@ -35,7 +35,8 @@ function fetchBytes(o){
   if(err)reject(err);else resolve(b);
  }
  function allowed(){try{return o.allowed()===true;}catch(e){return false;}}
- timer=setTimeout(()=>finish(Error('Media request timeout')),30000);
+ const timeout=Number.isInteger(o.timeout)?Math.max(1000,Math.min(30000,o.timeout)):30000;
+ timer=setTimeout(()=>finish(Error('Media request timeout')),timeout);
  watch=setInterval(()=>{if(!allowed())finish(Error('Authorization lost'));},100);
  try{
   const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};

@@ -14,7 +14,7 @@ function umpInt(buf,i){
  return [value,i+n];
 }
 function header(buf){
- let i=0,id=null,itag=null;
+ let i=0,id=null,itag=null,offset=null,init=null;
  function varint(){
   const start=i;let v=0;
   for(let n=0;n<10&&i<buf.length;n++){
@@ -27,12 +27,14 @@ function header(buf){
  while(i<buf.length){
   const key=varint()[0],field=Math.floor(key/8),wire=key%8;
   if(!Number.isSafeInteger(key)||field<1||field>0x1fffffff)throw Error('sabr-malformed-header');
-  if(field===1||field===3){
+  if(field===1||field===3||field===6||field===8){
    if(wire!==0)throw Error('sabr-malformed-header');
    const value=varint()[0];
    if(!Number.isSafeInteger(value))throw Error('sabr-invalid-track');
    if(field===1){if(id!==null)throw Error('sabr-duplicate-field');id=value;}
-   else{if(itag!==null)throw Error('sabr-duplicate-field');itag=value;}
+   else if(field===3){if(itag!==null)throw Error('sabr-duplicate-field');itag=value;}
+   else if(field===6){if(offset!==null)throw Error('sabr-duplicate-field');offset=value;}
+   else{if(init!==null||value>1)throw Error('sabr-invalid-init');init=value===1;}
   }else if(wire===0)varint();
   else if(wire===1)i+=8;
   else if(wire===5)i+=4;
@@ -41,7 +43,8 @@ function header(buf){
   if(i>buf.length)throw Error('sabr-malformed-header');
  }
  if(id===null||id>255||itag===null||itag<1||itag>0x7fffffff)throw Error('sabr-invalid-track');
- return {id:id,itag:itag};
+ if(init&&offset!==null&&offset!==0)throw Error('sabr-invalid-init');
+ return {id:id,itag:itag,offset:init?0:offset};
 }
 function create(){
  const input=queue.createFrameBuffer(MAX_PART+10), active=new Map(), ready=[];
@@ -52,7 +55,7 @@ function create(){
    if(body.length>4096||active.size>=32)throw Error('sabr-header-limit');
    const h=header(body);
    if(active.has(h.id))throw Error('sabr-duplicate-header');
-   active.set(h.id,{itag:h.itag,chunks:[],bytes:0});return;
+   active.set(h.id,{itag:h.itag,offset:h.offset,chunks:[],bytes:0});return;
   }
   if(type!==PART.DATA&&type!==PART.END)return;
   const seg=active.get(body[0]);
@@ -95,7 +98,7 @@ function create(){
    if(finished)throw Error('sabr-closed');
    finished=true;
    if(pending||input.size()||active.size||!ready.length)throw Error('sabr-incomplete-response');
-   return ready.map(s=>({itag:s.itag,data:Buffer.concat(s.chunks,s.bytes)}));
+   return ready.map(s=>({itag:s.itag,offset:s.offset,data:Buffer.concat(s.chunks,s.bytes)}));
   }
  };
 }

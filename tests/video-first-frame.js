@@ -17,11 +17,25 @@ async function run(){
  }
  const initial={height:360,fps:25,container:'mp4',codec:'h264'};
  if(sabrMode){
-  const v=track('0:v:0','copy'),a=track('0:a:0','copy'),input=Buffer.concat([
-   wrap(20,[8,1,24,18]),wrap(20,[8,2,24,140,1]),
-   wrap(21,Buffer.concat([Buffer.from([1]),v.slice(0,200)])),
-   wrap(21,Buffer.concat([Buffer.from([2]),a])),wrap(22,[2]),
-   wrap(21,Buffer.concat([Buffer.from([1]),v.slice(200)])),wrap(22,[1])]);
+  const v=track('0:v:0','copy'),a=track('0:a:0','copy');
+  function varint(n){const b=[];while(n>=128){b.push((n%128)+128);n=Math.floor(n/128);}return [...b,n];}
+  function split(b){for(let i=0;i<b.length;i+=b.readUInt32BE(i)){
+   if(b.toString('ascii',i+4,i+8)==='moof')return [b.slice(0,i),b.slice(i)];
+  }throw Error('Missing fragmented MP4');}
+  function segment(header,tag,offset,data,init){
+   return Buffer.concat([wrap(20,[8,header,24,...varint(tag),48,...varint(offset),64,init?1:0]),
+    wrap(21,Buffer.concat([Buffer.from([header]),data])),wrap(22,[header])]);
+  }
+  const [vi,vm]=split(v),[ai,am]=split(a);
+  const input=Buffer.concat([segment(1,18,vi.length,vm,false),segment(2,140,ai.length,am,false),
+   segment(3,18,0,vi,true),segment(4,140,0,ai,true)]);
+  const stage=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-input.js')).stage;
+  for(const delta of [-1,1]){
+   const wrong=Buffer.concat([segment(1,18,vi.length+delta,vm,false),segment(2,140,ai.length,am,false),
+    segment(3,18,0,vi,true),segment(4,140,0,ai,true)]);
+   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),/discontinuity/);
+  }
+  assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   networkReply=input;
   initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));

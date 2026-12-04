@@ -8,10 +8,17 @@ function stage(source,dir,allowed){
     tracks.video<1||tracks.audio<1||tracks.video===tracks.audio||!Array.isArray(source.sabrResponse)||source.sabrResponse.length<1||source.sabrResponse.length>4096)throw Error('SABR media selection unavailable');
  const parser=reader.create();const check=()=>{if(!allowed())throw Error('SABR session closed');};
  source.sabrResponse.forEach(chunk=>{check();parser.push(chunk);});
- const chunks=parser.finish(),video=chunks.filter(x=>x.itag===tracks.video).map(x=>x.data),audio=chunks.filter(x=>x.itag===tracks.audio).map(x=>x.data);
+ const chunks=parser.finish(),video=chunks.filter(x=>x.itag===tracks.video),audio=chunks.filter(x=>x.itag===tracks.audio);
  function mp4(parts){
   if(!parts.length)throw Error('SABR track missing');
-  const data=Buffer.concat(parts);
+  // Assemble by the declared byte range, not by the order fragments finish.
+  if(parts.length>1||parts[0].offset!==null){
+   if(parts.some(x=>x.offset===null))throw Error('SABR MP4 offset missing');
+   parts.sort((a,b)=>a.offset-b.offset);
+   let next=0;
+   for(const p of parts){if(p.offset!==next)throw Error('SABR MP4 discontinuity');next+=p.data.length;}
+  }
+  const data=Buffer.concat(parts.map(p=>p.data));
   let at=0,init=false,media=false;
   while(at<data.length){
    if(data.length-at<8)throw Error('SABR MP4 boundary invalid');

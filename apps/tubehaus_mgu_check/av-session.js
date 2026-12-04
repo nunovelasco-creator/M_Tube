@@ -2,13 +2,13 @@
 // Independent bounded AV trial: local AAC through BMW, frames through GPU transport.
 // No other player app, no firmware modifications, no override of vehicle or foreground gates.
 const fs=require('fs'),path=require('path'),child=require('child_process');
-const relay=require('./media-relay'),aac=require('./aac-file'),output=require('./video-output'),frames=require('./frame-buffer');
+const relay=require('./media-relay'),aac=require('./aac-file'),output=require('./video-output'),frames=require('./frame-buffer'),sabr=require('./sabr-input');
 // The 4K source is decoded and fitted to the 720-line ID7 panel. Keep raw queues bounded.
 function profile(source){const h=source.height>=720?720:360,w=h*16/9,fps=Math.min(30,Math.max(1,Math.round(Number(source.fps)||30)));return {w:w,h:h,fps:fps};}
 function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');
- let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null;
+ let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null,staged=null;
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
@@ -53,13 +53,19 @@ function start(o){
    timer=setInterval(()=>{if(!allowed())stop(blockReason());},50);
    request=o.resolve(allowed);const source=await request.promise;request=null;check();
    const p=profile(source);W=p.w;H=p.h;FPS=p.fps;SIZE=W*H*3/2;buf=frames.createFrameBuffer(SIZE*12);black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);format=source.container==='webm'?'matroska':'mov';if(o.report)o.report({sourceHeight:source.height,codec:source.codec,outputWidth:W,outputHeight:H,fps:FPS});
-   videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
-   const urls=await Promise.all([videoRelay.ready,audioRelay.ready]);check();videoURL=urls[0];
+   let urls;
+   if(source.sabrResponse){
+    staged=sabr.stage(source,dir,allowed);urls=[staged.video,staged.audio];
+   }else{
+    videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
+    urls=await Promise.all([videoRelay.ready,audioRelay.ready]);
+   }
+   check();videoURL=urls[0];
    surface=output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});
    // Independent audio and video pipelines: begin decoding while the validated
    // audio file is prepared. The first frame holds still until the audio clock starts.
    decode();
-   soundReady=(async()=>{await extract(urls[1]);check();audioRelay.stop();aac.infoFile(audio);
+   soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();aac.infoFile(audio);
     fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);})();
    const picture=(async()=>{
     const deadline=Date.now()+15000;
@@ -76,7 +82,7 @@ function start(o){
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;
   }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||String(e&&e.message||'av-error').slice(0,120)};}
-  finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});for(const f of [audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
+  finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
  return {done:done,stop:stop,position:()=>lastPos,ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
 }

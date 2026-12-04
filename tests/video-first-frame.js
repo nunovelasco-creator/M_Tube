@@ -8,7 +8,8 @@ async function run(){
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
  const fixture=fs.readFileSync(file);
  const direct=process.argv.includes('--youtube-direct');
- const sabrNet=process.argv.includes('--sabr-network');
+ const sabrQuick=process.argv.includes('--sabr-quickjs');
+ const sabrNet=sabrQuick||process.argv.includes('--sabr-network');
  const sabrMode=sabrNet||process.argv.includes('--sabr');
  let networkReply;
  function ump(n){if(n<128)return Buffer.from([n]);if(n<16384)return Buffer.from([128+(n&63),n>>6]);return Buffer.from([192+(n&31),(n>>5)&255,n>>13]);}
@@ -69,12 +70,12 @@ async function run(){
    {itag:140,mimeType:'audio/mp4; codecs="mp4a.40.2"'}
   ]}
  }));
- let nCalls=0,status=200;
+ let nCalls=0,status=200,page=mockPage;
  const testNetwork={
   get(opts,receive){
    assert.strictEqual(opts.hostname,'www.youtube.com');assert.strictEqual(opts.method,'GET');nCalls++;
    const req=new EventEmitter();req.destroy=()=>{};
-   process.nextTick(()=>reply(receive,200,mockPage,'text/html'));return req;
+   process.nextTick(()=>reply(receive,200,page,'text/html'));return req;
   },
   request(opts,receive){
    assert.strictEqual(opts.hostname,'test.googlevideo.com');
@@ -105,9 +106,11 @@ async function run(){
   }
  };
  assert.throws(()=>directPlayer.start(id,{allowed:()=>true}),/video-native-unavailable/);
+ const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,
+  dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}});
  const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
   allowed:()=>gate,blockedReason:()=>gate?'':'display-no-longer-available',transport,
-  resolve:allowed=>sabrNet?resolver.startup(id,{allowed:allowed,transport:testNetwork}):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
+  resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,640);assert.strictEqual(h,360);}},
   redraw:()=>{
    if(!registered.size)return;
@@ -140,12 +143,17 @@ async function run(){
   if(sabrNet){
    assert.strictEqual(nCalls,2);
    status=403;
-   await assert.rejects(resolver.startup(id,{allowed:()=>true,transport:testNetwork}).promise,e=>e.code==='HTTP_403');
+   await assert.rejects(requestSegment(()=>true).promise,e=>e.code==='HTTP_403');
    assert.strictEqual(nCalls,4,'a denial must not retry or use another endpoint');
+   if(sabrQuick){
+    page=Buffer.from('<html>no player</html>');
+    await assert.rejects(requestSegment(()=>true).promise,e=>e.code==='SEGMENTED_ROUTE_MISSING');
+    assert.strictEqual(nCalls,5,'without segmented metadata no media POST is made');
+   }
    const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }
-  console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
+  console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrQuick?'QuickJS and SABR startup over simulated HTTPS':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
  }finally{session.stop('test-end');await session.done;}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>{

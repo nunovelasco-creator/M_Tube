@@ -2,6 +2,7 @@
 // Bounded first-response request. No session credentials, alternate identities,
 // redirects, retries, or interpretation of server protection messages.
 const media=require('./public-media'),net=require('./online-audio'),URL=require('url').URL;
+const quickjs=require('./quickjs-public-page');
 const LIMIT=16*1024*1024,PAGE=4*1024*1024;
 function field(n,type){return integer(String(n*8+type));}
 function integer(s){
@@ -49,8 +50,17 @@ function startup(id,o){
  let cancelled=false,current=null;
  const allowed=()=>!cancelled&&o.allowed()===true;
  const promise=(async()=>{
-  current=net.fetchBytes({url:media.watchUrl(id),mime:['text/html'],limit:PAGE,timeout:12000,allowed:allowed,transport:o.transport});
-  const html=await current.promise;
+  let html;
+  if(o.quickjs===true){
+   current=quickjs.start(id,{allowed:allowed,transport:o.transport,dependencies:o.dependencies,includePage:true});
+   const metadata=await current.promise;
+   if(metadata.kind!=='segmented-metadata'||!Buffer.isBuffer(metadata.page))
+    throw Object.assign(Error('No public segmented route'),{code:'SEGMENTED_ROUTE_MISSING'});
+   html=metadata.page;
+  }else{
+   current=net.fetchBytes({url:media.watchUrl(id),mime:['text/html'],limit:PAGE,timeout:12000,allowed:allowed,transport:o.transport});
+   html=await current.promise;
+  }
   if(!allowed())throw Error('SABR request cancelled');
   const selected=select(html.toString('utf8'),id);
   current=net.fetchBytes({url:selected.endpoint,body:selected.body,sabr:true,mime:['application/vnd.yt-ump'],limit:LIMIT,timeout:15000,allowed:allowed,transport:o.transport});

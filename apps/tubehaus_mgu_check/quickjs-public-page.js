@@ -34,7 +34,12 @@ function start(id,o){
        const r=JSON.parse(stdout);if(kinds.indexOf(r.kind)<0)throw Error();
        const f=r.formats;
        if(f!==undefined&&(!Number.isInteger(f)||f<0||f>1000))throw Error();
-       finish(null,f===undefined?{kind:r.kind}:{kind:r.kind,formats:f});
+       const result=f===undefined?{kind:r.kind}:{kind:r.kind,formats:f};
+       if(o.includePage===true&&r.kind==='segmented-metadata'){
+        // Kept in memory only, never sent to the UI or printed.
+        Object.defineProperty(result,'page',{value:b});
+       }
+       finish(null,result);
       }catch(e){finish(Error('QuickJS metadata reply invalid'));}
      });
      process.stdin.on('error',()=>{});

@@ -34,3 +34,29 @@ assert.deepStrictEqual(calls,['font','audioProbe']);
 data.capabilities.audioProbe=false;
 assert(!frame({},ui).includes('option-audioProbe'));
 console.log('Packaged PT-PT settings, visible focus, native bounds, functional rows and read-only version passed.');
+
+// Every rendered control has all three stripes; changing theme updates its face,
+// and carbon buttons each reuse the same material asset for the selected style.
+const record={imageById:new Map(),setImage(id,w,h,d){this.imageById.set(id,{w:w,h:h,d:d});}};
+const appearanceNav=navigation.createNavigation(),appearance=screen.createScreen({navigation:appearanceNav,record:record,search:()=>{},shutdown:()=>{}});
+appearanceNav.open('settings');
+function inspect(theme,style){
+ const marks=[],cards=[],images=[];
+ const cv={fillRect:()=>{},roundRect:()=>{},text:()=>{},line:()=>{},card:(x,y,w,h,r,stops)=>cards.push(stops),
+  quad:(points,c)=>marks.push({x:points[0][0],y:points[3][1],c:c}),image:(id,x,y,w,h)=>images.push({id:id,x:x,y:y,w:w,h:h})};
+ const targets=appearance.draw(cv,{prefs:{theme:theme,backgroundStyle:style},capabilities:{audioProbe:true,region:true}});
+ targets.forEach(b=>{
+  assert.deepStrictEqual(marks.filter(m=>m.y===b.y+6&&[b.x+9,b.x+18,b.x+27].includes(m.x)).map(m=>m.c),['#56bceb','#2654a9','#e52b43']);
+ });
+ assert.strictEqual(cards.length,targets.length);
+ return {targets:targets,cards:cards,images:images};
+}
+const dark=inspect('dark'),light=inspect('light');
+assert.notDeepStrictEqual(dark.cards,light.cards);
+[inspect('carbon','hexa'),inspect('carbon','m-carbon')].forEach(view=>{
+ assert.strictEqual(view.images.length,view.targets.length+1);
+ assert.strictEqual(new Set(view.images.slice(1).map(img=>img.id)).size,1);
+});
+assert.notStrictEqual(inspect('carbon','hexa').images[1].id,inspect('carbon','m-carbon').images[1].id);
+appearance.close();
+console.log('Three M stripes per control; bevels and button faces follow the selected theme and material.');

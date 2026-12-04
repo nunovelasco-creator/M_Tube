@@ -699,6 +699,7 @@ class Display {
         if (!r) { r = new Recorder(w, h, { textScale: scale }); this.recorders.set(key, r); }
         r.reset();
         r.tabRects = null;
+        r.preferredPageTarget = null;
         // full-screen layout: G.frame hands its tabs to the header instead of drawing them
         r.chrome = this.active() && this.place.full && this.screen.chrome !== false ? { tabs: null } : null;
         // where the frame lands on screen (apps that draw some parts in screen pixels, r.xf)
@@ -717,7 +718,12 @@ class Display {
         if (!(r instanceof Recorder)) return softImage(name, r);
         if (r.chrome && r.chrome.tabs) this.tabInfo = r.chrome.tabs;
         else if (r.tabInfo) this.tabInfo = r.tabInfo;
-        if (!this.sheet) { this.pageTargets = r.targets || []; this.pageScroll = r.scroll && typeof r.scroll === 'object' ? r.scroll : !!r.scroll; }
+        if (!this.sheet) {
+            this.pageTargets = r.targets || [];
+            this.pageScroll = r.scroll && typeof r.scroll === 'object' ? r.scroll : !!r.scroll;
+            if (r.own && r.preferredPageTarget && this.active() &&
+                this.pageTargets.some((target) => target.key === r.preferredPageTarget)) this._focus({ k: 'tgt:' + r.preferredPageTarget });
+        }
         // a sheet is over the page: the app's frames wait (the last one comes back when it closes)
         if (this.sheet && this.active() && this.place.full) {
             if (r.chrome) this.saved = Object.assign({}, this.saved || {}, {

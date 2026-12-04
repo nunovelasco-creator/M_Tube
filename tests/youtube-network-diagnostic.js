@@ -34,3 +34,10 @@ function transport(audioStatus,notMP4){
  assert.strictEqual(requests,6,'no retries, redirects or network checks after the diagnostic is closed');
  console.log('Network diagnostic: positive A/V, denial, invalid frames, no redirects and cancellation verified.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+const resolverErrors=require(path.resolve('dist/tubehaus_mgu_probe/source/javascript/resolver.js'));
+assert.strictEqual(resolverErrors.errorCode({code:'EACCES'},''),'player-start');
+assert.strictEqual(resolverErrors.errorCode({},'HTTP Error 403: Forbidden'),'resolver-http-403');
+assert.strictEqual(resolverErrors.errorCode({},'SSL: CERTIFICATE_VERIFY_FAILED'),'resolver-tls');
+assert.strictEqual(resolverErrors.errorCode({},'Temporary failure in name resolution'),'resolver-dns');
+assert.strictEqual(resolverErrors.errorCode({},'Requested format is not available'),'resolver-no-format');
+assert.strictEqual(resolverErrors.errorCode({},'https://example.com/?private=secret'),'resolver-failed');

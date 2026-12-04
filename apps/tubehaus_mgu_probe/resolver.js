@@ -52,6 +52,21 @@ function chooseAV(v,id,quality){
  for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
  throw Error('No compatible unprotected adaptive video/AAC streams for '+limit+'p');
 }
+// Map external tool failures to fixed categories. Never expose raw extractor output.
+function errorCode(err,stderr){
+ const details=String(stderr||'').slice(-16384).toLowerCase();
+ if(err&&['EACCES','EPERM','ENOENT','ENOEXEC'].indexOf(err.code)!==-1)return 'player-start';
+ if(err&&err.killed)return 'resolver-timeout';
+ if(/maxbuffer|stdout maxbuffer/.test(String(err&&err.message||'').toLowerCase()))return 'resolver-output-limit';
+ if(/certificate|\bssl\b|\btls\b/.test(details))return 'resolver-tls';
+ if(/getaddrinfo|name resolution|resolve host|name or service not known/.test(details))return 'resolver-dns';
+ if(/sign in|confirm you.re not a bot|login required/.test(details))return 'resolver-access';
+ if(/http error 403|403 forbidden/.test(details))return 'resolver-http-403';
+ if(/requested format is not available|no video formats|only images/.test(details))return 'resolver-no-format';
+ if(/timed out|timeout/.test(details))return 'resolver-timeout';
+ if(/network is unreachable|connection refused|proxyerror|connection reset|remote end closed|tunnel connection failed/.test(details))return 'resolver-network';
+ return 'resolver-failed';
+}
 function resolve(id,o){
  if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
  const d=dependencies(o),bridge=(o.proxy||proxy).start(o.allowed);
@@ -64,10 +79,10 @@ function resolve(id,o){
    if(closed||!o.allowed()){stop('authorization-lost');return;}
    const args=[d.ydl,'--ignore-config','--no-cache-dir','--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264)"]+bestaudio[ext=m4a][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
-   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout)=>{
+   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;
     closed=true;clearTimeout(timer);clearInterval(guard);bridge.stop();
-    if(err||!o.allowed()){no(Error(err?'resolver-failed':'authorization-lost'));return;}
+    if(err||!o.allowed()){no(Error(err?errorCode(err,stderr):'authorization-lost'));return;}
     try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
    });
   },()=>stop('resolver-network'));
@@ -75,4 +90,4 @@ function resolve(id,o){
  return {promise:promise,cancel:()=>stop('cancelled')};
 }
 
-module.exports={ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};
+module.exports={errorCode:errorCode,ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};

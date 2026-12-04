@@ -46,11 +46,24 @@ function run(o){
   if(!allowed())return null;
   const engine=o.resolver||resolver;
   if(!engine.ready(o.deps))return {message:'TubeHaus Player ou Python não disponível.'};
+  if(o.progress)o.progress('A procurar as faixas do YouTube…');
   let source;
   try{r=engine.resolve(VIDEO,Object.assign({},o.deps,{kind:'av',quality:720,root:o.root,allowed:allowed}));source=await r.promise;}
-  catch(e){return allowed()?{message:'Não consegui obter as duas faixas do YouTube.'}:null;}
+  catch(e){
+   if(!allowed())return null;
+   const code=String(e&&e.message||'');
+   const known={'player-start':'Player: falha ao iniciar','resolver-timeout':'YouTube: tempo esgotado',
+    'resolver-output-limit':'YouTube: resposta demasiado grande','resolver-tls':'YouTube: erro TLS',
+    'resolver-dns':'YouTube: erro DNS','resolver-access':'YouTube: acesso direto recusado',
+    'resolver-http-403':'YouTube: HTTP 403','resolver-no-format':'YouTube: sem formato direto H.264/AAC',
+    'resolver-network':'YouTube: erro de rede'};
+   return {message:Object.prototype.hasOwnProperty.call(known,code)?known[code]:
+    code.indexOf('No compatible unprotected adaptive')===0?'YouTube: sem formato direto H.264/AAC':'YouTube: erro ao procurar as faixas',
+    detail:'O servidor das faixas ainda não foi testado.'};
+  }
   finally{r=null;}
   if(!allowed())return null;
+  if(o.progress)o.progress('Faixas encontradas. A testar a entrega…');
   const opts={transport:o.transport,allowed:allowed};
   a=inspect(Object.assign({},opts,{type:'video',url:source.url,userAgent:source.userAgent}));
   b=inspect(Object.assign({},opts,{type:'audio',url:source.audioUrl,userAgent:source.audioUserAgent}));

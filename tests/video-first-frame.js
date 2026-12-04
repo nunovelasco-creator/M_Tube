@@ -118,7 +118,11 @@ async function run(){
   openAudio(opts){opens++;assert.strictEqual(ready,1,'first rendered frame precedes audio focus');assert(opts.audioOnly(opts.file));assert(fs.statSync(opts.file).size>500);
    return {done:new Promise(r=>{playerDone=r;}),stop:r=>playerDone({reason:r}),position:()=>pos};}
  };
- const session=direct?directPlayer.start(id,opts):av.start(opts);
+ const gpu={ready:true,native:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
+ const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
+ const id7Opts=Object.assign({},opts,{oemSurface:{verified:true,canPresentVideo:()=>gate},
+  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root});
+ const session=direct?id7(id7Opts).open({id},{allowed:()=>gate}):av.start(opts);
  const start=Date.now();
  try {
   while(!opens&&Date.now()-start<5000)await new Promise(r=>setTimeout(r,25));
@@ -129,7 +133,7 @@ async function run(){
   assert.strictEqual(draws,1);assert(sabrMode?served===0:direct?served>=directTracks.picture.length+directTracks.sound.length:served>=fixture.length*2);
   assert.strictEqual(resolverLaunches,direct?1:0);
   gate=false;
-  assert.deepStrictEqual(await session.done,{reason:'display-no-longer-available'});
+  assert.deepStrictEqual(await session.done,{reason:direct?'video-display-revoked':'display-no-longer-available'});
   assert.strictEqual(registered.size,0);
   assert(!session.draw({video:()=>{throw Error('draw after gate withdrawn');}},{x:0,y:0,w:640,h:360}));
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);

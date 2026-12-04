@@ -37,7 +37,8 @@ function create(record,drop){
   if(id===undefined){
    if(!preview)Array.from(cache.keys()).filter(k=>k.indexOf('full:')===0).forEach(remove);
    id=0x43415242;while(record.imageById.has(id))id=(id+1)>>>0;
-   const W=preview?320:800,H=preview?120:300;
+   const photo=key==='m-dashboard'&&hasPhoto();
+   const W=preview?320:photo?1600:800,H=preview?120:photo?600:300;
    try{record.setImage(id,W,H,generate(W,H,key));cache.set(cacheKey,id);}catch(e){return false;}
   }
   (cv.image||cv.nativeImage).call(cv,id,x,y,w,h);return true;

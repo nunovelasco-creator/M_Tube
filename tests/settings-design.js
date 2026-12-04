@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('assert'),path=require('path');
+const app=path.resolve('dist/tubehaus_mgu_check/source/javascript/');
+const screen=require(path.join(app,'screen')),navigation=require(path.join(app,'navigation')),model=require(path.join(app,'settings-model'));
+const prefs=model.values({theme:'dark'}),data={prefs:prefs,capabilities:{audioProbe:true,region:true,engine:true,provider:true}},n=navigation.createNavigation(),calls=[];
+let text,focus;
+function frame(cv,ui){
+ text=[];focus=[];
+ const targets=ui.draw(Object.assign({fillRect:()=>{},roundRect:(x,y,w,h,r,c)=>{if(c==='#68d2ff')focus.push([x,y,w,h]);},text:t=>text.push(t)},cv),data);
+ assert(targets.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=screen.width&&x.y+x.h<=screen.height));
+ return targets.map(x=>x.id);
+}
+const ui=screen.createScreen({navigation:n,search:()=>{},shutdown:()=>{},option:k=>calls.push(k)});
+n.open('settings');
+let targets=frame({},ui);
+assert(!targets.includes('settings-integrations'));
+assert(!targets.includes('settings-quality'));
+assert(text.includes('Ecrã e tema'));
+assert(text.includes('Subscrições'));
+assert(text.every(s=>!/pending|por integrar/i.test(s)));
+assert(focus.length===1);
+ui.move(1);frame({},ui);assert.strictEqual(ui.focus(),'back');
+ui.activate('settings-display'); targets=frame({},ui);
+assert(targets.includes('option-font'));
+assert(!targets.includes('option-beside'));
+assert(text.includes('Escuro'));
+assert(!text.some(t=>t.includes('Tema   ·')));
+assert(ui.activate('option-font'));assert.deepStrictEqual(calls,['font']);
+ui.activate('back');frame({},ui);ui.activate('settings-about');targets=frame({},ui);
+assert(text.includes('Versão instalada'));
+assert(!targets.includes('option-version'));
+assert(targets.includes('option-audioProbe'));ui.activate('option-audioProbe');
+assert.deepStrictEqual(calls,['font','audioProbe']);
+data.capabilities.audioProbe=false;
+assert(!frame({},ui).includes('option-audioProbe'));
+console.log('Packaged PT-PT settings, visible focus, native bounds, functional rows and read-only version passed.');

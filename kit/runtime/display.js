@@ -588,7 +588,13 @@ class Display {
         HMI = geometryFor(scr);
         let pl;
         // iDrive 8 has only the full layout (no HMI page box of iDrive 7's size to sit in)
-        if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
+        if (v === 'full' && HMI === HMI7 && this.ownable() && this.screen && this.screen.immersiveId7 === true) {
+            // Foreground-only app chrome. Keep renderer visibility, camera and popup handling unchanged.
+            const scale = Math.min(scr.w / 1600, scr.h / 600);
+            pl = { x: 0, y: 0, w: scr.w, h: scr.h, full: true, immersive: true, scale,
+                ox: Math.round((scr.w - 1600 * scale) / 2), oy: Math.round((scr.h - 600 * scale) / 2),
+                extra: 80 };
+        } else if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
             pl = { x: HMI7.img.x, y: HMI7.img.y, w: HMI7.img.w, h: HMI7.img.h, scale: 1, ox: 0, oy: 0, full: false };
         } else {
             // iDrive 7: the surface covers the whole screen, so the HMI's own bar can't show under the back
@@ -693,6 +699,7 @@ class Display {
         if (!r) { r = new Recorder(w, h, { textScale: scale }); this.recorders.set(key, r); }
         r.reset();
         r.tabRects = null;
+        r.preferredPageTarget = null;
         // full-screen layout: G.frame hands its tabs to the header instead of drawing them
         r.chrome = this.active() && this.place.full && this.screen.chrome !== false ? { tabs: null } : null;
         // where the frame lands on screen (apps that draw some parts in screen pixels, r.xf)
@@ -711,7 +718,12 @@ class Display {
         if (!(r instanceof Recorder)) return softImage(name, r);
         if (r.chrome && r.chrome.tabs) this.tabInfo = r.chrome.tabs;
         else if (r.tabInfo) this.tabInfo = r.tabInfo;
-        if (!this.sheet) { this.pageTargets = r.targets || []; this.pageScroll = r.scroll && typeof r.scroll === 'object' ? r.scroll : !!r.scroll; }
+        if (!this.sheet) {
+            this.pageTargets = r.targets || [];
+            this.pageScroll = r.scroll && typeof r.scroll === 'object' ? r.scroll : !!r.scroll;
+            if (r.own && r.preferredPageTarget && this.active() &&
+                this.pageTargets.some((target) => target.key === r.preferredPageTarget)) this._focus({ k: 'tgt:' + r.preferredPageTarget });
+        }
         // a sheet is over the page: the app's frames wait (the last one comes back when it closes)
         if (this.sheet && this.active() && this.place.full) {
             if (r.chrome) this.saved = Object.assign({}, this.saved || {}, {
@@ -868,16 +880,20 @@ class Display {
         const c = this.chromeRec || (this.chromeRec = new Recorder(W, H));
         c.reset();
         const tb = this.own() ? this._tabList() : r.chrome.tabs || { tabs: [], sel: -1, badges: [] };
+        // A single-page app with its own heading can leave the native title visible,
+        // without giving up the Kit's page focus/press feedback.
+        const immersive = pl.immersive === true && !this.sheet;
+        const nativeTitle = this.screen.nativeTitle === true && !this.sheet && tb.tabs.length <= 1;
         // compact header in the HMI strip's own black, only as wide as its name, tabs and badges:
         // right of it the HMI's strip shows through (radio station, phone signal, status icons)
         const hx = HMI.left - pl.x;
-        const end = G.header(c, Object.assign({}, t, { bg: HMI.headBg }), hx, 0, HMI.status.x - pl.x - hx, FULL.headH,
+        const end = immersive || nativeTitle ? hx : G.header(c, Object.assign({}, t, { bg: HMI.headBg }), hx, 0, HMI.status.x - pl.x - hx, FULL.headH,
             this.screen.title || this.spec.title, tb.tabs, tb.sel, tb.badges, true, true);
         // the HMI's own title is in the strip under the header: a narrower header (a sheet: no tabs) stays
         // as wide as the app's widest, so none of that title shows beside it
         if (!this.sheet) this.headMax = Math.max(this.headMax || 0, end);
         const sx = this.headEnd = Math.min(HMI.status.x - pl.x, Math.ceil(Math.max(end, this.headMax || 0)));
-        if (sx > end) { c.fillRect(end, 0, sx - end, FULL.headH - 2, HMI.headBg); c.fillRect(end, FULL.headH - 2, sx - end, 2, G.withAlpha('#ffffff', 0.22)); }
+        if (!immersive && sx > end) { c.fillRect(end, 0, sx - end, FULL.headH - 2, HMI.headBg); c.fillRect(end, FULL.headH - 2, sx - end, 2, G.withAlpha('#ffffff', 0.22)); }
         // the tab the controller is on (the kit holds it: Display._ccu)
         const ft = this.focusTab != null && (!this.sheet || this.sheetHead) && (c.tabRects || []).find((q) => q.i === this.focusTab);
         if (ft) {
@@ -907,8 +923,10 @@ class Display {
             c.strokeRoundRect(fx - 4, fy - 4, fw + 8, fh + 8, fr + 4, 2.5, '#ffffff');
         }
         // the strip's bottom edge continues under the see-through part
-        c.fillRect(sx, 0, W - sx, FULL.headH, HMI.headBg);
-        c.fillRect(sx, FULL.headH - 2, W - sx, 2, G.withAlpha('#ffffff', 0.22));
+        if (!immersive) {
+            c.fillRect(sx, 0, W - sx, FULL.headH, HMI.headBg);
+            c.fillRect(sx, FULL.headH - 2, W - sx, 2, G.withAlpha('#ffffff', 0.22));
+        }
         // slim bar: each label over its HMI button
         const by = H - this.barH();
         const btns = this.buttons().map((b) => ({ id: b.id, label: b.label, x: b.x - this.barOff - pl.x, w: b.w }));
@@ -918,8 +936,11 @@ class Display {
         // the HMI's status icons and its back arrow column (home button, back arrow) show through;
         // the column under them is covered, so the HMI's own bar doesn't show at the bottom left, nor the
         // mark the HMI draws above it when its bar is wider than the screen (eDrive's "Reset drive totals")
-        c.clip(sx, 0, W - sx, HMI.status.h).clear(0).noclip();
-        if (hx > 0) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
+        const statusStart = nativeTitle ? 0 : sx;
+        if (!immersive) {
+            c.clip(statusStart, 0, W - statusStart, nativeTitle ? FULL.headH : HMI.status.h).clear(0).noclip();
+            if (hx > 0) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
+        }
         drawCredit(c, W - 18, FULL.headH + 17);
         r.xf(1, 0, 0).append(c).xf();
     }

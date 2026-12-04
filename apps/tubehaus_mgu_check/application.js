@@ -57,7 +57,7 @@ function createApplication(o){
  function toggleLater(v){const b=lib.toggleVideo('later',v);change();return b;}
  function createPlaylist(id,name){lib.createPlaylist(id,name);change();}
  function togglePlaylist(id,v){const b=lib.togglePlaylist(id,v);change();return b;}
- function hide(){visible=false;if(prefs.get('background')==='off')return media.hide().then(()=>media.stop('hidden'));return media.hide();}
+ function hide(){visible=false;return media.hide();}
  function show(){if(!closed){visible=true;media.show();change();}}
  // OAP keeps the JS instance when only the RHMI page is closed.
  let closingPage;

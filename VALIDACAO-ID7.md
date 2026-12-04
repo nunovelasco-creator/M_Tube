@@ -1,4 +1,4 @@
-# TubeHaus ID7: V3.4.4 Teste (validação em bancada)
+# TubeHaus ID7: V3.4.5 Teste (validação em bancada)
 
 - [eDrive / App Kit](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/edrive/main.js): o App Kit gere geometria, foco e seleção no ecrã nativo.
 - [RideTube](https://github.com/JustAnotherPU/ridetube/blob/3aa3667ee1e3d3543cb69e4885b1dc6fd28632b2/native/jap-ridetube-d/ytd.js): uma recusa transitória da ligação de áudio após uma troca pode recuperar com nova tentativa. A TubeHaus só repete uma vez, e não desliga ligações de outras aplicações.
@@ -9,9 +9,10 @@
 
 ```sh
 python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
-node tests/appkit-navigation.js
-node tests/audio-and-close.js
+for test in tests/*.js; do node "$test" || exit; done
 ```
+
+A V3.4.5 é um teste da interface. A troca entre janela e ecrã inteiro do vídeo foi ensaiada com um leitor simulado, mas não está disponível nesta instalação da Store.
 
 ## Critérios ainda por confirmar
 

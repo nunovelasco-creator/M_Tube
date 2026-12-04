@@ -1,3 +1,9 @@
-# TubeHaus MGU V3.4.4 Teste
+# TubeHaus MGU V3.4.5 Teste
 
-Fonte do MGU Store exclusiva para a versão de teste. A V3.4.2 permanece na fonte normal. Testa alinhamento, seleção iDrive, áudio e miniaturas. Vídeo desativado nesta versão. Ver [validação ID7](VALIDACAO-ID7.md).
+Fonte da MGU Store exclusiva para testes no iDrive 7. A versão normal não é substituída.
+
+- Nova interface: botões M em relevo, temas que acompanham o fundo e Definições reorganizadas.
+- Confirmar no BMW: ecrã de ponta a ponta, alinhamento e seleção por toque e iDrive.
+- Vídeo do YouTube **não incluído**. O teste de som local permanece disponível em Definições → Sobre.
+
+[Validação ID7](VALIDACAO-ID7.md)

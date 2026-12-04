@@ -39,6 +39,9 @@ function createSession(o){
   const a=active;if(!a||a.kind!=='video'||!desired||desired.kind!=='video'||!permitted('video')||typeof a.handle.draw!=='function')return false;
   try{return a.handle.draw(cv,rect)!==false;}catch(e){return false;}
  }
+ function unpresentVideo(){
+  if(active&&active.kind==='video'&&typeof active.handle.unpresent==='function')active.handle.unpresent();
+ }
  function hide(){visible=false;notify();if(active&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
  function show(){if(!closed){visible=true;notify();}}
  function stop(reason){revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
@@ -47,6 +50,6 @@ function createSession(o){
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,ownsAudioFocus:ownsAudioFocus};
+ return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus};
 }
 module.exports={createSession:createSession};

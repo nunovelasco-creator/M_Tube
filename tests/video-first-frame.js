@@ -114,6 +114,7 @@ async function run(){
   resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,640);assert.strictEqual(h,360);}},
   redraw:()=>{
+   session.draw({video(){}},{x:0,y:0,w:640,h:360});
    if(!registered.size)return;
    const p=Array.from(registered.values())[0];
    let header;try{const fd=fs.openSync(p,'r');try{header=Buffer.alloc(64);fs.readSync(fd,header,0,64,0);}finally{fs.closeSync(fd);}}catch(e){return;}

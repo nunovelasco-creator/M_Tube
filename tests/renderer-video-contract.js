@@ -20,6 +20,7 @@ let permit=true;
 const v=output.createVideoOutput({width:16,height:16,root,record,allowed:()=>permit,redraw(){},drop:id=>client.dropVideo(id)});
 try{
  assert(v.frame(Buffer.alloc(384,90)));
+ assert(!record.videoById.has(v.id),'decode without a player view does not register');
  let rec=new record.Recorder(16,16);
  for(const caps of [0,4,16,20]){
   advertise(caps);messages.length=0;rec.reset();
@@ -29,6 +30,11 @@ try{
  }
  assert.strictEqual(messages[0].readUInt32LE(8),v.id);
  assert.strictEqual(messages[1].readUInt32LE(8),record.OP.VIDEO);
+ messages.length=0;v.unpresent();
+ assert(!record.videoById.has(v.id));assert(fs.existsSync(v.file));
+ assert.deepStrictEqual(messages.map(x=>x.readUInt32LE(0)),[14]);
+ messages.length=0;rec.reset();assert(v.draw(rec,0,0,16,16));assert(client.frame(rec));
+ assert.deepStrictEqual(messages.map(x=>x.readUInt32LE(0)),[13,7]);
  permit=false;messages.length=0;rec.reset();
  assert(!v.draw(rec,0,0,16,16));
  assert.deepStrictEqual(messages.map(x=>x.readUInt32LE(0)),[14]);

@@ -33,7 +33,8 @@ function start(ctx,record){
   }
   if(!source){
    try{source=await metadata.resolveAudio(item.id,allowed).promise;}
-   catch(e){throw Error(allowed()?'audio-source-unavailable':'audio-lifecycle');}
+   catch(e){if(!allowed())throw Error('audio-lifecycle');
+    throw Error(e&&e.code==='PUBLIC_SABR_UNSUPPORTED'?'audio-adaptive-stream-unsupported':'audio-source-unavailable');}
   }
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

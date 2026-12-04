@@ -111,6 +111,7 @@ function createScreen(o){
   const mediaErrors={
    'video-native-unavailable':['Vídeo: apresentação nativa ainda indisponível neste MGU','Video: native presentation not yet available on this MGU'],
    'video-lifecycle':['Vídeo: estado de alimentação indisponível','Video: power state unavailable'],
+   'audio-adaptive-stream-unsupported':['Áudio: formato de transmissão do YouTube ainda não suportado','Audio: YouTube streaming format not yet supported'],
    'audio-source-unavailable':['Áudio: a fonte não forneceu uma faixa compatível','Audio: no compatible track from the source'],
    'audio-route-discovery':['Áudio: a unidade não confirmou a ligação aos altifalantes','Audio: speaker route unavailable'],
    'audio-route-unavailable':['Áudio: serviço nativo indisponível','Audio: native service unavailable'],

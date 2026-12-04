@@ -64,6 +64,15 @@ function mediaUrl(value){
  const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.hash||u.port||!(/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname))||u.pathname!=='/videoplayback')throw Error('Unexpected media origin');
  return u.href;
 }
+// The public response may advertise an adaptive session rather than file URLs.
+// Never forward the session URL to the MP4 downloader or log its query string.
+function missingMedia(p,fallback){
+ const d=p&&p.streamingData;
+ if(d&&typeof d.serverAbrStreamingUrl==='string'){
+  try{mediaUrl(d.serverAbrStreamingUrl);return Object.assign(Error('public-adaptive-stream-unsupported'),{code:'PUBLIC_SABR_UNSUPPORTED'});}catch(e){}
+ }
+ return Error(fallback);
+}
 function selectAudio(html,id){
  const p=jsonAssignment(html,'ytInitialPlayerResponse');
  if(!p.videoDetails||p.videoDetails.videoId!==id||!p.playabilityStatus||p.playabilityStatus.status!=='OK'||p.videoDetails.isLiveContent===true)throw Error('Public playback unavailable');
@@ -75,7 +84,7 @@ function selectAudio(html,id){
  // Some public watch pages only provide a direct progressive MP4.
  // Keep the existing HTTPS/DRM checks and demux only its AAC track on the host.
  let muxed;
- try{muxed=selectVideo(html,id,720);}catch(e){throw Error('audio-source-unavailable');}
+ try{muxed=selectVideo(html,id,720);}catch(e){throw missingMedia(p,'audio-source-unavailable');}
  return {id:id,audio:muxed.url,audioUrl:muxed.url,audioFormat:'mp4',muxed:true};
 }
 // Prefer a single muxed stream (H.264/AAC) so audio and video share a media timeline.
@@ -83,12 +92,12 @@ function selectAudio(html,id){
 function selectVideo(html,id,maxHeight){
  const p=jsonAssignment(html,'ytInitialPlayerResponse');
  if(!p.videoDetails||p.videoDetails.videoId!==id||!p.playabilityStatus||p.playabilityStatus.status!=='OK'||p.videoDetails.isLiveContent===true)throw Error('Public playback unavailable');
- const a=p.streamingData&&p.streamingData.formats;if(!Array.isArray(a))throw Error('Public muxed video unavailable');
+ const a=p.streamingData&&p.streamingData.formats;if(!Array.isArray(a))throw missingMedia(p,'Public muxed video unavailable');
  const limit=[360,480,720,1080].indexOf(Number(maxHeight))>=0?Number(maxHeight):720;
  const candidates=a.filter(f=>f&&typeof f.url==='string'&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&typeof f.mimeType==='string'&&/^video\/mp4;\s*codecs="avc1\.[0-9a-f]+,\s*mp4a\.40\.(?:2|5|29)"$/i.test(f.mimeType)&&Number.isInteger(f.height)&&f.height>=90&&f.height<=limit&&(!f.fps||Number(f.fps)<=30));
  candidates.sort((a,b)=>b.height-a.height||(Number(b.bitrate)||0)-(Number(a.bitrate)||0));
  for(const f of candidates){try{const u=mediaUrl(f.url);return {id:id,url:u,video:u,videoFormat:'mp4',height:f.height,duration:Number(p.videoDetails.lengthSeconds)||0,muxed:true};}catch(e){}}
- throw Error('No compatible unprotected muxed H264/AAC stream');
+ throw missingMedia(p,'No compatible unprotected muxed H264/AAC stream');
 }
 function resolveVideo(id,allowed,transport,maxHeight){const h=getPage(watchUrl(id),allowed,transport);return {cancel:h.cancel,promise:h.promise.then(b=>selectVideo(b.toString('utf8'),id,maxHeight))};}
 function resolveAudio(id,allowed,transport){const h=getPage(watchUrl(id),allowed,transport);return {cancel:h.cancel,promise:h.promise.then(b=>selectAudio(b.toString('utf8'),id))};}

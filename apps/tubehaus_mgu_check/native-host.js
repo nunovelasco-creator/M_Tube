@@ -38,7 +38,7 @@ function start(ctx,record,oemSurface){
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const nativePresentation=id7Video.create({oemSurface:oemSurface,record:record,redraw:dirty,source:'direct',resolverOptions:{root:ctx.dataDir},
+ const nativePresentation=id7Video.create({oemSurface:oemSurface,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,
   root:()=>fs.realpathSync(os.tmpdir()),
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

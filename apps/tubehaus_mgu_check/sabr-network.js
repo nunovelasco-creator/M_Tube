@@ -55,7 +55,7 @@ function startup(id,o){
    current=quickjs.start(id,{allowed:allowed,transport:o.transport,dependencies:o.dependencies,includePage:true});
    const metadata=await current.promise;
    if(metadata.kind!=='segmented-metadata'||!Buffer.isBuffer(metadata.page))
-    throw Object.assign(Error('No public segmented route'),{code:'SEGMENTED_ROUTE_MISSING'});
+    throw Object.assign(Error('No public segmented route'),{code:'SEGMENTED_ROUTE_MISSING',metadataKind:metadata.kind});
    html=metadata.page;
   }else{
    current=net.fetchBytes({url:media.watchUrl(id),mime:['text/html'],limit:PAGE,timeout:12000,allowed:allowed,transport:o.transport});

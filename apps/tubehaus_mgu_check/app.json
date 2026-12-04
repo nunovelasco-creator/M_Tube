@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V3.4.5 Teste",
-  "description": "Teste de interface ID7: botões M em relevo, temas, Definições, ecrã inteiro e iDrive. Vídeo do YouTube não incluído.",
-  "version": "3.4.5",
+  "title": "TubeHaus MGU V3.5.1 Desenvolvimento",
+  "description": "Desenvolvimento separado das opções de reprodução no DKOMBI e no HUD. Vídeo do YouTube não incluído.",
+  "version": "3.5.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V3.4.5 Teste",
+      "title": "TubeHaus MGU V3.5.1 Desenvolvimento",
       "buttons": [],
       "bar": false,
       "chrome": true,

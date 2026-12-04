@@ -5,7 +5,7 @@ const queues=require('./play-queue');
 function createSession(o){
  if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');
  const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null;
- function snapshot(){return {state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),error:lastError};}
+ function snapshot(){return {state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};}
  function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}
  function position(a){try{const n=a.handle.position&&a.handle.position();return Number.isFinite(n)&&n>=0?n:null;}catch(e){return null;}}
  function record(a){const p=position(a);if(p!==null&&o.record)try{o.record(a.item,p);}catch(e){}}

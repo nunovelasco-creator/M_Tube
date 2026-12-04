@@ -7,7 +7,8 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=p
 async function run(){
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
  const fixture=fs.readFileSync(file);
- const direct=process.argv.includes('--youtube-direct');
+ const combined=process.argv.includes('--youtube-combined');
+ const direct=combined||process.argv.includes('--youtube-direct');
  const sabrQuick=process.argv.includes('--sabr-quickjs');
  const sabrNet=sabrQuick||process.argv.includes('--sabr-network');
  const sabrMode=sabrNet||process.argv.includes('--sabr');
@@ -42,7 +43,7 @@ async function run(){
   initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
  }
- const directTracks=direct?{picture:track('0:v:0','copy'),sound:track('0:a:0','copy')}:null;
+ const directTracks=combined?{combined:fixture}:direct?{picture:track('0:v:0','copy'),sound:track('0:a:0','copy')}:null;
  let draws=0,opens=0,ready=0,gate=true,served=0,signalResolve;
  const firstAdvance=new Promise(r=>{signalResolve=r;});
  const registered=new Map();
@@ -98,7 +99,7 @@ async function run(){
    resolverLaunches++;
    assert(args.includes('--no-cookies')&&args.includes('--no-cookies-from-browser'));
    assert(args.includes('https://www.youtube.com/watch?v='+id));
-   process.nextTick(()=>done(null,JSON.stringify({id,availability:'public',formats:[
+   process.nextTick(()=>done(null,JSON.stringify({id,availability:'public',formats:combined?[{url:'https://test.googlevideo.com/videoplayback?track=combined',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'mp4a.40.2',height:360,fps:25}]:[
     {url:'https://test.googlevideo.com/videoplayback?track=picture',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height:360,fps:25},
     {url:'https://test.googlevideo.com/videoplayback?track=sound',protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2'}
    ]})));
@@ -133,7 +134,7 @@ async function run(){
   assert(session.draw({video:()=>{draws++;}},{x:0,y:0,w:640,h:360}));
   pos=.2;
   let timeout;try{await Promise.race([firstAdvance,new Promise((_,no)=>{timeout=setTimeout(()=>no(Error('video did not advance')),3000);})]);}finally{clearTimeout(timeout);}
-  assert.strictEqual(draws,1);assert(sabrMode?served===0:direct?served>=directTracks.picture.length+directTracks.sound.length:served>=fixture.length*2);
+  assert.strictEqual(draws,1);assert(sabrMode?served===0:direct?served>=(combined?fixture.length*2:directTracks.picture.length+directTracks.sound.length):served>=fixture.length*2);
   assert.strictEqual(resolverLaunches,direct?1:0);
   gate=false;
   assert.deepStrictEqual(await session.done,{reason:(direct||sabrQuick)?'video-display-revoked':'display-no-longer-available'});

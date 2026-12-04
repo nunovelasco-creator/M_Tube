@@ -7,6 +7,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=p
 async function run(){
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
  const fixture=fs.readFileSync(file);
+ const direct=process.argv.includes('--youtube-direct');
  const sabrNet=process.argv.includes('--sabr-network');
  const sabrMode=sabrNet||process.argv.includes('--sabr');
  let networkReply;
@@ -40,6 +41,7 @@ async function run(){
   initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
  }
+ const directTracks=direct?{picture:track('0:v:0','copy'),sound:track('0:a:0','copy')}:null;
  let draws=0,opens=0,ready=0,gate=true,served=0,signalResolve;
  const firstAdvance=new Promise(r=>{signalResolve=r;});
  const registered=new Map();
@@ -49,9 +51,11 @@ async function run(){
   const req=new EventEmitter();req.setTimeout=()=>{};req.destroy=()=>{};
   process.nextTick(()=>{
    const value=opts.headers.Range,start=value?Number(value.slice(6).split('-')[0]):0;
-   const body=fixture.slice(start),res=new stream.PassThrough();
+   const bytes=directTracks?directTracks[opts.path.split('track=')[1]]:fixture;
+   assert(bytes,'media track not selected');
+   const body=bytes.slice(start),res=new stream.PassThrough();
    res.statusCode=value?206:200;res.headers={'content-type':'video/mp4','content-length':String(body.length)};
-   if(value)res.headers['content-range']='bytes '+start+'-'+(fixture.length-1)+'/'+fixture.length;
+   if(value)res.headers['content-range']='bytes '+start+'-'+(bytes.length-1)+'/'+bytes.length;
    served+=body.length;receive(res);res.end(body);res.once('end',()=>req.emit('close'));
   });
   return req;
@@ -84,7 +88,24 @@ async function run(){
  function reply(receive,code,payload,mime){
   const res=new stream.PassThrough();res.statusCode=code;res.headers={'content-type':mime,'content-length':String(payload.length)};receive(res);res.end(payload);
  }
- const session=av.start({root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
+ const directPlayer=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/youtube-av.js'));
+ let resolverLaunches=0;
+ const tooling={python:process.execPath,ydl:file,ca:file,qjs:process.execPath,
+  ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
+  proxy:{start:()=>({ready:Promise.resolve('http://127.0.0.1:1'),stop(){}})},
+  execFile(_bin,args,_opts,done){
+   resolverLaunches++;
+   assert(args.includes('--no-cookies')&&args.includes('--no-cookies-from-browser'));
+   assert(args.includes('https://www.youtube.com/watch?v='+id));
+   process.nextTick(()=>done(null,JSON.stringify({id,availability:'public',formats:[
+    {url:'https://test.googlevideo.com/videoplayback?track=picture',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height:360,fps:25},
+    {url:'https://test.googlevideo.com/videoplayback?track=sound',protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2'}
+   ]})));
+   return {kill(){}};
+  }
+ };
+ assert.throws(()=>directPlayer.start(id,{allowed:()=>true}),/video-native-unavailable/);
+ const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
   allowed:()=>gate,blockedReason:()=>gate?'':'display-no-longer-available',transport,
   resolve:allowed=>sabrNet?resolver.startup(id,{allowed:allowed,transport:testNetwork}):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,640);assert.strictEqual(h,360);}},
@@ -96,7 +117,8 @@ async function run(){
   },
   openAudio(opts){opens++;assert.strictEqual(ready,1,'first rendered frame precedes audio focus');assert(opts.audioOnly(opts.file));assert(fs.statSync(opts.file).size>500);
    return {done:new Promise(r=>{playerDone=r;}),stop:r=>playerDone({reason:r}),position:()=>pos};}
- });
+ };
+ const session=direct?directPlayer.start(id,opts):av.start(opts);
  const start=Date.now();
  try {
   while(!opens&&Date.now()-start<5000)await new Promise(r=>setTimeout(r,25));
@@ -104,7 +126,8 @@ async function run(){
   assert(session.draw({video:()=>{draws++;}},{x:0,y:0,w:640,h:360}));
   pos=.2;
   let timeout;try{await Promise.race([firstAdvance,new Promise((_,no)=>{timeout=setTimeout(()=>no(Error('video did not advance')),3000);})]);}finally{clearTimeout(timeout);}
-  assert.strictEqual(draws,1);assert(sabrMode?served===0:served>=fixture.length*2);
+  assert.strictEqual(draws,1);assert(sabrMode?served===0:direct?served>=directTracks.picture.length+directTracks.sound.length:served>=fixture.length*2);
+  assert.strictEqual(resolverLaunches,direct?1:0);
   gate=false;
   assert.deepStrictEqual(await session.done,{reason:'display-no-longer-available'});
   assert.strictEqual(registered.size,0);
@@ -118,7 +141,7 @@ async function run(){
    const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }
-  console.log((sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
+  console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
  }finally{session.stop('test-end');await session.done;}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>{

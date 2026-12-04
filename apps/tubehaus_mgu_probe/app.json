@@ -1,0 +1,16 @@
+{
+  "id": "tubehaus_mgu_probe",
+  "title": "TubeHaus MGU V3.4.6 Diagnóstico",
+  "description": "Teste de ligação ao YouTube no ID7. Verifica a chegada de imagem e som; não reproduz vídeo nem substitui a V3.4.5.",
+  "version": "3.4.6",
+  "vendor": "custom",
+  "loggingId": "THDG",
+  "iconGlyph": "TH",
+  "mguHmi": ["ID7"],
+  "autostart": false,
+  "readClusterClock": false,
+  "internet": true,
+  "screens": [{"name":"MAIN","kind":"canvas","title":"TubeHaus MGU V3.4.6 Diagnóstico","buttons":[],"bar":false,"chrome":true,"immersiveId7":true,"fill":true}],
+  "settings": [],
+  "signals": {}
+}

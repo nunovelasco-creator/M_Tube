@@ -7,7 +7,9 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=p
 async function run(){
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
  const fixture=fs.readFileSync(file);
- const sabrMode=process.argv.includes('--sabr');
+ const sabrNet=process.argv.includes('--sabr-network');
+ const sabrMode=sabrNet||process.argv.includes('--sabr');
+ let networkReply;
  function ump(n){if(n<128)return Buffer.from([n]);if(n<16384)return Buffer.from([128+(n&63),n>>6]);return Buffer.from([192+(n&31),(n>>5)&255,n>>13]);}
  function wrap(t,b){b=Buffer.from(b);return Buffer.concat([ump(t),ump(b.length),b]);}
  function track(map,codec){
@@ -20,6 +22,7 @@ async function run(){
    wrap(21,Buffer.concat([Buffer.from([1]),v.slice(0,200)])),
    wrap(21,Buffer.concat([Buffer.from([2]),a])),wrap(22,[2]),
    wrap(21,Buffer.concat([Buffer.from([1]),v.slice(200)])),wrap(22,[1])]);
+  networkReply=input;
   initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
  }
@@ -39,9 +42,37 @@ async function run(){
   });
   return req;
  }};
+ const resolver=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-network.js'));
+ const id='DemoVideo01',mockPage=Buffer.from('var ytInitialPlayerResponse='+JSON.stringify({
+  videoDetails:{videoId:id},playabilityStatus:{status:'OK'},
+  playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},
+  streamingData:{serverAbrStreamingUrl:'https://test.googlevideo.com/videoplayback',adaptiveFormats:[
+   {itag:18,height:360,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},
+   {itag:140,mimeType:'audio/mp4; codecs="mp4a.40.2"'}
+  ]}
+ }));
+ let nCalls=0,status=200;
+ const testNetwork={
+  get(opts,receive){
+   assert.strictEqual(opts.hostname,'www.youtube.com');assert.strictEqual(opts.method,'GET');nCalls++;
+   const req=new EventEmitter();req.destroy=()=>{};
+   process.nextTick(()=>reply(receive,200,mockPage,'text/html'));return req;
+  },
+  request(opts,receive){
+   assert.strictEqual(opts.hostname,'test.googlevideo.com');
+   assert.strictEqual(opts.method,'POST');assert.strictEqual(opts.headers['Content-Type'],'application/x-protobuf');
+   assert.strictEqual(opts.rejectUnauthorized,true);assert(!opts.headers.Authorization&&!opts.headers.Cookie);
+   nCalls++;
+   const req=new EventEmitter();req.destroy=()=>{};
+   req.end=b=>{assert(Buffer.isBuffer(b));assert(b.length>0&&b.length<100);process.nextTick(()=>reply(receive,status,networkReply,'application/vnd.yt-ump'));};return req;
+  }
+ };
+ function reply(receive,code,payload,mime){
+  const res=new stream.PassThrough();res.statusCode=code;res.headers={'content-type':mime,'content-length':String(payload.length)};receive(res);res.end(payload);
+ }
  const session=av.start({root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
   allowed:()=>gate,blockedReason:()=>gate?'':'display-no-longer-available',transport,
-  resolve:()=>({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
+  resolve:allowed=>sabrNet?resolver.startup(id,{allowed:allowed,transport:testNetwork}):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,640);assert.strictEqual(h,360);}},
   redraw:()=>{
    if(!registered.size)return;
@@ -65,7 +96,15 @@ async function run(){
   assert.strictEqual(registered.size,0);
   assert(!session.draw({video:()=>{throw Error('draw after gate withdrawn');}},{x:0,y:0,w:640,h:360}));
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
-  console.log((sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
+  if(sabrNet){
+   assert.strictEqual(nCalls,2);
+   status=403;
+   await assert.rejects(resolver.startup(id,{allowed:()=>true,transport:testNetwork}).promise,e=>e.code==='HTTP_403');
+   assert.strictEqual(nCalls,4,'a denial must not retry or use another endpoint');
+   const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
+   assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
+  }
+  console.log((sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
  }finally{session.stop('test-end');await session.done;}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>{

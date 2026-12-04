@@ -1,10 +1,10 @@
 'use strict';
 // MGU integration limited to documented audio, keyboard, touch and controller ports.
-// Do not claim a native video presentation adapter until its contract is verified.
+// Video stays disabled unless the platform supplies a verified OEM-managed surface.
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
-const screen=require('./screen');
+const screen=require('./screen'),id7Video=require('./id7-video');
 const os=require('os'),fs=require('fs');
-function start(ctx,record){
+function start(ctx,record,oemSurface){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false;
  const dirty=()=>{revision++;};
  function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('TubeHaus',e);}
@@ -38,7 +38,11 @@ function start(ctx,record){
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true},logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:false,reason:()=> 'video-native-unavailable'},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
+ const nativePresentation=id7Video.create({oemSurface:oemSurface,record:record,redraw:dirty,source:'sabr-quickjs',
+  renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,
+  root:()=>fs.realpathSync(os.tmpdir()),
+  openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true},logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
  function kitOwns(){const d=ctx.display;return !!(d&&typeof d.own==='function'&&d.own());}
@@ -57,7 +61,7 @@ function start(ctx,record){
  });
  function visibility(on){visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
- if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else release();dirty();}});
+ if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else{release();app.videoFocusLost().catch(logError);}dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown().catch(logError));
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});

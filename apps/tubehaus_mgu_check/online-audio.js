@@ -52,7 +52,16 @@ function fetchBytes(o){
   const receive=r=>{
    res=r;if(closed||!allowed()){r.destroy();finish(Error('Cancelled'));return;}
    const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase(),n=Number(r.headers['content-length']||0);
-   if(r.statusCode!==200||o.mime.indexOf(mime)<0||!Number.isFinite(n)||n<0||n>o.limit){finish(Object.assign(Error('Unsupported media response'),{code:r.statusCode!==200?'HTTP_'+r.statusCode:'RESPONSE_FORMAT'}));return;}
+   // Report only a bounded stage, status and media type. Never expose a URL,
+   // response body, redirect destination, cookie, token or streaming query.
+   const stage=o.sabr===true?'SABR':u.hostname==='www.youtube.com'&&u.pathname==='/watch'?'YouTube pagina':u.pathname==='/youtubei/v1/search'?'YouTube pesquisa':'Media';
+   const type=/^[a-z0-9][a-z0-9.+_-]{0,40}\/[a-z0-9][a-z0-9.+_-]{0,55}$/.test(mime)?mime:'desconhecido';
+   const status=Number.isInteger(r.statusCode)&&r.statusCode>=100&&r.statusCode<=599?r.statusCode:0;
+   let detail=null,code=null;
+   if(status!==200){detail='HTTP '+status;code='HTTP_'+status;}
+   else if(o.mime.indexOf(mime)<0){detail='HTTP 200 tipo '+type;code='RESPONSE_FORMAT';}
+   else if(!Number.isFinite(n)||n<0||n>o.limit){detail='HTTP 200 tamanho invalido/limite';code='RESPONSE_FORMAT';}
+   if(detail){finish(Object.assign(Error(stage+': '+detail),{code:code,mediaResponse:true}));return;}
    r.on('data',b=>{if(closed)return;total+=b.length;if(total>o.limit||!allowed()){finish(Error('Media limit or authorization lost'));return;}chunks.push(b);});
    r.on('error',finish);r.on('aborted',()=>finish(Error('Incomplete media response')));
    r.on('end',()=>{if(!allowed()||!total||(n&&n!==total)){finish(Error('Incomplete media'));return;}finish(null,Buffer.concat(chunks,total));});

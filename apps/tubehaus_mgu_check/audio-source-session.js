@@ -33,7 +33,7 @@ function start(o){
    if(!handle||typeof handle.stop!=='function'||!handle.done||typeof handle.done.then!=='function')throw Error('Invalid audio handle');
    if(stopped)handle.stop(reason);
    return await handle.done;
-  }catch(e){return {reason:stopped?reason:e&&e.code==='HTTP_403'?'audio-http-403':!allowed()?'audio-lifecycle':'audio-source-unavailable'};}
+  }catch(e){return {reason:stopped?reason:!allowed()?'audio-lifecycle':e&&e.mediaResponse===true?String(e.message).slice(0,120):e&&e.code==='HTTP_403'?'audio-http-403':'audio-source-unavailable'};}
  })();
  return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null,ownsAudioFocus:()=>!!(allowed()&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus())};
 }

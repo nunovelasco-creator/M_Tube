@@ -20,8 +20,9 @@ jobs:
           python-version: '3.12'
       - name: Validate source-only candidate and stable app exclusion
         run: |
-          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'5.0.1')"
+          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'5.0.2')"
           python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+          node tests/media-response-diagnostics.js
           node tests/node8-source-selection.js
           node tests/youtube-source-selection.js
           node tests/browser-direct-source.js
@@ -52,4 +53,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '8.16.2'
-      - run: node tests/node8-source-selection.js
+      - run: |
+          node tests/node8-source-selection.js
+          node tests/media-response-diagnostics.js

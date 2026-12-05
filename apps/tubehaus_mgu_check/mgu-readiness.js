@@ -1,7 +1,7 @@
 'use strict';
 // On-demand read-only MGU report. No connection or layer allocation,
 // no vehicle motion signals, and no inferred presentation permission.
-const fs=require('fs');
+const fs=require('fs'),catalog=require('./pcm-audio-catalog');
 const CHROME='/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium';
 const SANDBOX='/var/opt/mgu-browser-engine/versions/0.1.0/engine/chrome-sandbox';
 const CLUSTER='/var/opt/cluster-render/current/cluster_render_client.js';
@@ -29,14 +29,14 @@ async function readAudio(ctx){
   const t=setTimeout(()=>reject(Error('timeout')),2500);
   Promise.resolve(work).then(v=>{clearTimeout(t);resolve(v);},e=>{clearTimeout(t);reject(e);});
  });
- const rows=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(k=>v[k]).find(Array.isArray)||[]:[];
+ const rows=catalog.rows;
  try{
   am=await limit(sig.proxy(AM,'1'));
   const all=await Promise.all(['getListMainSources','getListMainSinks'].map(m=>limit(sig.call(am,m,{},2000))));
   const sources=rows(all[0]),sinks=rows(all[1]);
-  if(!sources.some(x=>x&&x.name==='CarLifeMedia')||!sinks.some(x=>x&&x.name==='MediaSinkFront'))return '-';
-  const car=sources.find(x=>x&&x.name==='CarLifeMedia');
-  const connections=rows(await limit(sig.call(am,'getListMainConnections',{},2000)));
+  if(!sources.some(catalog.source)||!sinks.some(catalog.sink))return '-';
+  const car=sources.find(catalog.source);
+  const connections=await limit(catalog.connections(am,method=>sig.call(am,method,{},2000)));
   return connections.some(x=>x&&x.sourceID===car.sourceID)?'B':'+';
  }catch(e){return '?';}
  finally{if(am&&typeof am.shutdown==='function')try{await limit(am.shutdown());}catch(e){}}

@@ -1,7 +1,7 @@
 name: TubeHaus V4 offline validation
 on:
   push:
-    branches: [candidate/v4-session-integration]
+    branches: [candidate/v4-session-integration, candidate/v5-bube-architecture]
   workflow_dispatch:
 permissions:
   contents: read

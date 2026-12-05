@@ -1,0 +1,30 @@
+name: Inspect public Bube renderer source
+on:
+  push:
+    branches: [research/bube-render-architecture]
+permissions: {}
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and verify public GPL source archive without executing it
+        run: |
+          set -eu
+          curl --fail --silent --show-error --location --max-time 60 'https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-543a23b.tar.gz' -o "$RUNNER_TEMP/bube.tar.gz"
+          echo "540737e538ca176c7d824c259b211ab13561f139f4596929b31f8cc7e65b3df4  $RUNNER_TEMP/bube.tar.gz" | sha256sum -c -
+          python3 - <<'PY'
+          import tarfile, os, re
+          pattern = re.compile(r'mgu.render|register.video|setVideo|drawVideo|I420|YUV420|videoById|shared.memory|foreground|video.surface|renderer|framebuffer', re.I)
+          with tarfile.open(os.environ['RUNNER_TEMP']+'/bube.tar.gz','r:gz') as t:
+              for m in t:
+                  if not m.isfile() or not 0<m.size<500000 or not m.name.endswith(('.js','.c','.h','.md','.json','.cpp')):
+                      continue
+                  if not re.search(r'(apps/|native/ytplay/|tools/plumbing/|README)', m.name):
+                      continue
+                  content=t.extractfile(m).read().decode('utf-8','replace')
+                  matches=[(i+1,line.strip()) for i,line in enumerate(content.splitlines()) if pattern.search(line)]
+                  if matches:
+                      print('SOURCE',m.name, 'matches:',len(matches))
+                      for i,line in matches[:12]:
+                          print(str(i)+': '+line[:260])
+          PY

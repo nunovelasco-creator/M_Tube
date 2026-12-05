@@ -29,7 +29,7 @@ function start(o){
   if(route)try{route.stop(why);}catch(e){}
  }
  function retainAudio(){if(stopped||!started||!owns())return false;if(!retired)retirePicture();return true;}
- function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');}
+ function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');const err=media&&media.failure&&media.failure();if(err)throw Error(err);}
  const now=()=>{const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
  function tick(ms){return Promise.race([new Promise(r=>setTimeout(r,Math.max(0,ms===undefined?70:ms))),cancelled]);}
  const done=(async()=>{
@@ -78,7 +78,7 @@ function start(o){
     // flight and a slower cadence for audio-only playback.
     await tick((picture?40:70)-(now()-begin));
    }
-  }catch(e){if(!stopped)stop(String(e&&e.message||'browser-playback-error').slice(0,120));}
+  }catch(e){if(!stopped)stop((media&&media.failure&&media.failure())||String(e&&e.message||'browser-playback-error').slice(0,120));}
   finally{
    if(!stopped)stop('stopped');
    if(browser)await browser.done.catch(()=>{});

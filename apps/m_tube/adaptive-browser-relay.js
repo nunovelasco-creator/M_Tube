@@ -12,6 +12,7 @@ function start(o){
  const token='/'+crypto.randomBytes(24).toString('hex'),sockets=new Set();let video,audio,server,child=null,used=false,closed=false,timer,reason='adaptive-stopped',rejectReady,finish;
  const done=new Promise(r=>{finish=r;});
  const allowed=()=>{try{return !closed&&o.allowed()===true;}catch(e){return false;}};
+ function transferFailure(){const a=audio&&audio.failure(),v=video&&video.failure();return a?'audio-'+a:v?'video-'+v:null;}
  function stop(r){
   if(closed)return;closed=true;reason=r||reason;clearInterval(timer);
   if(rejectReady){rejectReady(Error(reason));rejectReady=null;}
@@ -56,7 +57,7 @@ function start(o){
       p.once('close',code=>{
        child=null;
        if(closed){finish({reason:reason});return;}
-       if(code!==0||!sent){if(!s.headersSent)s.writeHead(502);s.destroy();stop('adaptive-remux-failed');return;}
+       if(code!==0||!sent){if(!s.headersSent)s.writeHead(502);s.destroy();stop(transferFailure()||'adaptive-remux-failed');return;}
        s.end(); // Keep page/session alive until the browser has played the tail.
        video.stop();audio.stop();
       });
@@ -69,7 +70,7 @@ function start(o){
    }).catch(()=>stop('adaptive-source-unavailable'));
   }catch(e){stop('adaptive-source-unavailable');}
  });
- if(!closed)timer=setInterval(()=>{if(!allowed())stop('adaptive-cancelled');},100);
- return {ready:ready,stop:stop,done:done};
+ if(!closed)timer=setInterval(()=>{if(!allowed())stop('adaptive-cancelled');else if(transferFailure())stop(transferFailure());},100);
+ return {ready:ready,stop:stop,done:done,failure:transferFailure};
 }
 module.exports={start:start};

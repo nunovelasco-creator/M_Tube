@@ -13,3 +13,7 @@ Foi reportado HTTP 403 no percurso SABR e a auditoria do resolver empacotado dev
 3. Verificar pesquisa, miniaturas, mini-player, toque, iDrive, autoplay, comandos do volante, segundo plano, encerramento e reabertura.
 4. Verificar HUD e DKOMBI em separado e em conjunto, com navegação e indicações originais intactas, incluindo revogação/limpeza. Ver plano de validação específico.
 5. Só preparar a distribuição quando o SDK real e as interfaces físicas de apresentação/áudio estiverem qualificados. Não considerar uma fixture prova de reprodução no veículo. O uso de vídeo permanece estacionado; a visibilidade gráfica não é confirmação do estado estacionado.
+
+## Revisão de transporte e desempenho
+
+A CI da V1 confirmou regressão offline, Node 8, runtime empacotado e diagnóstico de origem. O Chrome genérico falhou o mínimo de 8 atualizações de imagem numa janela de 1,06 s (7 observadas). A revisão atual mantém o limiar e adiciona caminho rápido de cópia I420 quando resolução, formato e matriz limitada coincidem, com fallback para canvas. O relay preserva o estado HTTP da origem após a resolução do URL; recusa a continuação desse relay sem mudar de identidade, sem expor o URL. Testes novos isolam ambos os comportamentos. A validação real do fornecedor e do hardware continua pendente.

@@ -89,7 +89,7 @@ function start(o){
  async function snapshot(){
   return evaluate('(()=>{if(!('+local+'))return null;const v='+video+';if(!v)return null;return {position:v.currentTime,duration:Number.isFinite(v.duration)?v.duration:null,paused:v.paused,ended:v.ended,width:v.videoWidth,height:v.videoHeight,frames:v.getVideoPlaybackQuality().totalVideoFrames,audioBytes:v.webkitAudioDecodedByteCount||0,error:v.error?v.error.code:null}})()');
  }
- async function play(){return evaluate('(async()=>{if(!('+local+'))return false;const v='+video+';if(!v)return false;if(typeof window.__tubehausStartAudio==="function"&&!(await window.__tubehausStartAudio()))return false;await v.play();return true})()');}
+ async function play(){return evaluate('(async()=>{if(!('+local+'))return false;const v='+video+';if(!v)return false;if(typeof window.__mTubeStartAudio==="function"&&!(await window.__mTubeStartAudio()))return false;await v.play();return true})()');}
  async function pause(){return evaluate('(()=>{if(!('+local+'))return false;const v='+video+';if(!v)return false;v.pause();return true})()');}
  async function capture(){
   await ready;if(!allowed())throw Error('browser-permission-revoked');
@@ -100,7 +100,7 @@ function start(o){
  }
  async function packet(width,height,picture){
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>1280||height>720||width%2||height%2)throw Error('browser-frame-size');
-  const v=await evaluate('(()=>{if(!('+local+')||typeof window.__tubehausPacket!=="function")return null;return window.__tubehausPacket('+width+','+height+','+(picture===true?'true':'false')+')})()');
+  const v=await evaluate('(()=>{if(!('+local+')||typeof window.__mTubePacket!=="function")return null;return window.__mTubePacket('+width+','+height+','+(picture===true?'true':'false')+')})()');
   if(!v||typeof v.pcm!=='string'||v.pcm.length>256000||v.picture!==null&&typeof v.picture!=='string')throw Error('browser-media-packet');
   if(v.picture!==null&&v.picture.length>Math.ceil(width*height*3/2/3)*4)throw Error('browser-frame-size');
   const pcm=Buffer.from(v.pcm,'base64'),frame=v.picture===null?null:Buffer.from(v.picture,'base64');

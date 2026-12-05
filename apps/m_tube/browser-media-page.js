@@ -12,7 +12,7 @@ const javascript=String.raw`
  var v=document.getElementById('m-tube-media'),ctx=null,processor=null,source=null,queue=[],bytes=0,dropped=0;
  var canvas=document.createElement('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),lastFrame=-1,lastWidth=0,lastHeight=0,frameBuffer=null;
  function encode(b){if(typeof b.toBase64==='function')return b.toBase64();var out='';for(var i=0;i<b.length;i+=8192)out+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(out);}
- window.__tubehausStartAudio=async function(){
+ window.__mTubeStartAudio=async function(){
   if(!ctx){
    ctx=new AudioContext({sampleRate:48000});
    if(ctx.sampleRate!==48000)throw Error('PCM rate unavailable');
@@ -34,10 +34,25 @@ const javascript=String.raw`
   await ctx.resume();return ctx.state==='running';
  };
  function clamp(n){return Math.max(0,Math.min(255,n));}
- function frame(w,h){
+ async function frame(w,h){
   if(v.readyState<2||!v.videoWidth||!v.videoHeight)return null;
   var count=v.getVideoPlaybackQuality().totalVideoFrames;
   if(count===lastFrame&&lastWidth===w&&lastHeight===h)return null;
+  // Fast path: avoid canvas readback and JS RGB conversion when the decoded
+  // frame already has the required size, layout, limited range and matrix.
+  // The fallback retains the existing canvas scaling and colour conversion.
+  if(typeof VideoFrame==='function'&&v.videoWidth===w&&v.videoHeight===h){
+   var vf=null;
+   try{
+    vf=new VideoFrame(v,{timestamp:Math.round(v.currentTime*1000000)});
+    var rect=vf.visibleRect,cs=vf.colorSpace,n=w*h;
+    if(vf.format==='I420'&&rect&&rect.x===0&&rect.y===0&&rect.width===w&&rect.height===h&&cs&&cs.fullRange===false&&(cs.matrix==='smpte170m'||cs.matrix==='bt470bg')){
+     if(!frameBuffer||frameBuffer.length!==n*3/2)frameBuffer=new Uint8Array(n*3/2);
+     await vf.copyTo(frameBuffer,{layout:[{offset:0,stride:w},{offset:n,stride:w/2},{offset:n+n/4,stride:w/2}]});
+     lastFrame=count;lastWidth=w;lastHeight=h;return encode(frameBuffer);
+    }
+   }catch(e){}finally{if(vf)vf.close();}
+  }
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   c.fillStyle='#000';c.fillRect(0,0,w,h);
   var scale=Math.min(w/v.videoWidth,h/v.videoHeight),dw=Math.round(v.videoWidth*scale),dh=Math.round(v.videoHeight*scale);
@@ -57,11 +72,12 @@ const javascript=String.raw`
   }
   lastFrame=count;lastWidth=w;lastHeight=h;return encode(b);
  }
- window.__tubehausPacket=function(w,h,picture){
+ window.__mTubePacket=async function(w,h,picture){
+  var image=picture?await frame(w,h):null;
   var audio=new Uint8Array(bytes),at=0;while(queue.length){var p=queue.shift();audio.set(p,at);at+=p.length;}bytes=0;
   var loss=dropped;dropped=0;
   return {position:v.currentTime,duration:Number.isFinite(v.duration)?v.duration:null,ended:v.ended,paused:v.paused,error:v.error?v.error.code:null,
-   pcm:encode(audio),dropped:loss,picture:picture?frame(w,h):null};
+   pcm:encode(audio),dropped:loss,picture:image};
  };
 })();
 `;

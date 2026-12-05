@@ -64,6 +64,13 @@ async function testCollector(){
   calls++;assert(body.equals(s.continuation([a,v])));return [follow];}});
  assert.strictEqual(calls,1);
  assert.deepStrictEqual(completed.sabrWindows,[[input],[follow]]);
+ const picture=seg(8,18,6,2,4200,7800),sound=seg(7,140,6,3,4050,7950);
+ const halves=await collect({selection:s,first:[input],allowed:()=>true,request:async body=>{
+  if(body.equals(s.continuation([a,v])))return [picture];
+  assert(body.equals(s.continuation([a,{...v,end:12000,last:2}])));
+  return [sound];
+ }});
+ assert.deepStrictEqual(halves.sabrWindows,[[input],[picture],[sound]]);
  const deny=Object.assign(Error('forbidden'),{code:'HTTP_403'});
  calls=0;
  await assert.rejects(collect({selection:s,first:[input],allowed:()=>true,request:async()=>{calls++;throw deny;}}),e=>e===deny);

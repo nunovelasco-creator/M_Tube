@@ -217,12 +217,35 @@ async function run(){
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }
   if(sabrMode){
-   let claimedAudio=false,post=0;
-   const {collect}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-window-collector.js'));
-   const selection=resolver.select(mockPage.toString(),id,fixtureH);
-   const assembled=await collect({selection,first:initial.windowsFixture[0],allowed:()=>true,
-    request:async b=>{post++;assert(Buffer.isBuffer(b));return initial.windowsFixture[post];}});
-   assert.strictEqual(post,1);
+   let claimedAudio=false,post=0,get=0,denyNext=false;
+   const benchTransport={
+    get(opts,receive){
+     get++;assert.strictEqual(opts.hostname,'www.youtube.com');
+     const req=new EventEmitter();req.destroy=()=>{};
+     process.nextTick(()=>reply(receive,200,mockPage,'text/html'));return req;
+    },
+    request(opts,receive){
+     assert.strictEqual(opts.hostname,'test.googlevideo.com');
+     assert.strictEqual(opts.rejectUnauthorized,true);
+     assert(!opts.headers.Authorization&&!opts.headers.Cookie);
+     const req=new EventEmitter();req.destroy=()=>{};
+     req.end=body=>{
+      assert(Buffer.isBuffer(body));const i=post++;
+      const status=denyNext&&i===1?403:200;
+      assert(i<2,'no extra continuation or retry');
+      process.nextTick(()=>reply(receive,status,initial.windowsFixture[i][0],'application/vnd.yt-ump'));
+     };
+     return req;
+    }
+   };
+   const benchOpts={allowed:()=>true,transport:benchTransport,quality:fixtureH,quickjs:sabrQuick,
+    dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}};
+   assert.throws(()=>resolver.startupPrebufferBench(id,{allowed:()=>true}),/injected transport/);
+   const assembled=await resolver.startupPrebufferBench(id,benchOpts).promise;
+   assert.deepStrictEqual([get,post],[1,2]);
+   post=0;get=0;denyNext=true;
+   await assert.rejects(resolver.startupPrebufferBench(id,benchOpts).promise,e=>e.code==='HTTP_403');
+   assert.deepStrictEqual([get,post],[1,2]);
    const chained=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
     resolve:()=>({promise:Promise.resolve(assembled),cancel(){}}),
     openAudio:x=>{

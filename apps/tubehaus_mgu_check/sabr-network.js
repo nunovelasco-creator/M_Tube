@@ -73,7 +73,9 @@ function select(html,id,quality){
   continuation:ranges=>continuation(a,v,config,sabrDuration&&sabrDuration*1000,ranges),
   source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
 }
-function startup(id,o){
+function start(id,o,withWindows){
+ if(withWindows&&(!o.transport||typeof o.transport.get!=='function'||typeof o.transport.request!=='function'))
+  throw Error('SABR prebuffer bench requires an injected transport');
  let cancelled=false,current=null;
  const allowed=()=>!cancelled&&o.allowed()===true;
  const promise=(async()=>{
@@ -90,11 +92,19 @@ function startup(id,o){
   }
   if(!allowed())throw Error('SABR request cancelled');
   const selected=select(html.toString('utf8'),id,o.quality);
-  current=net.fetchBytes({url:selected.endpoint,body:selected.body,sabr:true,mime:['application/vnd.yt-ump'],limit:LIMIT,timeout:15000,allowed:allowed,transport:o.transport});
-  const payload=await current.promise;
-  if(!allowed())throw Error('SABR request cancelled');
-  return Object.assign(selected.source,{sabrResponse:[payload]});
+  async function fetchWindow(body){
+   if(!allowed())throw Error('SABR request cancelled');
+   current=net.fetchBytes({url:selected.endpoint,body:body,sabr:true,mime:['application/vnd.yt-ump'],limit:LIMIT,timeout:15000,allowed:allowed,transport:o.transport});
+   const payload=await current.promise;current=null;
+   if(!allowed())throw Error('SABR request cancelled');
+   return [payload];
+  }
+  const first=await fetchWindow(selected.body);
+  if(!withWindows)return Object.assign(selected.source,{sabrResponse:first});
+  return require('./sabr-window-collector').collect({selection:selected,first:first,allowed:allowed,request:fetchWindow});
  })().then(v=>{current=null;return v;},e=>{current=null;throw e;});
  return {promise:promise,cancel:()=>{cancelled=true;if(current)current.cancel();}};
 }
-module.exports={startup:startup,select:select};
+// The normal entry point still uses only the first response.
+module.exports={startup:(id,o)=>start(id,o,false),select:select,
+ startupPrebufferBench:(id,o)=>start(id,o,true)};

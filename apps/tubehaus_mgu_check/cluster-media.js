@@ -29,7 +29,7 @@ function box(target,scene,prefs){
 }
 function content(prefs,target,session){
  const mode=prefs.clusterMediaDestination,prefix=target==='hud'?'hud':target==='panel'?'kombi':'';
- if(!prefix||!(mode==='both'||mode===prefix)||!session||session.state!=='playing'||!session.item||session.item.localProbe)return null;
+ if(!prefix||!(mode==='both'||mode===prefix)||!session||session.state!=='playing'||!session.item||session.item.localProbe&&!session.item.clusterProbe)return null;
  const i=session.item;
  if(typeof i.id!=='string'||typeof i.title!=='string'||!i.title.trim()||!Number.isFinite(session.position)||session.position<0)return null;
  const dur=Number.isFinite(session.duration)&&session.duration>0?session.duration:finite(i.seconds,0),pos=Math.floor(dur>0?clamp(session.position,0,dur):session.position);

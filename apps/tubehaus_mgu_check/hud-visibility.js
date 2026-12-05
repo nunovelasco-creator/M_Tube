@@ -23,7 +23,7 @@ function create(expire,clock){
   if(timer&&typeof timer.unref==='function')timer.unref();
  }
  function visible(prefs,session){
-  if(!prefs||!['hud','both'].includes(prefs.clusterMediaDestination)||!session||session.state!=='playing'||!session.item||session.item.localProbe||typeof session.item.id!=='string'){clear();return false;}
+  if(!prefs||!['hud','both'].includes(prefs.clusterMediaDestination)||!session||session.state!=='playing'||!session.item||session.item.localProbe&&!session.item.clusterProbe||typeof session.item.id!=='string'){clear();return false;}
   // playbackId is stable across video -> background audio and identifies a
   // deliberate replay of the same track. External fixtures may use item id.
   const next=JSON.stringify([session.item.id,session.playbackId===undefined?null:session.playbackId]);

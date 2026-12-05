@@ -56,3 +56,21 @@ for(const invalid of [seg(6,140,4,3,2025,2025),seg(6,140,4,2,2026,2025),seg(6,14
  assert.throws(()=>rangesForWindow([Buffer.concat([invalid,videoA,audioHead,videoB,videoHead,audioA])],s.source,()=>true),/discontinuity/);
 }
 console.log('SABR continuation request uses only proven buffered A/V time spans; no production wire change.');
+const {collect}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-window-collector.js'));
+async function testCollector(){
+ const follow=Buffer.concat([audioHead,seg(7,140,6,3,4050,7950),seg(8,18,6,2,4200,7800)]);
+ let calls=0;
+ const completed=await collect({selection:s,first:[input],allowed:()=>true,request:async body=>{
+  calls++;assert(body.equals(s.continuation([a,v])));return [follow];}});
+ assert.strictEqual(calls,1);
+ assert.deepStrictEqual(completed.sabrWindows,[[input],[follow]]);
+ const deny=Object.assign(Error('forbidden'),{code:'HTTP_403'});
+ calls=0;
+ await assert.rejects(collect({selection:s,first:[input],allowed:()=>true,request:async()=>{calls++;throw deny;}}),e=>e===deny);
+ assert.strictEqual(calls,1);
+ let grant=true;
+ await assert.rejects(collect({selection:s,first:[input],allowed:()=>grant,request:async()=>{grant=false;return [follow];}}),/cancelled/);
+ await assert.rejects(collect({selection:s,first:[input],allowed:()=>true,request:async()=>[input]}),/no progress/);
+ console.log('SABR window collector: complete A/V handoff, bounded request, denial and cancellation.');
+}
+testCollector().catch(e=>{console.error(e);process.exitCode=1;});

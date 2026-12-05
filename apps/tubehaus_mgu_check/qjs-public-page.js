@@ -27,8 +27,15 @@ if(value){
  else{
   const d=value.streamingData||{};
   const all=(Array.isArray(d.formats)?d.formats:[]).concat(Array.isArray(d.adaptiveFormats)?d.adaptiveFormats:[]);
-  const direct=all.some(f=>f&&typeof f.url==='string'&&/^https:\/\/[a-z\d-]+\.googlevideo\.com\/videoplayback[?]/i.test(f.url));
-  result={kind:direct?'direct-metadata':typeof d.serverAbrStreamingUrl==='string'?'segmented-metadata':'no-direct-format',
+  const isDirect=f=>f&&typeof f.url==='string'&&/^https:\/\/[a-z\d-]+\.googlevideo\.com\/videoplayback[?]/i.test(f.url);
+  const links=all.filter(isDirect);
+  const mime=f=>typeof f.mimeType==='string'?f.mimeType:'';
+  const picture=f=>/^video\/(mp4|webm)\b/i.test(mime(f))&&/\b(avc1|h264|vp09|vp9|av01|av1)\b/i.test(mime(f));
+  const sound=f=>/^audio\/mp4\b/i.test(mime(f))&&/\bmp4a\b/i.test(mime(f));
+  const combined=f=>/^video\/mp4\b/i.test(mime(f))&&/\b(avc1|h264)\b/i.test(mime(f))&&/\bmp4a\b/i.test(mime(f));
+  const complete=links.some(combined)||(links.some(picture)&&links.some(sound));
+  const segmented=typeof d.serverAbrStreamingUrl==='string';
+  result={kind:complete?'direct-metadata':segmented?'segmented-metadata':links.length?'direct-metadata':'no-direct-format',
    formats:Math.min(all.length,1000)};
  }
 }

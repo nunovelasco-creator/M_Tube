@@ -29,6 +29,17 @@ function run(b,status){
  await assert.rejects(run(html,403),e=>e.code==='HTTP_403');
  assert.deepStrictEqual(await run(Buffer.from('<html>no player</html>')),{kind:'metadata-missing'});
  assert.strictEqual(calls,3);
+ const link='https://allowed.googlevideo.com/videoplayback?fixture=1';
+ const page=streamingData=>Buffer.from('var ytInitialPlayerResponse = '+JSON.stringify({
+  videoDetails:{videoId:id},playabilityStatus:{status:'OK'},streamingData
+ })+';');
+ const video={url:link,mimeType:'video/mp4; codecs="avc1.4d401f"'};
+ const audio={url:link,mimeType:'audio/mp4; codecs="mp4a.40.2"'};
+ const opus={url:link,mimeType:'audio/webm; codecs="opus"'};
+ assert.deepStrictEqual(await run(page({serverAbrStreamingUrl:'not-returned',adaptiveFormats:[video,opus]})),{kind:'segmented-metadata',formats:2});
+ assert.deepStrictEqual(await run(page({serverAbrStreamingUrl:'not-returned',adaptiveFormats:[video,audio]})),{kind:'direct-metadata',formats:2});
+ assert.deepStrictEqual(await run(page({serverAbrStreamingUrl:'not-returned',formats:[{url:link,mimeType:'video/mp4; codecs="avc1.4d401f, mp4a.40.2"'}]})),{kind:'direct-metadata',formats:1});
+
  if(process.argv[2])console.log('Public page (no credentials):',await run(fs.readFileSync(process.argv[2])));
  console.log('Packaged QuickJS parses metadata data only and stops on network refusal.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

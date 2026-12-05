@@ -1,0 +1,3 @@
+# TubeHaus V5 — validação do vídeo central
+
+A entrada normal passa agora o adaptador de apresentação ao leitor audiovisual. O adaptador verifica o estado RHMI e o renderer já instalado, incluindo frontGate, front, onScreen, foco e visibilidade. Não há alterações ao firmware, permissões, sinais de marcha ou prioridade original do BMW. O estado gráfico não equivale à confirmação de veículo estacionado. Esta é uma versão de validação, para utilização apenas com o veículo estacionado; não foi demonstrada a retirada automática do vídeo em todas as condições de condução. A fonte e o áudio reais do YouTube ainda têm de ser validados no MGU. O HUD e DKOMBI não foram alterados.

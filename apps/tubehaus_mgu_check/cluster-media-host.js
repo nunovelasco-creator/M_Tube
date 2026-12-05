@@ -6,8 +6,21 @@ function create(ports,Canvas,clock){
  if(!ports||ports.verified!==true||typeof ports.grant!=='function'||typeof Canvas!=='function')return null;
  const client=ports.client;
  if(!client||!['image','pixels','set','drop','on','removeListener'].every(k=>typeof client[k]==='function'))return null;
- const transport=output.create(client,(target,rect)=>ports.grant(target,rect)===true);
+ // The verified host must provide current navigation ownership and an immediate
+ // change notification. Renderer focus/idle events cannot vouch for route guidance.
+ let stopNav=null,navReady=false;
+ const nav=ports.hudNavigation;
+ function hudFree(){
+  try{return navReady&&nav.state()==='free';}catch(e){return false;}
+ }
+ const transport=output.create(client,(target,rect)=>(target!=='hud'||hudFree())&&ports.grant(target,rect)===true);
  const cards=controller.create({Canvas:Canvas,output:transport}),timers=clock||{set:setInterval,clear:clearInterval};
+ if(nav&&typeof nav.state==='function'&&typeof nav.subscribe==='function'){
+  try{
+   const unsubscribe=nav.subscribe(()=>{if(!hudFree())cards.hideHud();});
+   if(typeof unsubscribe==='function'){stopNav=unsubscribe;navReady=true;}
+  }catch(e){navReady=false;}
+ }
  let handle=null,closed=false;
  function start(app){
   if(closed||handle!==null||!app||typeof app.refreshCluster!=='function')return false;
@@ -18,6 +31,8 @@ function create(ports,Canvas,clock){
  function close(){
   if(closed)return;
   closed=true;
+  navReady=false;
+  if(stopNav){try{stopNav();}catch(e){}stopNav=null;}
   if(handle!==null){timers.clear(handle);handle=null;}
   cards.close();transport.close();
  }

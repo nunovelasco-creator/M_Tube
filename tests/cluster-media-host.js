@@ -9,7 +9,7 @@ assert.equal(C.create({client},Canvas),null);
 assert.equal(C.create({verified:true,client},Canvas),null);
 assert.equal(C.create({verified:false,client,grant:()=>true},Canvas),null);
 assert.equal(client.eventNames().length,0,'default attaches no renderer client');
-const binding=C.create({verified:true,client,grant:()=>granted},Canvas,{
+const binding=C.create({verified:true,client,grant:()=>granted,hudNavigation:{state:()=>'free',subscribe:()=>()=>{}}},Canvas,{
  set(cb,ms){assert.equal(ms,1000);liveTick=cb;return {unref(){unref++;}};},
  clear(){stopped++;}
 });

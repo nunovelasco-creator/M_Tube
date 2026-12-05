@@ -52,6 +52,6 @@ function create(o){
  }
  function clear(){targets.forEach(drop);}
  function close(){closed=true;clear();}
- return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close};
+ return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close,hideHud:()=>drop('hud')};
 }
 module.exports={create:create};

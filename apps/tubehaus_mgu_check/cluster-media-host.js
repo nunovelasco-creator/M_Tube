@@ -10,7 +10,9 @@ function create(ports,Canvas,clock){
  // The verified host must provide current navigation ownership and an immediate
  // change notification. Renderer focus/idle events cannot vouch for route guidance.
  let stopNav=null,navReady=false;
- const nav=ports.hudNavigation;
+ const ownedNav=!ports.hudNavigation&&ports.navigationSignals&&typeof ports.navigationSignals.watch==='function'?
+    require('./hud-route-reader').create(ports.navigationSignals):null;
+ const nav=ports.hudNavigation||ownedNav;
  const readNav=nav&&typeof nav.snapshot==='function'?()=>routeState(nav.snapshot()):
     nav&&typeof nav.state==='function'?()=>nav.state():null;
  function hudFree(){
@@ -37,6 +39,7 @@ function create(ports,Canvas,clock){
   navReady=false;
   if(stopNav){try{stopNav();}catch(e){}stopNav=null;}
   if(handle!==null){timers.clear(handle);handle=null;}
+  if(ownedNav)ownedNav.close();
   cards.close();transport.close();
  }
  return {controller:{update:cards.update,wantsArtwork:cards.wantsArtwork,clear:cards.clear,close:close},start:start,close:close};

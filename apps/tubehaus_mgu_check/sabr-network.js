@@ -70,11 +70,11 @@ function select(html,id,quality){
  const seconds=Number(p.videoDetails.lengthSeconds);
  const sabrDuration=Number.isSafeInteger(seconds)&&seconds>0&&seconds<=604800?seconds:null;
  return {endpoint:u.href,body:Buffer.concat([uint(4,'0'),bytes(5,config),bytes(16,format(a)),bytes(17,format(v))]),
-  continuation:ranges=>continuation(a,v,config,sabrDuration&&sabrDuration*1000,ranges),
+  mime:{audio:a.mimeType,video:v.mimeType},continuation:ranges=>continuation(a,v,config,sabrDuration&&sabrDuration*1000,ranges),
   source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
 }
 function start(id,o,withWindows){
- if(withWindows&&(!o.transport||typeof o.transport.get!=='function'||typeof o.transport.request!=='function'))
+ if(withWindows===true&&(!o.transport||typeof o.transport.get!=='function'||typeof o.transport.request!=='function'))
   throw Error('SABR prebuffer bench requires an injected transport');
  let cancelled=false,current=null;
  const allowed=()=>!cancelled&&o.allowed()===true;
@@ -100,6 +100,7 @@ function start(id,o,withWindows){
    return [payload];
   }
   const first=await fetchWindow(selected.body);
+  if(withWindows==='continuous')return require('./sabr-browser-stream').create({selection:selected,first:first,allowed:allowed,request:fetchWindow,stop:()=>{cancelled=true;if(current)current.cancel();}});
   if(!withWindows)return Object.assign(selected.source,{sabrResponse:first});
   return require('./sabr-window-collector').collect({selection:selected,first:first,allowed:allowed,request:fetchWindow});
  })().then(v=>{current=null;return v;},e=>{current=null;throw e;});
@@ -107,4 +108,4 @@ function start(id,o,withWindows){
 }
 // The normal entry point still uses only the first response.
 module.exports={startup:(id,o)=>start(id,o,false),select:select,
- startupPrebufferBench:(id,o)=>start(id,o,true)};
+ startupPrebufferBench:(id,o)=>start(id,o,true),startupContinuous:(id,o)=>start(id,o,'continuous')};

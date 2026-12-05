@@ -8,7 +8,7 @@ function start(o){
     typeof o.source!=='function'||typeof o.redraw!=='function')throw Error('browser-native-ports-unavailable');
  const w=o.width,h=o.height;
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<16||h<16||w>1280||h>720||w%2||h%2)throw Error('browser-frame-size');
- let stopped=false,retired=false,why='stopped',request=null,media=null,browser=null,surface=null,route=null,position=null,duration=null,started=false,timer=null,wake,pictureEpoch=0;
+ let stopped=false,retired=false,why='stopped',request=null,media=null,source=null,browser=null,surface=null,route=null,position=null,duration=null,started=false,timer=null,wake,pictureEpoch=0;
  const cancelled=new Promise(r=>{wake=r;});
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const pictureAllowed=()=>{try{return audioAllowed()&&!retired&&o.allowed()===true;}catch(e){return false;}};
@@ -42,11 +42,13 @@ function start(o){
    ensure();
    request=o.source(permitted);
    if(!request||!request.promise||typeof request.cancel!=='function')throw Error('browser-source-unavailable');
-   const source=await Promise.race([request.promise,cancelled]);request=null;ensure();
-   // A selected ordinary direct source, either muxed or an independent pair.
-   // No fallback on a provider refusal and no claim that SABR is direct.
-   if(!source||typeof source.url!=='string')throw Error('browser-source-unavailable');
-   if(source.muxed===true||source.url===source.audioUrl){
+   source=await Promise.race([request.promise,cancelled]);request=null;ensure();
+   if(!source)throw Error('browser-source-unavailable');
+   if(source.kind==='sabr-continuous'){
+    media=require('./sabr-browser-relay').start({source:source,allowed:permitted});
+    media.done.then(r=>{if(!stopped)stop(r.reason);});
+   }else if(typeof source.url!=='string')throw Error('browser-source-unavailable');
+   else if(source.muxed===true||source.url===source.audioUrl){
     media=relay.start({url:source.url,allowed:permitted,transport:o.transport,userAgent:source.userAgent,browserPage:true});
    }else{
     media=require('./adaptive-browser-relay').start({source:source,allowed:permitted,transport:o.transport,ffmpeg:o.ffmpeg});
@@ -83,6 +85,7 @@ function start(o){
    if(!stopped)stop('stopped');
    if(browser)await browser.done.catch(()=>{});
    if(media&&media.done)await media.done.catch(()=>{});
+   if(source&&typeof source.stop==='function')try{source.stop();}catch(e){}
    if(route){try{route.stop(why);}catch(e){}if(route.done)await Promise.resolve(route.done).catch(()=>{});}
   }
   return {reason:why};

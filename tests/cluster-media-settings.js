@@ -13,6 +13,13 @@ for(const scene of [{w:800,h:480},{w:480,h:240},{w:353,h:203}]){
  const r=c.box('hud',scene,prefs);
  assert(r.x>=0&&r.y>=0&&r.x+r.w<=scene.w&&r.y+r.h<=scene.h);
 }
+for(const scene of [{w:800,h:480},{w:480,h:240},{w:353,h:203}]){
+ const left=c.box('hud',scene,{...prefs,hudMediaX:'-35',hudMediaY:'-25'});
+ const right=c.box('hud',scene,{...prefs,hudMediaX:'35',hudMediaY:'25'});
+ const small=c.box('hud',scene,{...prefs,hudMediaSize:'60%'});
+ assert(left.x<right.x&&left.y<right.y,'placement controls move the card even on a compact HUD');
+ assert(small.w<right.w&&small.h<right.h,'scale control changes both dimensions');
+}
 assert(m.available('hudMediaSize',{clusterMedia:true}));
 assert(!m.available('hudMediaSize',{}));
 console.log('Cluster/HUD: independent destination and display options; playback-only, bounded placement.');

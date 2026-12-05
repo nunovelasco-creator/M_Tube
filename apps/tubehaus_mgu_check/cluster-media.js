@@ -7,10 +7,16 @@ function box(target,scene,prefs){
  const b=limits[target];
  if(!b||!scene||!Number.isInteger(scene.w)||!Number.isInteger(scene.h)||scene.w<80||scene.h<40)return null;
  const hud=target==='hud',pct=hud?clamp(finite(parseFloat(prefs.hudMediaSize),60),40,120)/100:1;
- const scale=Math.min(pct,scene.w/b.w,scene.h/b.h);
+ // The HUD layout is designed on an 800x480 canvas. Scale the nominal
+ // coordinates and card together; clamping reference pixels on a smaller
+ // HUD left the X control pinned to the same edge across much of its range.
+ const referenceScale=hud?Math.min(scene.w/800,scene.h/480):1;
+ const scale=Math.min(pct*referenceScale,scene.w/b.w,scene.h/b.h);
  const w=Math.round(b.w*scale),h=Math.round(b.h*scale);
  const dx=hud?clamp(finite(Number(prefs.hudMediaX),0),-120,120):0,dy=hud?clamp(finite(Number(prefs.hudMediaY),0),-120,120):0;
- return {x:clamp(b.baseX+dx,0,scene.w-w),y:clamp(b.baseY+dy,0,scene.h-h),w:w,h:h};
+ const ax=hud?Math.round(b.baseX*scene.w/800):b.baseX;
+ const ay=hud?Math.round(b.baseY*scene.h/480):b.baseY;
+ return {x:clamp(ax+dx,0,scene.w-w),y:clamp(ay+dy,0,scene.h-h),w:w,h:h};
 }
 function content(prefs,target,session){
  const mode=prefs.clusterMediaDestination,prefix=target==='hud'?'hud':target==='panel'?'kombi':'';

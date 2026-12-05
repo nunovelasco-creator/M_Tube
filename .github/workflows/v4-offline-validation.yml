@@ -40,6 +40,10 @@ jobs:
               node "$test"
             fi
           done
+      - name: Additional real-media fixture coverage
+        run: |
+          node tests/video-first-frame.js --retain-audio
+          node tests/video-first-frame.js --sabr
       - name: Check that the candidate remains excluded
         run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('tubehaus_mgu_check'))"
   node8:

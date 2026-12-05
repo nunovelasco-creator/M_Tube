@@ -2,7 +2,7 @@
 // MGU integration limited to documented audio, keyboard, touch and controller ports.
 // Video stays disabled unless the platform supplies a verified OEM-managed surface.
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
-const screen=require('./screen'),id7Video=require('./id7-video');
+const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input');
 const os=require('os'),fs=require('fs');
 function start(ctx,record,oemSurface,clusterPorts){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false;
@@ -45,7 +45,8 @@ function start(ctx,record,oemSurface,clusterPorts){
   root:()=>fs.realpathSync(os.tmpdir()),
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:async title=>{keyboard=true;release();try{await app.videoFocusLost();return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;artwork.clear();images.close();release();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:async title=>{keyboard=true;release();try{await app.videoFocusLost();return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
+ const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
  if(cluster)cluster.start(app);
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
@@ -63,7 +64,7 @@ function start(ctx,record,oemSurface,clusterPorts){
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });
- function visibility(on){visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
+ function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
  if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);

@@ -5,6 +5,7 @@ const stream=require('stream'),EventEmitter=require('events');
 const av=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/av-session.js'));
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=path.join(root,'sample.mp4');
 async function run(){
+ const retain=process.argv.includes('--retain-audio');
  const mode480=process.argv.includes('--480p');
  const fixtureH=mode480?480:360,fixtureTag=mode480?19:18;
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i',(mode480?'testsrc2=size=854x480:rate=25':'testsrc2=size=320x180:rate=25'),'-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
@@ -89,7 +90,7 @@ async function run(){
  let draws=0,opens=0,ready=0,gate=true,served=0,signalResolve;
  const firstAdvance=new Promise(r=>{signalResolve=r;});
  const registered=new Map();
- let pos=0,playerDone;
+ let pos=0,playerDone,playerAllowed,playerStops=0,audioPermit=true;
  const transport={get:(opts,receive)=>{
   assert(!sabrMode,'SABR paths must not use the HTTPS transport');
   const req=new EventEmitter();req.setTimeout=()=>{};req.destroy=()=>{};
@@ -153,7 +154,7 @@ async function run(){
  const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,quality:fixtureH,
   dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}});
  const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
-  allowed:()=>gate,blockedReason:()=>gate?'':'display-no-longer-available',transport,
+  allowed:()=>gate,audioAllowed:()=>audioPermit,blockedReason:()=>gate?'':'display-no-longer-available',transport,
   resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,mode480?854:640);assert.strictEqual(h,fixtureH);}},
   redraw:()=>{
@@ -164,7 +165,7 @@ async function run(){
    if(header.readUInt32LE(16)>1)signalResolve();
   },
   openAudio(opts){opens++;assert.strictEqual(ready,1,'first rendered frame precedes audio focus');assert(opts.audioOnly(opts.file));assert(fs.statSync(opts.file).size>500);
-   return {done:new Promise(r=>{playerDone=r;}),stop:r=>playerDone({reason:r}),position:()=>pos};}
+   playerAllowed=opts.allowed;return {done:new Promise(r=>{playerDone=r;}),stop:r=>{playerStops++;playerDone({reason:r});},position:()=>pos,ownsAudioFocus:()=>true};}
  };
  const gpu={ready:true,native:true,onScreen:true,front:true,info:{frontGate:true,video:true},dropVideo(){}};
  const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
@@ -193,7 +194,12 @@ async function run(){
   await settle();
   assert(session.draw(cv,rect),'recovered clock at same position must restore the prior frame');
   gate=false;
-  assert.deepStrictEqual(await session.done,{reason:(direct||sabrQuick)?'video-display-revoked':'display-no-longer-available'});
+  if(retain){
+   assert(session.retainAudio(),'established audio route must survive loss of picture permission');
+   assert(!registered.size);assert(!session.draw(cv,rect));assert(playerAllowed());
+   pos=.75;await settle();assert.equal(session.position(),.75);assert.equal(opens,1);assert.equal(playerStops,0);
+   audioPermit=false;assert.deepStrictEqual(await session.done,{reason:'audio-authorization-lost'});assert.equal(playerStops,1);
+  }else assert.deepStrictEqual(await session.done,{reason:(direct||sabrQuick)?'video-display-revoked':'display-no-longer-available'});
   assert.strictEqual(registered.size,0);
   assert(!session.draw({video:()=>{throw Error('draw after gate withdrawn');}},{x:0,y:0,w:640,h:360}));
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);

@@ -64,6 +64,11 @@
         "setTime"
       ],
       "_optional": "native audio playback"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "_instances": "1",
+      "statusSearchSwitch1": "rs",
+      "_optional": "optional read-only media next/previous input; never playback permission"
     }
   }
 }

@@ -33,8 +33,14 @@ async function readAudio(ctx){
  const rows=catalog.rows;
  try{
   am=await limit(sig.proxy(AM,'1'));
-  const all=await Promise.all(['getListMainSources','getListMainSinks'].map(m=>limit(sig.call(am,m,{},2000))));
-  const sources=rows(all[0]),sinks=rows(all[1]);
+  // Some ID7 providers are not available immediately after proxy initialization.
+  if(typeof sig.onAvailable==='function')await new Promise((resolve,reject)=>{
+   let finished=false;const timer=setTimeout(()=>end(Error('AudioManager unavailable')),5000);
+   function end(e){if(finished)return;finished=true;clearTimeout(timer);e?reject(e):resolve();}
+   try{Promise.resolve(sig.onAvailable(am,on=>{if(on===true)end();})).catch(end);}catch(e){end(e);}
+  });
+  const sources=rows(await limit(sig.call(am,'getListMainSources',{},2000)));
+  const sinks=rows(await limit(sig.call(am,'getListMainSinks',{},2000)));
   if(!sources.some(catalog.source)||!sinks.some(catalog.sink))return '-';
   const car=sources.find(catalog.source);
   const connections=await limit(catalog.connections(am,method=>sig.call(am,method,{},2000)));

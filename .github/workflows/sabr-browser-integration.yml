@@ -61,6 +61,7 @@ jobs:
       - name: Continuous fragmented media via private Chromium
         run: |
           set -eu
+          node tests/native-browser-ports.js
           node tests/sabr-browser-stream.js
           node tests/browser/integrated-sabr.js
       - uses: actions/setup-node@v4

@@ -24,7 +24,9 @@ function start(o){
   rejectReady=no;
   try{
    video=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});
+   video.ready.catch(()=>{});
    audio=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
+   audio.ready.catch(()=>{});
    Promise.all([video.ready,audio.ready]).then(urls=>{
     if(!allowed())throw Error('adaptive-cancelled');
     server=http.createServer((q,s)=>{

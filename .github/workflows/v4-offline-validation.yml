@@ -82,3 +82,5 @@ jobs:
           node tests/browser/progressive.js
           node tests/browser/session.js
           node tests/browser/session.js --adaptive
+          node tests/browser/session.js --adaptive --vp9
+          node tests/browser/session.js --adaptive --av1

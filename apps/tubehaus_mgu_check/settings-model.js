@@ -740,8 +740,8 @@ const rows={
     ],
     [
       "server",
-      "Servidor TubeHaus opcional",
-      "Optional TubeHaus server",
+      "Servidor M_Tube opcional",
+      "Optional M_Tube server",
       null,
       null,
       "provider"

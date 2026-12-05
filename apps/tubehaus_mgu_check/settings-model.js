@@ -807,6 +807,7 @@ rows.clusterMedia=[
  ['kombiCover','DKOMBI: capa','Cluster: artwork',layerSteps,'on','clusterMedia'],
  ['kombiShade','DKOMBI: fundo com a capa','Cluster: shaded artwork',layerSteps,'off','clusterMedia'],
  ['kombiProgress','DKOMBI: título e tempo','Cluster: title and progress',layerSteps,'on','clusterMedia'],
+ ['kombiPreview','DKOMBI: cartão de exemplo','Cluster: sample card',null,null,'clusterMedia'],
  ['hudCover','HUD: capa','HUD: artwork',layerSteps,'off','clusterMedia'],
  ['hudShade','HUD: fundo com a capa','HUD: shaded artwork',layerSteps,'off','clusterMedia'],
  ['hudProgress','HUD: título e tempo','HUD: title and progress',layerSteps,'on','clusterMedia'],

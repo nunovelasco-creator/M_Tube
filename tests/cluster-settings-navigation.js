@@ -16,7 +16,7 @@ function tap(id){const q=targets.find(x=>x.id===id);assert(q,id);assert(ui.tap(q
 nav.open('settings');draw();assert(!targets.some(x=>x.id==='settings-clusterMedia'));
 data.capabilities.clusterMedia=true;draw();tap('settings-clusterMedia');draw();
 assert.equal(cv.preferredPageTarget,'option-clusterMediaDestination');
-assert.deepEqual(rows(),['option-clusterMediaDestination','option-kombiCover','option-kombiShade','option-kombiProgress']);
+assert.deepEqual(rows(),['option-clusterMediaDestination','option-kombiCover','option-kombiShade','option-kombiProgress','option-kombiPreview']);
 assert(ui.confirm());assert.deepEqual(called,['clusterMediaDestination']);
 draw();tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudCover');
 assert.deepEqual(rows(),['option-hudCover','option-hudShade','option-hudProgress','option-hudMediaVisibility']);

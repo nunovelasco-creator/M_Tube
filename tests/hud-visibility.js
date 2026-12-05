@@ -27,6 +27,9 @@ function update(align){ctrl.update(prefs,snap(),null,align);}
  p=0;update();assert(exists('hud')&&exists('panel'));assert.equal(scheduled.size,1);
  advance(4999);p=80;update();assert(exists('hud'),'seek must not change deadline');
  advance(1);assert(!exists('hud')&&exists('panel'),'expiry without another UI tick');update();assert(!exists('hud'),'refresh cannot rearm');
+ const panelId=Array.from(layers.entries()).find(e=>e[1]==='panel')[0];
+ for(let i=0;i<12;i++){advance(5000);p=81+i;update();assert(!exists('hud'),'expired HUD must stay hidden for this playback');assert.equal(layers.get(panelId),'panel','DKOMBI must retain the same layer and continue independently of HUD timeout');}
+
  playback++;p=0;update();assert(exists('hud'),'same item deliberately replayed');
  advance(1000);permit.hud=false;update();assert(!exists('hud')&&exists('panel'));
  advance(1000);permit.hud=true;update();assert(exists('hud'),'resume remainder only');

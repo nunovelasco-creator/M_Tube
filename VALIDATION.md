@@ -35,3 +35,7 @@ Definições → Logs técnicos → Diagnóstico áudio: consulta apenas as trê
 ## Paridade HUD/DKOMBI e duração da reprodução
 
 A posição é a do adaptador ativo, não um contador gráfico. A duração real do AAC validado passa agora de aac-file para audio-source-session e para o snapshot comum. A mesma informação alimenta os dois cartões, incluindo quando o vídeo passa para áudio de fundo; duração de pesquisa é apenas fallback. Teste de paridade compara as imagens efetivamente enviadas aos dois destinos com 50%, 60% e 100% de progresso, usando duração real diferente da metadata. A integração futura do Bube deve preservar o contrato position()/duration(), identidade da sessão e atualização independente da página. HUD/DKOMBI continuam sujeitos à prioridade de navegação e avisos BMW e às preferências de destino/duração. A confirmação no MGU continua pendente.
+
+## Temporizador exclusivamente HUD
+
+A preferência `hudMediaVisibility` (sempre, 5/10/15/20/30/60 segundos) limita unicamente o HUD por reprodução. O DKOMBI não tem temporizador: mantém o cartão e a barra de progresso enquanto a sessão toca, mesmo após expiração do HUD ou navegação para outro menu, se o destino DKOMBI estiver ativo e o renderer BMW autorizar a camada. Uma faixa nova rearma o HUD; perder foco visual, alterar posição ou atualizar os metadados não rearma o mesmo cartão. Os dois destinos libertam as respetivas camadas ao terminar a sessão/Shutdown. Regressão adicional verifica a mesma camada DKOMBI durante mais 60 segundos depois de expirar o HUD.

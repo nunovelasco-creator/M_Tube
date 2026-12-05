@@ -1,0 +1,45 @@
+{
+  "id": "m-tube-player",
+  "kind": "tool",
+  "version": "0.1.3",
+  "title": "M_Tube Player",
+  "description": "Independent decoder and resolver binaries used by M_Tube. No root playback daemon.",
+  "mguHmi": [
+    "ID7"
+  ],
+  "files": [
+    {
+      "path": "m-tube-ffmpeg",
+      "from": "m-tube-ffmpeg",
+      "mode": "0755"
+    },
+    {
+      "path": "m-tube-qjs",
+      "from": "m-tube-qjs",
+      "mode": "0755"
+    },
+    {
+      "path": "yt-dlp",
+      "from": "yt-dlp",
+      "mode": "0644"
+    },
+    {
+      "path": "LICENSES.txt",
+      "from": "LICENSES.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "BUILD-SOURCES.txt",
+      "from": "BUILD-SOURCES.txt",
+      "mode": "0644"
+    }
+  ],
+  "units": [],
+  "enable": [],
+  "recmgr": [],
+  "restart": [],
+  "crashNames": [
+    "m-tube-ffmpeg",
+    "m-tube-qjs"
+  ]
+}

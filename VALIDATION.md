@@ -1,0 +1,15 @@
+# M_Tube V1 — plano de validação
+
+## Estado inicial
+
+Os ensaios anteriores de bancada confirmaram compilação SDK-free, sintaxe Node 8, descodificação progressiva de fixtures com Chromium e FFmpeg, e testes de diagnóstico de erros de origem. O ensaio completo de regressão falhou numa asserção de catálogo desatualizada; foi alinhada com a dependência declarada do cluster-render e continua a verificar que uma preferência guardada não concede autorização a uma saída. A nova revisão precisa de voltar a executar a suite completa.
+
+Foi reportado HTTP 403 no percurso SABR e a auditoria do resolver empacotado devolveu autenticação exigida para áudio e AV. A aquisição direta ainda não demonstrou reprodução real. O tom local foi audível no BMW; isso não comprova streaming. O utilizador confirmou cartões visíveis no HUD/DKOMBI, mas coexistência e prioridade das indicações originais continuam por validar.
+
+## Critérios de aceitação
+
+1. Build SDK-free, regressão offline completa, testes Node 8 e Chromium com os binários empacotados. Validar cancelamento e ausência de retentativa SABR perante HTTP 403.
+2. Ensaio estacionado com uma origem autorizada real: primeira imagem, áudio audível, sincronização, reprodução contínua, seleção de qualidade e tempos de arranque. Confirmar que erros HTTP são apresentados com a fase correta.
+3. Verificar pesquisa, miniaturas, mini-player, toque, iDrive, autoplay, comandos do volante, segundo plano, encerramento e reabertura.
+4. Verificar HUD e DKOMBI em separado e em conjunto, com navegação e indicações originais intactas, incluindo revogação/limpeza. Ver plano de validação específico.
+5. Só preparar a distribuição quando o SDK real e as interfaces físicas de apresentação/áudio estiverem qualificados. Não considerar uma fixture prova de reprodução no veículo. O uso de vídeo permanece estacionado; a visibilidade gráfica não é confirmação do estado estacionado.

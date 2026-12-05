@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
+const from=s=>require(path.resolve('dist/m_tube/source/javascript/',s));
+const {Display}=from('kit/display'),spec=from('kit/app-spec.json'),{createApplication}=from('application');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-fullscreen-')),draws=[];
+const clip={id:'DemoVideo01',title:'Playback fixture'};
+let opened=0,stopped=0,position=10;
+const display=Object.create(Display.prototype);
+Object.assign(display,{screen:spec.screens[0],
+ gpu:{ready:true,native:true,touch:true,screen:{w:1920,h:720},place:()=>{}},
+ settings:{get:()=> 'full'},log:{info(){},error(_label,e){throw e;}},
+ recorders:new Map(),_grab(){},_hmiBar(){},buttons:()=>[],_layoutChanged(){},
+ _shown:()=>true,own:()=>true,_tabList:()=>({tabs:[],settings:-1,sel:-1}),
+ _compose:()=>last,_send(){},_reach(){},_claimTabs(){},_press(){},_repaint(){},theme:()=>({bg:'#101216'}),chromeRec:{tabRects:[]}});
+display._place();
+let last;
+const app=createApplication({dir:dir,search:()=>Promise.resolve([clip]),openAudio:()=>{throw Error('audio fallback not expected');},
+ nativePresentation:{verified:true,allowed:()=>true,open:()=>{
+  opened++;let ended;
+  return {done:new Promise(done=>{ended=done;}),stop:reason=>{stopped++;ended({reason:reason});},position:()=>position,
+   draw:(_cv,rect)=>{draws.push({rect:rect,pos:position});return true;}};
+ }}});
+function paint(){
+ last=display.canvas(1600,520);
+ const targets=app.draw(last);
+ targets.forEach(t=>last.target(t.x,t.y,t.w,t.h,()=>app.activate(t.id),t.id,10));
+ display.present('MAIN_GFX',last,()=>Promise.resolve());
+ return targets;
+}
+function knob(v){display._dispatchAppController({frontRotaryEncoderOperation:30,frontRotaryEncoderPushButton:v,frontRotaryEncoderDeflection:0});}
+function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
+(async()=>{
+ assert.deepStrictEqual([display.place.x,display.place.y,display.place.w,display.place.h,display.place.immersive],[0,0,1920,720,true]);
+ await app.searchQuery('Fixture');
+ paint();display.focusKey='tgt:item-'+clip.id;
+ assert(await app.choose(clip));
+ assert(paint().some(t=>t.id==='video-window'));
+ assert.strictEqual(display.focusKey,'tgt:video-window');
+ const normal=draws[draws.length-1].rect;assert(normal.w<1600&&normal.h<600);
+ assert(!app.fullScreen());
+ knob(0);knob(1);knob(1);position=18;
+ let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-window']);
+ assert.deepStrictEqual(draws[draws.length-1],{rect:{x:0,y:0,w:1920,h:720},pos:18});
+ assert.strictEqual(last.chrome,null);
+ knob(0);knob(1);buttons=paint();assert(!app.fullScreen());assert.deepStrictEqual(draws[draws.length-1].rect,normal);
+ assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');
+ touch(normal.x+20,normal.y+20);paint();assert(app.fullScreen());
+ touch(1599,599);paint();assert(!app.fullScreen(),'touch at far edge exits full-screen');
+ assert.strictEqual(opened,1);assert.strictEqual(stopped,0);
+ assert.strictEqual(app.data().media.item.id,clip.id);
+ await app.shutdown();assert.strictEqual(stopped,1);
+ console.log('ID7 edge-to-edge surface; two consecutive iDrive presses and touch toggles; same route and playback session.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

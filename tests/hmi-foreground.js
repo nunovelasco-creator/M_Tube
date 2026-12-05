@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('assert'),path=require('path');
+const {sync}=require(path.resolve('dist/m_tube/source/javascript/kit/hmi-foreground'));
+let shown=false,focus=false, reports=[];
+const ui={comp:()=>({getId:()=>11}),_setVisible:(_,on)=>{shown=on;},_setFocus:(_,on)=>{focus=on;}};
+const update=sync(ui,['MAIN'],root=>reports.push(root));
+update({ROOT_APP:[11]});assert(shown&&focus);
+focus=false;
+update({ROOT_APP:[11],POPUP:[23]});assert(shown&&!focus);
+update({ROOT_APP:[11]});assert(shown&&!focus,'a repeated stack does not restore focus');
+update({});assert(shown&&!focus);
+update({OTHER:[11]});assert(!shown&&!focus,'a stale state without ROOT_APP is not visible');
+update({ROOT_APP:[11]});assert(shown&&focus,'returning to clean ROOT_APP restores focus');
+assert.deepStrictEqual(reports,[true,true,true,false,true]);
+console.log('Packaged BMW HMI stack handling: stale state, popup focus, empty event and reopening passed.');

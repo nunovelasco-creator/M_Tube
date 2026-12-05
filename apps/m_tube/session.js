@@ -1,0 +1,89 @@
+'use strict';
+// A single owner serializes media requests. Navigation never owns or cancels an audio session.
+// A native presentation adapter must confirm display ownership for the view.
+const queues=require('./play-queue');
+function createSession(o){
+ if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');
+ const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null;
+ function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
+  if(active&&state==='playing')s.playbackId=active.token;
+  try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
+ }
+ function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}
+ function position(a){try{const n=a.handle.position&&a.handle.position();return Number.isFinite(n)&&n>=0?n:null;}catch(e){return null;}}
+ function record(a){const p=position(a);if(p!==null&&o.record)try{o.record(a.item,p);}catch(e){}}
+ function chain(fn){const next=serial.then(fn,fn);serial=next.catch(()=>{});return next;}
+ function retire(reason){const a=active;active=null;if(!a)return Promise.resolve();record(a);try{a.handle.stop(reason);}catch(e){}return Promise.resolve(a.handle.done).catch(()=>{});}
+ function permitted(kind){if(closed)return false;if(kind==='audio')return true;try{return visible&&o.nativePresentation&&o.nativePresentation.verified===true&&o.nativePresentation.allowed()===true&&typeof o.nativePresentation.open==='function';}catch(e){return false;}}
+ function failOpening(token){if(token!==revision||closed)return false;let detail;try{detail=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}desired=null;state='error';lastError=detail||'video-presentation-unavailable';notify();return false;}
+ function request(item,kind,resume){
+  if(closed||!item||!permitted(kind))return Promise.resolve(false);
+  const token=++revision;desired={item:item,kind:kind};state='opening';lastError=null;notify();
+  return chain(async()=>{
+   await retire('replace');if(closed||token!==revision)return false;if(!permitted(kind))return failOpening(token);
+   let h;try{
+    const opener=kind==='audio'?o.openAudio:o.nativePresentation.open;
+    const openOptions={position:resume||0,allowed:()=>!closed&&token===revision&&permitted(kind),sessionAllowed:()=>!closed&&token===revision};
+    if(kind==='video'&&typeof o.videoQuality==='function')openOptions.quality=o.videoQuality();
+    h=await opener(item,openOptions);
+    if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid media handle');
+    if(closed||token!==revision||!permitted(kind)){h.stop('cancelled');await Promise.resolve(h.done).catch(()=>{});return failOpening(token);}
+    const a={item:item,kind:kind,handle:h,token:token};active=a;state='playing';notify();
+    Promise.resolve(h.done).then(r=>ended(a,r),()=>ended(a,{reason:'playback-error'}));return true;
+   }catch(e){if(token===revision&&!closed){state='error';lastError=String(e&&e.message||'media-error').slice(0,120);desired=null;notify();}return false;}
+  });
+ }
+ function ended(a,r){
+  if(active!==a||closed||a.token!==revision)return;record(a);active=null;desired=null;state=r&&r.reason==='ended'?'idle':'error';lastError=state==='error'?String(r&&r.reason||'media-error'):null;notify();
+  if(r&&r.reason==='ended'&&(!o.autoplay||o.autoplay()===true)&&permitted(a.kind)){const next=queue.step(1);if(next)request(next,a.kind,0);}
+ }
+ function play(items,id,kind,resume){
+  if(closed)return Promise.resolve(false);
+  if(!permitted(kind||'audio')){
+   let reason;
+   try{reason=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}
+   lastError=reason||'video-presentation-unavailable';
+   // A rejected attempt isn't a change to an already playing audio route.
+   // Preserve the actual track, queue and playback state for views/controls.
+   if(!(active&&active.kind==='audio'&&state==='playing')&&!(desired&&desired.kind==='audio'&&state==='opening'))state='error';
+   notify();return Promise.resolve(false);
+  }
+  // Validate without destroying the current queue on a stale/invalid selection.
+  const candidate=queues.createQueue();if(!candidate.set(items,id))return Promise.resolve(false);
+  const item=queue.set(items,id);
+  return request(item,kind||'audio',resume);
+ }
+ function step(delta){if(closed||!ownsAudioFocus()||!permitted(active.kind))return Promise.resolve(false);const kind=active.kind;const next=queue.step(delta);return next?request(next,kind,0):Promise.resolve(false);}
+ function ownsAudioFocus(){try{return !!(active&&active.token===revision&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
+ // Rendering is a view operation only; no decoder restart or audio renegotiation.
+ function drawVideo(cv,rect){
+  const a=active;if(!a||a.token!==revision||a.kind!=='video'||!desired||desired.kind!=='video'||!permitted('video')||typeof a.handle.draw!=='function')return false;
+  try{return a.handle.draw(cv,rect)!==false;}catch(e){return false;}
+ }
+ function unpresentVideo(){
+  if(active&&active.kind==='video'&&typeof active.handle.unpresent==='function')active.handle.unpresent();
+ }
+ function retainAudio(){
+  const a=active;
+  if(!a||a.token!==revision||a.kind!=='video'||!desired||typeof a.handle.retainAudio!=='function')return false;
+  try{if(a.handle.retainAudio()!==true)return false;}catch(e){return false;}
+  a.kind='audio';a.retainedVideo=true;desired={item:a.item,kind:'audio'};notify();return true;
+ }
+ function hide(){visible=false;if(retainAudio())return Promise.resolve(true);notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
+ function restoreVideo(){
+  const a=active;
+  if(!a||closed||a.token!==revision||a.kind!=='audio'||!a.retainedVideo||!permitted('video')||typeof a.handle.resumeVideo!=='function')return false;
+  try{if(a.handle.resumeVideo()!==true)return false;}catch(e){return false;}
+  a.kind='video';a.retainedVideo=false;desired={item:a.item,kind:'video'};notify();return true;
+ }
+ function show(){if(!closed){visible=true;if(!restoreVideo())notify();}}
+ function stop(reason){revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
+ // An OEM popup can withdraw focus while this page is still visible.
+ function videoFocusLost(){
+  if(retainAudio())return Promise.resolve(true);
+  return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
+ }
+ function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
+ return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus};
+}
+module.exports={createSession:createSession};

@@ -1,0 +1,99 @@
+'use strict';
+// MGU integration through native SDK display, audio, keyboard, touch and controller ports.
+// Preserve renderer foreground ownership; no vehicle-state inputs are added.
+const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
+const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input'),audioSource=require('./audio-source-session');
+const os=require('os'),fs=require('fs'),playerSource=require('./player-source');
+function start(ctx,record,presentationPort,clusterPorts,browserPorts){
+ const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
+ const dirty=()=>{revision++;};
+ function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('M_Tube',e);}
+ function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
+ function audioAllowed(){return !closed&&!panic&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
+ function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}
+ const thumbnailURLs=new Map(),artwork=new Map(),thumbnailSource=require('./thumbnail-source');
+ function cacheCover(id,jpeg){artwork.delete(id);artwork.set(id,jpeg);while(artwork.size>12)artwork.delete(artwork.keys().next().value);}
+ function nativeMetadata(item){return {title:item.title,artist:item.author,cover:artwork.get(item.id)};}
+ const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id),jpeg=>cacheCover(id,jpeg)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
+ function searchSource(q,allowed,prefs){
+  const h=metadata.search(q,allowed,undefined,prefs.language,prefs.region);
+  return {cancel:h.cancel,promise:h.promise.then(rows=>{
+   if(allowed())for(const row of rows){if(row.thumbnail) thumbnailURLs.set(row.id,row.thumbnail);}
+   while(thumbnailURLs.size>160)thumbnailURLs.delete(thumbnailURLs.keys().next().value);
+   return rows;
+  })};
+ }
+ uplink.configure(ctx.dataDir);
+ function openAudio(item,o){
+  const allowed=()=>o.allowed()===true&&audioAllowed();
+  if(!allowed())throw Error('audio-route-unavailable');
+  if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
+  const direct=permit=>metadata.resolveAudio(item.id,permit);
+  const primary=resolver.ready();
+  return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir}):direct,
+   fallback:primary?direct:null,
+   open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
+ }
+ // An explicit qualified runtime may use the documented ID7 PCM port. Never
+ // auto-discover a privileged audio device or consider installed binaries a grant.
+ const installedEngine=browserPorts&&browserPorts.verified===true&&!browserPorts.binary?require('./mgu-engine-runtime').locate():null;
+ if(installedEngine)browserPorts=Object.assign({},browserPorts,{binary:installedEngine.binary,installedRuntime:true,width:browserPorts.width||480,height:browserPorts.height||270});
+ const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
+ const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>playerSource.start(item.id,'av',{allowed:permit,quality:quality,root:ctx.dataDir})}):browser;
+ const nativePresentation=id7Video.create({displayPort:presentationPort,browser:browserConfig,record:record,redraw:dirty,source:playerSource.DIRECT_MODE,resolverOptions:{root:ctx.dataDir},
+  renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
+  root:()=>fs.realpathSync(os.tmpdir()),shmRoot:'/dev/shm',
+  openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+ const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
+ function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}
+ async function openKeyboard(title){
+  const token=++keyboardEpoch;keyboard=true;release();
+  try{await app.videoFocusLost();if(closed||panic||token!==keyboardEpoch)return null;
+   const h=speller.spell(ctx.app,title);pendingSpell=h;return await h;
+  }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();}}
+ }
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
+ const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
+ if(cluster)cluster.start(app);
+ function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
+ function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
+ function kitOwns(){const d=ctx.display;return !!(d&&typeof d.own==='function'&&d.own());}
+ function canSelect(){const d=ctx.display;return focused()||(kitOwns()&&d.active('MAIN')===true&&!closed&&!panic&&!keyboard&&app.visible()&&isVisible());}
+ function grab(){if(kitOwns()||!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
+ // Native Recorder targets are registered on every frame. App Kit uses
+ // these same rectangles for touch and for the rotary controller in its ID7 layout.
+ if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
+ if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
+  if(!controllerOn||!focused()||!v)return;
+  const n=Number(v.frontRotaryEncoderOperation),p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
+  if(Number.isInteger(n)&&n>=0&&n<=65535){if(position!==null){const delta=((n-position+32768)&65535)-32768;if(delta&&Math.abs(delta)<=64)app.move(delta>0?1:-1);}position=n;}
+  const down=Number(p)===1||Number(p)===2||p==='DREHGEBER_KURZ_GEDRUECKT'||p==='DREHGEBER_LANG_GEDRUECKT';if(down&&!pressed)app.confirm();pressed=down;
+  const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
+  if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
+ });
+ function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
+ if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
+ if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){grab();app.restoreVideo();}else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
+ // Renderer visibility may change without an RHMI focus callback (stock popup,
+ // camera or competing HMI layer). Listen to the renderer itself, as well as RHMI.
+ const displayPriority=require('./display-priority').create({
+  getRenderer:()=>ctx.display&&ctx.display.gpu,
+  focused:focused,
+  lost:()=>app.videoFocusLost().catch(logError),
+  restored:()=>{app.restoreVideo();dirty();}
+ });
+ if(ctx.onLayout)ctx.onLayout(()=>{displayPriority.sync();dirty();});
+ if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});
+ if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
+ visibility(isVisible());displayPriority.sync();
+ ctx.loop('MAIN',4,()=>{if(closed||panic){displayPriority.close();return;}displayPriority.sync();if(!isVisible())return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
+ const keepAlive=ctx.display&&ctx.display.active('MAIN')===true&&Date.now()-paintedAt>=850;
+ if(drawn===revision&&!keepAlive)return;
+ drawn=revision;paintedAt=Date.now();
+ const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
+ const targets=app.draw(cv);
+ if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(canSelect())return app.activate(t.id);},t.id,10));
+ return ui.image('MAIN_GFX',cv);});
+ return app;
+}
+module.exports={start:start};

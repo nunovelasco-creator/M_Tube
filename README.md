@@ -1,10 +1,13 @@
-# M_Tube
+# M_Tube V1
 
-Multimedia application for BMW MGU ID7.
+Aplicação multimédia independente para BMW MGU ID7, com interface de tema M, pesquisa, gestão de favoritos, fila de reprodução, áudio em segundo plano e integração multimédia DKOMBI/HUD.
 
-The active development candidate uses the independent `m_tube` application ID and `m-tube-player` component. It is not yet a production release.
+**Estado: 1.0.0 — candidata de desenvolvimento.** A versão não está publicada na MGU Store e a reprodução real de áudio e vídeo no veículo continua por validar.
 
-- [Development source](../../tree/candidate/v5-bube-architecture)
-- [Development and validation PR](../../pull/3)
+- Aplicação: `m_tube` (`apps/m_tube`).
+- Motor próprio: `m-tube-player` (`native/m-tube-player`).
+- Aquisição direta partilhada pelo áudio e vídeo, com os componentes FFmpeg, QuickJS e yt-dlp; arquitetura inspirada no Bube, sem dependência da aplicação Bube.
+- Compilação de bancada: `python3 kit/tools/build.py --sdk-free m_tube`.
+- A compilação SDK-free não é instalável. A validação física deverá ser realizada com o veículo estacionado.
 
-Real audio and video playback validation is pending. No new Store package is published.
+[Arquitetura e requisitos](ARCHITECTURE.md) · [Validação e bloqueios](VALIDATION.md) · [Integração DKOMBI/HUD](VALIDACAO-HARDWARE-DKOMBI-HUD.md) · [Licenças e créditos](NOTICE.md)

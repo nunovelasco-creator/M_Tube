@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('assert'),path=require('path');
+const base=path.resolve('dist/m_tube/source/javascript');
+const resolver=require(path.join(base,'resolver')),source=require(path.join(base,'player-source')),yt=require(path.join(base,'youtube-av'));
+const id='DemoVideo01';
+let calls=[],cancelled=0,sabrCalls=0,mode='ok';
+const original=resolver.resolve;
+resolver.resolve=(value,o)=>{calls.push({value,kind:o.kind,quality:o.quality});assert(o.allowed());const denial=Object.assign(Error('Provider HTTP 403'),{code:'HTTP_403'});return {promise:mode==='denied'?Promise.reject(denial):Promise.resolve({id:value}),cancel(){cancelled++;}};};
+(async()=>{
+ assert.equal(source.DIRECT_MODE,'direct');
+ const permit=()=>true;
+ const audio=source.start(id,'audio',{allowed:permit});assert.equal((await audio.promise).id,id);audio.cancel();assert.equal(cancelled,1);
+ const video=()=>source.start(id,'av',{allowed:permit,quality:'auto'});
+ const sabr=()=>{sabrCalls++;throw Error('SABR must not run in direct mode');};
+ assert.equal((await yt.selectSource(source.DIRECT_MODE,permit,video,sabr).promise).id,id);
+ mode='denied';await assert.rejects(yt.selectSource(source.DIRECT_MODE,permit,video,sabr).promise,e=>e.code==='HTTP_403');
+ assert.equal(sabrCalls,0);assert.equal(calls.length,3);assert.equal(calls[0].kind,'audio');assert.equal(calls[1].kind,'av');assert.equal(calls[1].quality,'auto');
+ assert.throws(()=>source.start(id,'av',{allowed:()=>false}),/authorization-lost/);assert.equal(calls.length,3);
+ console.log('Direct acquisition: shared resolver, quality, cancellation and no SABR retry on HTTP 403.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{resolver.resolve=original;});

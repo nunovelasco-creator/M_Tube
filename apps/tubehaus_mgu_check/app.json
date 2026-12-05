@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
   "title": "TubeHaus MGU V4.0 Validação",
-  "description": "Validação física de cartões DKOMBI/HUD, coordenadas HUD até ±250 px com indicação do deslocamento real, e diagnóstico PCM corrigido; vídeo central ainda não ativado.",
-  "version": "4.0.3",
+  "description": "Validação DKOMBI/HUD com corredor lateral direito para alinhamento junto da velocidade original. Vídeo central ainda não ativado.",
+  "version": "4.0.4",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

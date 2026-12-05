@@ -7,6 +7,7 @@ function selectSource(mode,allowed,direct,sabr){
  let closed=false,current=null;
  const active=()=>!closed&&allowed()===true;
  const promise=(async()=>{
+  try{
   if(!active())throw Error('authorization-lost');
   current=sabr(active);
   const finish=async()=>{const value=await current.promise;if(!active())throw Error('authorization-lost');return value;};
@@ -16,7 +17,8 @@ function selectSource(mode,allowed,direct,sabr){
    current=direct(active);
    return await finish();
   }
- })().finally(()=>{current=null;});
+  }finally{current=null;}
+ })();
  return {promise:promise,cancel:()=>{closed=true;if(current)current.cancel();}};
 }
 function start(id,o){

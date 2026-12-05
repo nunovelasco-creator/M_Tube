@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
   "title": "TubeHaus MGU V5 Validação",
-  "description": "Validação do leitor audiovisual no ID7 através do renderer nativo. Apenas com o veículo estacionado. HUD e DKOMBI mantidos.",
-  "version": "5.0.0",
+  "description": "Correção de compatibilidade Node.js 8.16 no arranque audiovisual. Validação com o veículo estacionado; HUD e DKOMBI mantidos.",
+  "version": "5.0.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

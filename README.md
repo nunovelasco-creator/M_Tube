@@ -1,4 +1,4 @@
-# TubeHaus MGU V5.0.0 — Validação ID7
+# TubeHaus MGU V5.0.1 — Validação ID7
 
 Canal `store-check`, destinado a ensaios com o veículo estacionado. A versão normal no ramo `store` não é substituída.
 
@@ -8,3 +8,5 @@ Canal `store-check`, destinado a ensaios com o veículo estacionado. A versão n
 - Reprodução YouTube real no veículo ainda por confirmar. A visibilidade gráfica não comprova o estado estacionado do veículo.
 
 [Notas da validação V5](VALIDACAO-V5.md)
+
+V5.0.1: substitui Promise.prototype.finally nas duas rotas de seleção de fonte por try/finally assíncrono, compatível com Node 8.16. O teste reproduz a ausência do método e verifica sucesso, erro e cancelamento. Reprodução física ainda por confirmar.

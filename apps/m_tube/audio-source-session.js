@@ -35,6 +35,6 @@ function start(o){
    return await handle.done;
   }catch(e){return {reason:stopped?reason:!allowed()?'audio-lifecycle':e&&e.mediaResponse===true?String(e.message).slice(0,120):e&&e.code==='HTTP_403'?'audio-http-403':'audio-source-unavailable'};}
  })();
- return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null,ownsAudioFocus:()=>!!(allowed()&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus())};
+ return {done:done,stop:stop,position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>handle&&typeof handle.duration==='function'?handle.duration():null,ownsAudioFocus:()=>!!(allowed()&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus())};
 }
 module.exports={start:start};

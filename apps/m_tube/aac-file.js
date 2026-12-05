@@ -70,7 +70,7 @@ function infoFile(file){
 // Local probe uses the same validated file and native route as online audio.
 function startProbe(o){
  if(o.allowed()!==true)throw Error('audio-route-unavailable');
- const data=require('./audio-test-tone')();info(data);
+ const data=require('./audio-test-tone')(),duration=info(data).seconds;
  const dir=fs.mkdtempSync(path.join(o.root,'aac-probe-')),file=path.join(dir,'track.m4a');
  let handle=null,timer;
  function cleanup(){clearTimeout(timer);try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
@@ -79,7 +79,7 @@ function startProbe(o){
   handle=o.open({root:dir,file:file,allowed:o.allowed,audioOnly:f=>f===file&&o.allowed()===true,position:0});
   timer=setTimeout(()=>handle.stop('audio-test-timeout'),12000);
   const done=Promise.resolve(handle.done).then(r=>{cleanup();return r;},e=>{cleanup();throw e;});
-  return {done:done,stop:r=>handle.stop(r),ownsAudioFocus:()=>handle.ownsAudioFocus&&handle.ownsAudioFocus(),position:()=>handle.position&&handle.position()};
+  return {done:done,stop:r=>handle.stop(r),ownsAudioFocus:()=>handle.ownsAudioFocus&&handle.ownsAudioFocus(),position:()=>handle.position&&handle.position(),duration:()=>duration};
  }catch(e){cleanup();throw e;}
 }
 // Optional metadata uses the normal BMW media player, never a custom layer.
@@ -100,7 +100,7 @@ function tagFile(file,stagedTags,values){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),stagedTags=path.join(dir,'metadata.m4a');
- let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped';
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null;
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
  const done=(async()=>{
@@ -115,13 +115,13 @@ function start(o){
     });
     relay.stop();relay=null;
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
-    infoFile(file);
+    duration=infoFile(file).seconds;
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
     request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
     await request.promise;request=null;
-    if(!allowed())return {reason:reason};infoFile(file);
+    if(!allowed())return {reason:reason};duration=infoFile(file).seconds;
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
@@ -131,6 +131,6 @@ function start(o){
   }catch(e){return {reason:stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):o.muxed?'audio-remux-failed':'audio-source-error'};}
   finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
+ return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }
 module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe,tagFile:tagFile};

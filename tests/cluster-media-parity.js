@@ -38,6 +38,15 @@ const hudTitleOnly=values({...prefs,hudCover:'off',hudShade:'off'});
 controller.update(hudTitleOnly,play(next,42),{id:'next',image:img2,version:2});
 render('panel',details(next,42),img2);
 render('hud',{...details(next,42),cover:false,shadow:false},img2);
+// The same actual engine duration and position must reach both displays,
+// including after the picture is retired and metadata duration is wrong.
+const background={state:'playing',kind:'audio',visible:false,item:next,position:75,duration:150,playbackId:4};
+controller.update(prefs,background,{id:'next',image:img2,version:2});
+for(const t of ['panel','hud'])render(t,{...details(next,75),duration:150,ratio:.5},img2);
+controller.update(prefs,{...background,position:90},{id:'next',image:img2,version:2});
+for(const t of ['panel','hud'])render(t,{...details(next,90),duration:150,ratio:.6},img2);
+controller.update(prefs,{...background,position:155},{id:'next',image:img2,version:2});
+for(const t of ['panel','hud'])render(t,{...details(next,150),duration:150,ratio:1},img2);
 controller.close();
 assert.deepEqual(output,{});
 console.log('HUD and DKOMBI: same track, artwork and position; recovery after denial and independent settings verified.');

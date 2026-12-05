@@ -5,8 +5,8 @@ const assert=require('assert'), fs=require('fs'), os=require('os'), path=require
 const runtime=path.resolve('kit/runtime');
 const record=require(path.join(runtime,'record.js'));
 const Client=require(path.join(runtime,'renderd.js')).RenderClient;
-const output=require('../apps/tubehaus_mgu_check/video-output');
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-render-contract-'));
+const output=require('../apps/m_tube/video-output');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-render-contract-'));
 const client=new Client('tubehaus_test'), messages=[];
 client.ready=true;
 client.placement={};

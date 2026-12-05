@@ -1,7 +1,7 @@
 'use strict';
 // Exercise actual media selection with Promise.finally missing, as on Node 8.
 const assert=require('assert'),path=require('path');
-const base=path.resolve('apps/tubehaus_mgu_check');
+const base=path.resolve('apps/m_tube');
 const original=Promise.prototype.finally;
 delete Promise.prototype.finally;
 const resolver=require(path.join(base,'resolver')),page=require(path.join(base,'quickjs-public-page'));

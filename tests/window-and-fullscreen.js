@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
-const from=s=>require(path.resolve('dist/tubehaus_mgu_check/source/javascript/',s));
+const from=s=>require(path.resolve('dist/m_tube/source/javascript/',s));
 const {Display}=from('kit/display'),spec=from('kit/app-spec.json'),{createApplication}=from('application');
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-fullscreen-')),draws=[];
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-fullscreen-')),draws=[];
 const clip={id:'DemoVideo01',title:'Playback fixture'};
 let opened=0,stopped=0,position=10;
 const display=Object.create(Display.prototype);

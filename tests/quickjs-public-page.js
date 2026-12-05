@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs');
 const {PassThrough}=require('stream'), Emitter=require('events');
-const qjs=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/quickjs-public-page.js'));
-const id='aqz-KE-bpKQ', dependencies={qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')};
+const qjs=require(path.resolve('dist/m_tube/source/javascript/quickjs-public-page.js'));
+const id='aqz-KE-bpKQ', dependencies={qjs:path.resolve('native/m-tube-player/m-tube-qjs')};
 let calls=0;
 function run(b,status){
  const transport={get(opts,cb){

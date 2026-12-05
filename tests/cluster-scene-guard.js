@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict, EventEmitter=require('events');
-const guard=require('../apps/tubehaus_mgu_check/cluster-scene-guard');
+const guard=require('../apps/m_tube/cluster-scene-guard');
 const good='target panel: slot 0x203 scene 0x010004f8 1920x720: idle\ntarget hud: slot 0x323 scene 0x1000400 800x480: idle';
 const shared=good.replace('0x010004f8','0x01000400');
 assert.equal(guard.independent(good),true);

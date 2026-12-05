@@ -2,8 +2,8 @@
 // Desktop test only. Real H.264/AAC and the shipped decoder; no MGU renderer or vehicle connection.
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os'),cp=require('child_process');
 const stream=require('stream'),EventEmitter=require('events');
-const av=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/av-session.js'));
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=path.join(root,'sample.mp4');
+const av=require(path.resolve('dist/m_tube/source/javascript/av-session.js'));
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-av-desktop-')), file=path.join(root,'sample.mp4');
 async function run(){
  const retain=process.argv.includes('--retain-audio');
  const mode480=process.argv.includes('--480p');
@@ -36,7 +36,7 @@ async function run(){
   const [vi,vm]=split(v),[ai,am]=split(a);
   const input=Buffer.concat([segment(1,fixtureTag,vi.length,vm,false),segment(2,140,ai.length,am,false),
    segment(3,fixtureTag,0,vi,true),segment(4,140,0,ai,true)]);
-  const stage=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-input.js')).stage;
+  const stage=require(path.resolve('dist/m_tube/source/javascript/sabr-input.js')).stage;
   for(const delta of [-1,1]){
    const wrong=Buffer.concat([segment(1,fixtureTag,vi.length+delta,vm,false),segment(2,140,ai.length,am,false),
     segment(3,fixtureTag,0,vi,true),segment(4,140,0,ai,true)]);
@@ -105,7 +105,7 @@ async function run(){
   });
   return req;
  }};
- const resolver=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-network.js'));
+ const resolver=require(path.resolve('dist/m_tube/source/javascript/sabr-network.js'));
  const id='DemoVideo01',mockPage=Buffer.from('var ytInitialPlayerResponse='+JSON.stringify({
   videoDetails:{videoId:id,lengthSeconds:"2"},playabilityStatus:{status:'OK'},
   playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},
@@ -134,10 +134,10 @@ async function run(){
  function reply(receive,code,payload,mime){
   const res=new stream.PassThrough();res.statusCode=code;res.headers={'content-type':mime,'content-length':String(payload.length)};receive(res);res.end(payload);
  }
- const directPlayer=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/youtube-av.js'));
+ const directPlayer=require(path.resolve('dist/m_tube/source/javascript/youtube-av.js'));
  let resolverLaunches=0;
- const tooling={python:process.execPath,ydl:file,ca:file,qjs:path.resolve('native/tubehaus-player/tubehaus-qjs'),
-  ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
+ const tooling={python:process.execPath,ydl:file,ca:file,qjs:path.resolve('native/m-tube-player/m-tube-qjs'),
+  ffmpeg:path.resolve('native/m-tube-player/m-tube-ffmpeg'),
   proxy:{start:()=>({ready:Promise.resolve('http://127.0.0.1:1'),stop(){}})},
   execFile(_bin,args,_opts,done){
    resolverLaunches++;
@@ -152,8 +152,8 @@ async function run(){
  };
  assert.throws(()=>directPlayer.start(id,{allowed:()=>true}),/video-native-unavailable/);
  const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,quality:fixtureH,
-  dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}});
- const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
+  dependencies:{qjs:path.resolve('native/m-tube-player/m-tube-qjs')}});
+ const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/m-tube-player/m-tube-ffmpeg'),
   allowed:()=>gate,audioAllowed:()=>audioPermit,blockedReason:()=>gate?'':'display-no-longer-available',transport,
   resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,mode480?854:640);assert.strictEqual(h,fixtureH);}},
@@ -168,7 +168,7 @@ async function run(){
    playerAllowed=opts.allowed;return {done:new Promise(r=>{playerDone=r;}),stop:r=>{playerStops++;playerDone({reason:r});},position:()=>pos,ownsAudioFocus:()=>true};}
  };
  const gpu={ready:true,native:true,onScreen:true,front:true,info:{frontGate:true,video:true},dropVideo(){}};
- const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
+ const id7=require(path.resolve('dist/m_tube/source/javascript/id7-video.js')).create;
  const id7Opts=Object.assign({},opts,{oemSurface:{verified:true,canPresentVideo:()=>gate},
   renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,quality:()=>240,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
  const session=(direct||sabrQuick)?id7(id7Opts).open({id},{allowed:()=>gate,quality:String(fixtureH)}):av.start(opts);
@@ -252,7 +252,7 @@ async function run(){
     }
    };
    const benchOpts={allowed:()=>true,transport:benchTransport,quality:fixtureH,quickjs:sabrQuick,
-    dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}};
+    dependencies:{qjs:path.resolve('native/m-tube-player/m-tube-qjs')}};
    assert.throws(()=>resolver.startupPrebufferBench(id,{allowed:()=>true}),/injected transport/);
    const assembled=await resolver.startupPrebufferBench(id,benchOpts).promise;
    assert.deepStrictEqual([get,post],[1,2]);
@@ -262,7 +262,7 @@ async function run(){
    const chained=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
     resolve:()=>({promise:Promise.resolve(assembled),cancel(){}}),
     openAudio:x=>{
-     const seconds=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/aac-file.js')).infoFile(x.file).seconds;
+     const seconds=require(path.resolve('dist/m_tube/source/javascript/aac-file.js')).infoFile(x.file).seconds;
      assert(seconds>1.8&&seconds<2.2,'native handoff includes both media windows');
      claimedAudio=true;
      return {done:Promise.resolve({reason:'ended'}),stop(){}};

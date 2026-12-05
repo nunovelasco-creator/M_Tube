@@ -29,4 +29,4 @@ if sandbox.exists() and sandbox.stat().st_mode & 0o6000:
     raise ValueError("Bench must not run privileged archive binaries")
 print("Qualified archive path:", binary)
 with github_env.open("a", encoding="utf-8") as env:
-    env.write("TUBEHAUS_CHROMIUM=" + str(binary) + "\n")
+    env.write("M_TUBE_CHROMIUM=" + str(binary) + "\n")

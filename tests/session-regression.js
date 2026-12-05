@@ -36,4 +36,4 @@ async function regress(createSession,eq){
  }
 }
 module.exports=regress;
-if(require.main===module)regress(require('../apps/tubehaus_mgu_check/session').createSession,require('assert').strictEqual).then(()=>console.log('Media session regression scenarios passed'),e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)regress(require('../apps/m_tube/session').createSession,require('assert').strictEqual).then(()=>console.log('Media session regression scenarios passed'),e=>{console.error(e);process.exitCode=1;});

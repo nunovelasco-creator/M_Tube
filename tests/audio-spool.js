@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),EventEmitter=require('events');
-const {start,MAX_BYTES}=require('../dist/tubehaus_mgu_check/source/javascript/audio-spool');
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-spool-'));
+const {start,MAX_BYTES}=require('../dist/m_tube/source/javascript/audio-spool');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-spool-'));
 function transport(status,headers,send){
  return {get(o,cb){assert.equal(o.rejectUnauthorized,true);let req=new EventEmitter();req.destroy=()=>{};
   process.nextTick(()=>{let r=new EventEmitter();r.statusCode=status;r.headers=headers;r.destroy=()=>{};cb(r);send(r);});return req;}};

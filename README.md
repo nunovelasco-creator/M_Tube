@@ -1,16 +1,11 @@
-# M_Tube — Validação ID7 (V5)
+# M_Tube — BMW MGU ID7
 
-Anteriormente TubeHaus MGU. O identificador interno de instalação permanece `tubehaus_mgu_check` para preservar a compatibilidade das atualizações.
+Candidata de desenvolvimento V5, com identidade própria e arquitetura de aquisição direta inspirada no Bube. Não é uma versão de instalação nem está publicada na MGU Store.
 
-Canal `store-check`, destinado a ensaios com o veículo estacionado. A versão normal no ramo `store` não é substituída.
+- Aplicação: `m_tube` (`apps/m_tube`).
+- Motor próprio: `m-tube-player` (`native/m-tube-player`).
+- Catálogo exclui `m_tube` até validação real, com veículo estacionado.
+- O ID novo é uma instalação independente; não migra automaticamente favoritos/configuração da instalação anterior.
+- Os binários e as respetivas licenças permanecem inalterados.
 
-- Entrada do leitor audiovisual ligada à apresentação nativa do renderer.
-- Respeita a visibilidade e a perda de foco do sistema original, sem alterar firmware, prioridade do BMW ou acrescentar sinais de marcha.
-- HUD e DKOMBI mantidos conforme V4.0.4.
-- Reprodução YouTube real no veículo ainda por confirmar. A visibilidade gráfica não comprova o estado estacionado do veículo.
-
-[Notas da validação V5](VALIDACAO-V5.md)
-
-V5.0.1: substitui Promise.prototype.finally nas duas rotas de seleção de fonte por try/finally assíncrono, compatível com Node 8.16. O teste reproduz a ausência do método e verifica sucesso, erro e cancelamento. Reprodução física ainda por confirmar.
-
-V5.0.2: diagnóstico de rede com fase e estado HTTP/tipo de resposta, sem alterar a seleção de fontes nem aceitar respostas antes recusadas. Não constitui validação de reprodução real.
+[Arquitetura](V5-BUBE-ARCHITECTURE.md) · [Migração de identidade](M_TUBE-MIGRATION.md)

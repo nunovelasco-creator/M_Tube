@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const {sync}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/kit/hmi-foreground'));
+const {sync}=require(path.resolve('dist/m_tube/source/javascript/kit/hmi-foreground'));
 let shown=false,focus=false, reports=[];
 const ui={comp:()=>({getId:()=>11}),_setVisible:(_,on)=>{shown=on;},_setFocus:(_,on)=>{focus=on;}};
 const update=sync(ui,['MAIN'],root=>reports.push(root));

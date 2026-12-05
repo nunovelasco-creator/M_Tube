@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs');
-const r=require('../apps/tubehaus_mgu_check/resolver'),audio=require('../apps/tubehaus_mgu_check/audio-source-session');
+const r=require('../apps/m_tube/resolver'),audio=require('../apps/m_tube/audio-source-session');
 const cases=[
  ['Sign in to confirm you are not a bot','PROVIDER_AUTH_REQUIRED','YouTube: autenticacao exigida'],
  ['HTTP Error 403: Forbidden','HTTP_403','YouTube: HTTP 403'],

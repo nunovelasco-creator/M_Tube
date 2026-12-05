@@ -2,13 +2,13 @@
 // A packaging check plus the normal (non-injected) executable entry point.
 // Only the two platform entry modules are stubbed; app and settings are real.
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),Module=require('module');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
-const manifest=require('../apps/tubehaus_mgu_check/app.json');
+const appPath=path.resolve('dist/m_tube/source/javascript');
+const manifest=require('../apps/m_tube/app.json');
 const catalog=require('../mgu-repo.json');
 assert(catalog.apps.exclude.includes(manifest.id),'development app is not a Store catalog entry');
 assert(!catalog.apps.requires['cluster-render'],'development catalog adds no cluster-render dependency');
 assert(!manifest.autostart&&!manifest.readClusterClock&&!Object.keys(manifest.signals).some(name=>/hud|kombi|cluster/i.test(name)));
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-default-entry-')),settings=path.join(dir,'preferences-v3.json');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-default-entry-')),settings=path.join(dir,'preferences-v3.json');
 const prefs={clusterMediaDestination:'both',hudProgress:'on',kombiCover:'on'};
 fs.writeFileSync(settings,JSON.stringify(prefs));
 const initialLoad=Module._load,record={imageById:new Map()};let entry,app;

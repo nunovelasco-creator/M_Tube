@@ -2,14 +2,14 @@
 // Check the real binaries used by the target, with the old Node runtime.
 // No hardware signals, changes to privileges or activation of Store packages.
 const assert=require('assert'),cp=require('child_process'),fs=require('fs'),path=require('path');
-const ffmpeg=process.env.TUBEHAUS_FFMPEG,browser=process.env.TUBEHAUS_CHROMIUM;
+const ffmpeg=process.env.M_TUBE_FFMPEG,browser=process.env.M_TUBE_CHROMIUM;
 function run(bin,args){
  const r=cp.spawnSync(bin,args,{encoding:'utf8',timeout:15000,maxBuffer:2*1024*1024});
  if(r.status!==0)throw Error('Runtime failed: '+path.basename(bin)+' '+args.join(' ')+' '+String(r.error||r.stderr||'').slice(0,1000));
  return r.stdout;
 }
 assert(process.getuid()!==0);
-const runtime=require('../../apps/tubehaus_mgu_check/mgu-engine-runtime').locate();
+const runtime=require('../../apps/m_tube/mgu-engine-runtime').locate();
 assert(runtime&&runtime.version==='0.1.0'&&runtime.binary===browser,'installed engine path and immutable sandbox must match the runtime selector');
 for(const p of [ffmpeg,browser]){assert(path.isAbsolute(p));fs.accessSync(p,fs.constants.X_OK);}
 assert(/Chromium|Chrome/.test(run(browser,['--version'])));

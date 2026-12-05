@@ -4,12 +4,12 @@
 // No code from the provider, no DRM, ad suppression, token generation or identity changes.
 function html(media,script){
  if(!/^\/[a-f0-9]{48}$/.test(media)||script!==media+'/player.js')throw Error('Invalid local media path');
- return '<!doctype html><meta charset="utf-8"><title>TubeHaus</title><video id="tubehaus-media" playsinline preload="auto" src="'+media+'"></video><script src="'+script+'"></script>';
+ return '<!doctype html><meta charset="utf-8"><title>M_Tube</title><video id="m-tube-media" playsinline preload="auto" src="'+media+'"></video><script src="'+script+'"></script>';
 }
 const javascript=String.raw`
 (function(){
  'use strict';
- var v=document.getElementById('tubehaus-media'),ctx=null,processor=null,source=null,queue=[],bytes=0,dropped=0;
+ var v=document.getElementById('m-tube-media'),ctx=null,processor=null,source=null,queue=[],bytes=0,dropped=0;
  var canvas=document.createElement('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),lastFrame=-1,lastWidth=0,lastHeight=0,frameBuffer=null;
  function encode(b){if(typeof b.toBase64==='function')return b.toBase64();var out='';for(var i=0;i<b.length;i+=8192)out+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(out);}
  window.__tubehausStartAudio=async function(){

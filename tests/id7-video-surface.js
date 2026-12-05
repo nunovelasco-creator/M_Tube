@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const Module=require('module'),id7=path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js');
+const Module=require('module'),id7=path.resolve('dist/m_tube/source/javascript/id7-video.js');
 const realLoad=Module._load;
 let starts=0,live,drops=[];
 Module._load=function(spec,parent,isMain){

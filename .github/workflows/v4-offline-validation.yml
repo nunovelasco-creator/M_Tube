@@ -1,4 +1,4 @@
-name: TubeHaus V4 offline validation
+name: M_Tube offline validation
 on:
   push:
     branches: [candidate/v4-session-integration, candidate/v5-bube-architecture]
@@ -28,7 +28,7 @@ jobs:
           path: upstream-cluster
           persist-credentials: false
       - name: SDK-free build (not for installation)
-        run: python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+        run: python3 kit/tools/build.py --sdk-free m_tube
       - name: Offline regression suite
         run: |
           set -eu
@@ -45,7 +45,7 @@ jobs:
           node tests/video-first-frame.js --retain-audio
           node tests/video-first-frame.js --sabr
       - name: Check that the candidate remains excluded
-        run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('tubehaus_mgu_check'))"
+        run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('m_tube'))"
   node8:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -58,7 +58,7 @@ jobs:
           node-version: '8.16.2'
       - run: |
           set -eu
-          for f in apps/tubehaus_mgu_check/*.js; do node --check "$f"; done
+          for f in apps/m_tube/*.js; do node --check "$f"; done
           node tests/session-regression.js
   chromium:
     runs-on: ubuntu-latest
@@ -80,14 +80,14 @@ jobs:
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           if test -x /opt/google/chrome/chrome; then
-            export TUBEHAUS_CHROMIUM=/opt/google/chrome/chrome
+            export M_TUBE_CHROMIUM=/opt/google/chrome/chrome
           else
-            export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+            export M_TUBE_CHROMIUM="$(command -v google-chrome || command -v chromium)"
           fi
-          test -x "$TUBEHAUS_CHROMIUM"
+          test -x "$M_TUBE_CHROMIUM"
           node tests/browser/progressive.js
-          TUBEHAUS_CLUSTER_CLIENT="$PWD/upstream-cluster/native/cluster-render/js/cluster_render_client.js" node tests/browser/session.js
-          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          M_TUBE_CLUSTER_CLIENT="$PWD/upstream-cluster/native/cluster-render/js/cluster_render_client.js" node tests/browser/session.js
+          export M_TUBE_FFMPEG="$PWD/native/m-tube-player/m-tube-ffmpeg"
           node tests/browser/session.js --adaptive
           node tests/browser/session.js --adaptive --vp9
           node tests/browser/session.js --adaptive --av1
@@ -109,12 +109,12 @@ jobs:
           set -eu
           curl --fail --location --retry 2 --max-time 180 --output "$RUNNER_TEMP/engine.tgz" 'https://github.com/pllanaio/mgu-browser/releases/download/v0.10.0/mgu-browser-engine%400.1.0.tgz'
           echo "0b6a73c964354214262d01f2d9bec2d0ab253cac8d27de04708912e804ef0874  $RUNNER_TEMP/engine.tgz" | sha256sum --check
-          python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/tubehaus-engine" "$GITHUB_ENV"
+          python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/m-tube-engine" "$GITHUB_ENV"
           # Match the pinned engine's official installation layout and sandbox
           # ownership, only on this disposable CI runner. The archive digest
           # above is checked first and extraction has stripped special bits.
           # Never make a helper privileged inside a runner-writable tree.
-          source="$RUNNER_TEMP/tubehaus-engine/files/engine"
+          source="$RUNNER_TEMP/m-tube-engine/files/engine"
           prefix=/var/opt/mgu-browser-engine/versions/0.1.0
           test -f "$source/lib/ld-linux-x86-64.so.2"
           test -f "$source/chrome-sandbox"
@@ -132,17 +132,17 @@ jobs:
           test ! -w "$prefix/engine/chrome-sandbox"
           test ! -w "$prefix/engine/lib/ld-linux-x86-64.so.2"
           test ! -w "$prefix/engine"
-          echo "TUBEHAUS_CHROMIUM=/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium" >> "$GITHUB_ENV"
+          echo "M_TUBE_CHROMIUM=/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium" >> "$GITHUB_ENV"
       - name: Actual packaged player and Chromium runtime (unprivileged)
         run: |
           set -eu
           test "$(id -u)" != 0
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
-          test -x "$TUBEHAUS_FFMPEG"
-          file "$TUBEHAUS_FFMPEG" "$TUBEHAUS_CHROMIUM"
-          "$TUBEHAUS_FFMPEG" -version
-          "$TUBEHAUS_CHROMIUM" --version
+          export M_TUBE_FFMPEG="$PWD/native/m-tube-player/m-tube-ffmpeg"
+          test -x "$M_TUBE_FFMPEG"
+          file "$M_TUBE_FFMPEG" "$M_TUBE_CHROMIUM"
+          "$M_TUBE_FFMPEG" -version
+          "$M_TUBE_CHROMIUM" --version
           node tests/browser/packaged-runtime.js
       - uses: actions/setup-node@v4
         with:
@@ -150,7 +150,7 @@ jobs:
       - name: Progressive playback with the exact packaged engine and FFmpeg
         run: |
           set -eu
-          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          export M_TUBE_FFMPEG="$PWD/native/m-tube-player/m-tube-ffmpeg"
           node tests/browser/progressive.js
           node tests/browser/session.js --adaptive
           node tests/browser/session.js --adaptive --vp9

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
-const root=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const root=path.resolve('dist/m_tube/source/javascript');
 const req=s=>require(path.join(root,s));
 const {Display}=req('kit/display');
 const spec=req('kit/app-spec.json');
@@ -12,7 +12,7 @@ d._place();
 assert.deepStrictEqual([d.place.immersive,d.place.ox,d.place.oy,d.place.w,d.place.h,d.place.scale],[true,0,0,1920,720,1.2]);
 d.gpu.touch=false;d._place();assert.strictEqual(d.place.immersive,undefined);
 d.gpu.touch=true;layout='standard';d._place();assert.strictEqual(d.place.full,false);
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-background-'));
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-background-'));
 let opens=0,stops=0,close=0,at=0;
 const app=req('application').createApplication({dir:dir,nativePresentation:{verified:false,allowed:()=>{throw Error('must never check unverified adapter');}},
  openAudio:(_track,o)=>{
@@ -34,7 +34,7 @@ const track={id:'DemoVideo01',title:'Local regression fixture'};
  await app.powerOff();assert.strictEqual(stops,1);assert.strictEqual(close,1);assert.strictEqual(app.data().media.state,'idle');
  app.show();assert.strictEqual(opens,1);assert.strictEqual(stops,1);
  const selected=[];
- const qualityDir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-quality-'));
+ const qualityDir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-quality-'));
  try{
   const open=(item,o)=>{selected.push(o.quality);let end;return {done:new Promise(r=>{end=r;}),stop:reason=>end({reason})};};
   const tested=req('application').createApplication({dir:qualityDir,capabilities:{videoQuality:true},

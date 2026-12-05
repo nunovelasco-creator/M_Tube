@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert').strict,m=require('../apps/tubehaus_mgu_check/settings-model'),c=require('../apps/tubehaus_mgu_check/cluster-media');
+const assert=require('assert').strict,m=require('../apps/m_tube/settings-model'),c=require('../apps/m_tube/cluster-media');
 const session={state:'playing',item:{id:'testid',title:'Uma faixa',seconds:120},position:30};
 assert.equal(c.content(m.values(), 'panel',session),null);
 let prefs=m.values({clusterMediaDestination:'both',kombiShade:'on',hudProgress:'off',hudCover:'on',hudMediaX:'120',hudMediaY:'-120',hudMediaSize:'120%'});
@@ -40,7 +40,7 @@ assert(c.hudOffset(far,'hudMediaY')<250);
 assert(m.available('hudMediaSize',{clusterMedia:true}));
 assert(!m.available('hudMediaSize',{}));
 console.log('Cluster/HUD: independent destination and display options; playback-only, bounded placement.');
-const Canvas=require('../kit/runtime/canvas').Canvas, draw=require('../apps/tubehaus_mgu_check/cluster-media-card').render;
+const Canvas=require('../kit/runtime/canvas').Canvas, draw=require('../apps/m_tube/cluster-media-card').render;
 const rgba={w:4,h:4,data:new Uint8Array(64).fill(255)};
 const data=c.content(prefs,'panel',session);
 const card=draw(Canvas,260,150,data,rgba);
@@ -58,7 +58,7 @@ assert(coverOnly.d.some((v,i)=>i%4===1&&v===210));
 assert(!coverOnly.d.some((v,i)=>i%4===0&&v===240),'square cover must use the centre and not squash the full panorama');
 console.log('Metadata card draws on a transparent surface and hides all disabled elements.');
 
-const preview=require('../apps/tubehaus_mgu_check/cluster-media-preview');
+const preview=require('../apps/m_tube/cluster-media-preview');
 const shown=preview.state(prefs,true);
 assert.deepEqual(shown.map(x=>[x.name,!!x.card]),[['DKOMBI',true],['HUD',true]]);
 assert.deepEqual(shown[1].rect,c.box('hud',{w:800,h:480},prefs));

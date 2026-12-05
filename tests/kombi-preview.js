@@ -1,7 +1,7 @@
 'use strict';
-const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os'),base=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os'),base=path.resolve('dist/m_tube/source/javascript');
 const Canvas=require('../kit/runtime/canvas').Canvas,make=require(path.join(base,'application')).createApplication,ctrl=require(path.join(base,'cluster-media-controller')).create;
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-kombi-preview-'));
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-kombi-preview-'));
 const layers=new Map();let id=0,uploads=0,allowed=true;
 const controller=ctrl({Canvas,output:{scene:t=>t==='panel'?{w:1920,h:720}:{w:800,h:480},canShow:()=>allowed,create(t,r){layers.set(++id,{t,r});return id;},draw(i,p){assert(p.some(v=>v!==0));uploads++;return true;},drop:i=>layers.delete(i)}});
 const app=make({dir,capabilities:{clusterMedia:true},clusterController:controller,openAudio(){throw Error('preview must not start audio');},fetchClusterArtwork(){throw Error('preview must not use network');}});

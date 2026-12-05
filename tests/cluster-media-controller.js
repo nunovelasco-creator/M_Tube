@@ -1,12 +1,12 @@
 'use strict';
 const assert=require('assert').strict;
 const Canvas=require('../kit/runtime/canvas').Canvas;
-const model=require('../apps/tubehaus_mgu_check/settings-model');
+const model=require('../apps/m_tube/settings-model');
 const prefs=model.values({clusterMediaDestination:'both'});
 const media={state:'playing',item:{id:'trackid',title:'Uma faixa',seconds:120},position:3};
 let id=0, permitted={panel:true,hud:true},ready=true,fail=false;
 const sent=[];
-const ctrl=require('../apps/tubehaus_mgu_check/cluster-media-controller').create({Canvas,output:{
+const ctrl=require('../apps/m_tube/cluster-media-controller').create({Canvas,output:{
  scene:t=>ready?(t==='hud'?{w:800,h:480}:{w:1920,h:720}):null,
  canShow:t=>permitted[t],create:(t,r)=>{sent.push(['create',t,r]);return ++id;},
  draw:(n,p)=>{assert(p instanceof Uint8Array);sent.push(['draw',n]);return !fail;},

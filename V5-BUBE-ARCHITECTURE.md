@@ -14,4 +14,4 @@ Não há nova dependência de Bube, YouTube Checks ou serviço de contas do Bube
 
 ## Identidade
 
-Nome público: M_Tube. O ID interno, pastas de dados, componentes e versões técnicas mantêm os nomes existentes por compatibilidade. O ícone gráfico original é preservado.
+Nome público: M_Tube. Identificador interno `m_tube`; componente `m-tube-player`. Os nomes anteriores permanecem no histórico e nas notas de versões anteriores. O ícone gráfico original é preservado. A migração implica instalação independente; não há migração automática dos dados.

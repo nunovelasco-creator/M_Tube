@@ -1,13 +1,13 @@
 'use strict';
 // Genuine sandboxed Chromium; generated H.264/AAC; no YouTube or BMW required.
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),cp=require('child_process');
-const engine=require('../../apps/tubehaus_mgu_check/browser-engine');
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-browser-'));
+const engine=require('../../apps/m_tube/browser-engine');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-browser-'));
 const fixture=path.join(root,'media.mp4');
 cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','16','-c:v','libx264','-preset','ultrafast','-g','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4',fixture]);
 const data=fs.readFileSync(fixture),timers=new Set(),sockets=new Set();let sent=0,complete=false,permit=true,session;
 const server=http.createServer((q,s)=>{
- if(q.url==='/player'){s.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; media-src 'self'; style-src 'unsafe-inline'"});return s.end('<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}video{width:100vw;height:100vh;object-fit:contain}</style><video id="tubehaus-media" controls preload="auto" src="/media"></video>');}
+ if(q.url==='/player'){s.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; media-src 'self'; style-src 'unsafe-inline'"});return s.end('<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}video{width:100vw;height:100vh;object-fit:contain}</style><video id="m-tube-media" controls preload="auto" src="/media"></video>');}
  if(q.url!=='/media'){s.writeHead(404);return s.end();}
  s.writeHead(200,{'Content-Type':'video/mp4','Content-Length':String(data.length),'Cache-Control':'no-store'});
  let at=0;const chunk=Math.ceil(data.length/100);
@@ -20,7 +20,7 @@ async function until(fn,label){const end=Date.now()+15000;while(Date.now()<end){
 (async()=>{
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const binary=process.env.TUBEHAUS_CHROMIUM||'/usr/bin/google-chrome';
+  const binary=process.env.M_TUBE_CHROMIUM||'/usr/bin/google-chrome';
   const o={binary,root,url:'http://127.0.0.1:'+server.address().port+'/player',allowed:()=>permit,diagnostic:line=>process.stderr.write(line)};
   assert.throws(()=>engine.start({...o,url:'https://example.com/player'}),/not-owned/);
   session=engine.start(o);const ready=await session.ready;assert(/Chrome|Chromium/.test(ready.engine));

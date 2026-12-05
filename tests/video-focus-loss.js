@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const {createSession}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/session.js'));
+const {createSession}=require(path.resolve('dist/m_tube/source/javascript/session.js'));
 const rows=[{id:'abcdefghijk'}],id=rows[0].id;
 async function run(){
  let stops=[],videoAllowed,finishOpen,opening,admitted=true;

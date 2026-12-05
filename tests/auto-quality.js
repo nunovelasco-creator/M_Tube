@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict;
-const {chooseAV}=require('../dist/tubehaus_mgu_check/source/javascript/resolver');
+const {chooseAV}=require('../dist/m_tube/source/javascript/resolver');
 const id='DemoVideo01',url=n=>'https://test.googlevideo.com/videoplayback?itag='+n;
 const audio={url:url(140),protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2',abr:128};
 const video=(height,n,fps=30)=>({url:url(n),protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height,fps});

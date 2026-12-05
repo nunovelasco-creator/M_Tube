@@ -1,11 +1,11 @@
 'use strict';
 const assert=require('assert').strict,fs=require('fs'),os=require('os'),path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const make=require(path.join(appPath,'application')).createApplication;
 const makeController=require(path.join(appPath,'cluster-media-controller')).create;
 const Canvas=require('../kit/runtime/canvas').Canvas;
 async function run(){
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-cluster-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-cluster-'));
  let pos=0,logs=[],sequence=0,release,blockedClose;
  const controller=makeController({Canvas,output:{
   scene:t=>({w:800,h:480}),canShow:t=>true,

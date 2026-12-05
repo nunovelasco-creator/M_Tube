@@ -31,7 +31,7 @@ function create(ports,Canvas,load){
  }
  try{
   const {ClusterRender}=(load||require)(MODULE);
-  client=new ClusterRender('tubehaus_mgu_check');
+  client=new ClusterRender('m_tube');
   if(typeof client.connect!=='function'||typeof client.close!=='function'){finish();return null;}
   if(typeof client.status==='function'&&typeof client.on==='function'&&typeof client.removeListener==='function'){
    topology=require('./cluster-scene-guard').create(client,refresh);

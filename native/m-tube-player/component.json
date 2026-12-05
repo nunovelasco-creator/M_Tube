@@ -1,21 +1,21 @@
 {
-  "id": "tubehaus-player",
+  "id": "m-tube-player",
   "kind": "tool",
   "version": "0.1.3",
-  "title": "TubeHaus Player",
-  "description": "Independent decoder and resolver binaries used by TubeHaus. No root playback daemon.",
+  "title": "M_Tube Player",
+  "description": "Independent decoder and resolver binaries used by M_Tube. No root playback daemon.",
   "mguHmi": [
     "ID7"
   ],
   "files": [
     {
-      "path": "tubehaus-ffmpeg",
-      "from": "tubehaus-ffmpeg",
+      "path": "m-tube-ffmpeg",
+      "from": "m-tube-ffmpeg",
       "mode": "0755"
     },
     {
-      "path": "tubehaus-qjs",
-      "from": "tubehaus-qjs",
+      "path": "m-tube-qjs",
+      "from": "m-tube-qjs",
       "mode": "0755"
     },
     {
@@ -39,7 +39,7 @@
   "recmgr": [],
   "restart": [],
   "crashNames": [
-    "tubehaus-ffmpeg",
-    "tubehaus-qjs"
+    "m-tube-ffmpeg",
+    "m-tube-qjs"
   ]
 }

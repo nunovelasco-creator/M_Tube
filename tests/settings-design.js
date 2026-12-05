@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const app=path.resolve('dist/tubehaus_mgu_check/source/javascript/');
+const app=path.resolve('dist/m_tube/source/javascript/');
 const screen=require(path.join(app,'screen')),navigation=require(path.join(app,'navigation')),model=require(path.join(app,'settings-model'));
 const prefs=model.values({theme:'dark'}),data={prefs:prefs,capabilities:{audioProbe:true,region:true,engine:true,provider:true}},n=navigation.createNavigation(),calls=[];
 let text,focus;

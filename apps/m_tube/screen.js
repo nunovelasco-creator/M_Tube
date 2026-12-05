@@ -147,7 +147,7 @@ function createScreen(o){
   theme.round(cv,12,pageY(78),208,bottom-pageY(78)-10,14,'#121c2a');
   cv.fillRect(246,pageY(144),1320,1,light?'#bacddd':'#34475d');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(26+i*30,pageY(71),28,3,c));
-  function label(s,x,y,size,color){cv.text(String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' '),x,y,prefs.font==='large'?size+2:size,color,{literal:true,font:'tubehaus-latin'});}
+  function label(s,x,y,size,color){cv.text(String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' '),x,y,prefs.font==='large'?size+2:size,color,{literal:true,font:'m-tube-latin'});}
   if(prefs.logo==='on'){
    theme.mBadge(cv,26,pageY(40)-11);
    label('M_Tube',93,pageY(49),30,'#f3f6fb');

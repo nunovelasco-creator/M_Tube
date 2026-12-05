@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
-const {createApplication}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/application'));
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-v4-'));
+const {createApplication}=require(path.resolve('dist/m_tube/source/javascript/application'));
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-v4-'));
 async function run(){
  const snapshots=[],opened=[];let permit=true;
  const open=kind=>(item,o)=>{let end;const h={kind,item,done:new Promise(r=>{end=r;}),stop:reason=>end({reason}),position:()=>17,ownsAudioFocus:()=>o.allowed(),draw:()=>true};opened.push(h);return h;};

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict,E=require('events');
-const C=require('../apps/tubehaus_mgu_check/cluster-media-host');
+const C=require('../apps/m_tube/cluster-media-host');
 const Canvas=require('../kit/runtime/canvas').Canvas;
 const client=new E();let granted=false,id=0,liveTick,dropped=[],pulses=0,stopped=0,unref=0,uploaded=0;
 Object.assign(client,{ready:true,backend:'id7',targets:'panel:1920x720,hud:800x480',

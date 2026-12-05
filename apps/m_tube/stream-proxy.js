@@ -20,7 +20,7 @@ function start(permit,o){
   server.on('connection',s=>{track(s);if(sockets.size>16||!allowed())s.destroy();});
   server.on('connect',(req,client,head)=>{
    const m=/^([A-Za-z0-9.-]{1,253}):443$/.exec(req.url||'');
-   if(req.headers['proxy-authorization']!==auth){client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="TubeHaus"\r\nConnection: close\r\n\r\n');return;}
+   if(req.headers['proxy-authorization']!==auth){client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="M_Tube"\r\nConnection: close\r\n\r\n');return;}
    if(!allowed()||!m||!allowedHost(m[1])||sockets.size>16){client.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
    (o.lookup||uplink.lookup)(m[1],{family:4},(err,ip)=>{
     if(err||!publicIPv4(ip)||!allowed()||client.destroyed){client.destroy();return;}

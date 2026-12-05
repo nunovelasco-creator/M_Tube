@@ -2,9 +2,9 @@
 // Exercise the shipped entry and the separately injected bench adapter.
 // No real network, BMW services, or vehicle reads are used.
 const assert=require('assert').strict,fs=require('fs'),os=require('os'),path=require('path'),Module=require('module');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const entryPath=path.join(appPath,'app.js'),id7=path.join(appPath,'id7-video.js');
-const originalLoad=Module._load,dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-video-entry-'));
+const originalLoad=Module._load,dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-video-entry-'));
 const record=require(path.join(appPath,'kit/record'));
 const track={id:'abcdefghijk',title:'Video de ensaio',seconds:120};
 let application,entry,opens=0,last,focus=true,focusChanged,grant=true;

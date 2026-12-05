@@ -1,7 +1,7 @@
 name: V5 streaming source failure validation
 on:
   push:
-    branches: [candidate/v5-streaming-errors]
+    branches: [candidate/v5-streaming-errors, candidate/v5-bube-architecture]
 permissions:
   contents: read
 jobs:

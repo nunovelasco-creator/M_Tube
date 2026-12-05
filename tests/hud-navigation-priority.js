@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict,E=require('events');
-const C=require('../apps/tubehaus_mgu_check/cluster-media-host');
+const C=require('../apps/m_tube/cluster-media-host');
 const Canvas=require('../kit/runtime/canvas').Canvas;
 let nav,listener,tick,seq=0,refs=new Map(),interruption=false;
 const c=new E();

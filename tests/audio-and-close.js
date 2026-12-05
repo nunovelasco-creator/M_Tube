@@ -1,10 +1,10 @@
 'use strict';
 // Run from repository root after building the sdk-free candidate package.
 const assert=require('assert'), fs=require('fs'), os=require('os'), path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const req=n=>require(path.join(appPath,n));
 async function run(){
- const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-check-'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-av-check-'));
  try{
   let connect=0, disconnect=[], played=0, isConnected=false;
   const am={getValue:async()=>isConnected?[{mainConnectionID:41,sourceID:1046,connectionState:'CS_CONNECTED'}]:[]};

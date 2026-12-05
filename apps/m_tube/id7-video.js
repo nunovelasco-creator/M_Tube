@@ -1,5 +1,5 @@
 'use strict';
-// Bridge between native foreground display ownership and the TubeHaus player.
+// Bridge between native foreground display ownership and the M_Tube player.
 // Display ownership is a graphics contract, not evidence of parked state.
 const yt=require('./youtube-av');
 function create(o){

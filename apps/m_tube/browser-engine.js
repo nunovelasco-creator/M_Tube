@@ -85,7 +85,7 @@ function start(o){
   return r.result.value;
  }
  const local='location.href==='+JSON.stringify(u.href);
- const video='document.getElementById("tubehaus-media")';
+ const video='document.getElementById("m-tube-media")';
  async function snapshot(){
   return evaluate('(()=>{if(!('+local+'))return null;const v='+video+';if(!v)return null;return {position:v.currentTime,duration:Number.isFinite(v.duration)?v.duration:null,paused:v.paused,ended:v.ended,width:v.videoWidth,height:v.videoHeight,frames:v.getVideoPlaybackQuality().totalVideoFrames,audioBytes:v.webkitAudioDecodedByteCount||0,error:v.error?v.error.code:null}})()');
  }

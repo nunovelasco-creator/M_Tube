@@ -20,7 +20,7 @@ function create(o){
    try{
     const calibrating=alignment===true&&target==='hud';
     const sample=preview===true&&target==='panel';
-    const example={state:'playing',item:{id:'PreviewCard',title:prefs.language==='en'?'Example track':'Faixa de exemplo',author:'TubeHaus',seconds:180},position:75};
+    const example={state:'playing',item:{id:'PreviewCard',title:prefs.language==='en'?'Example track':'Faixa de exemplo',author:'M_Tube',seconds:180},position:75};
     const track=calibrating?{id:null,progress:false}:sample?model.content(Object.assign({},prefs,{clusterMediaDestination:'kombi'}),target,example):target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
     const scene=track&&o.output.scene(target);
     const rect=scene&&model.box(target,scene,prefs);

@@ -1,7 +1,7 @@
 {
-  "id": "tubehaus_mgu_check",
+  "id": "m_tube",
   "title": "M_Tube",
-  "description": "Diagnostico de resposta HTTP de streaming, sem alterar os formatos aceites. Validacao estacionada; HUD e DKOMBI mantidos.",
+  "description": "M_Tube ID7 — candidata de validação da nova arquitetura de streaming. Utilização estacionada.",
   "version": "5.0.2",
   "vendor": "custom",
   "loggingId": "OATH",

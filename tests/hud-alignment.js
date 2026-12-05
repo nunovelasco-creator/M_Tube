@@ -1,11 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const src=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const src=path.resolve('dist/m_tube/source/javascript');
 const make=require(path.join(src,'application')).createApplication;
 const makeController=require(path.join(src,'cluster-media-controller')).create;
 const {Canvas}=require('../kit/runtime/canvas');
 (async()=>{
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-align-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-align-'));
  const live=new Map();let sequence=0,permitted=true,uploads=0;
  const ctrl=makeController({Canvas,output:{
   scene:t=>t==='panel'?{w:1920,h:720}:{w:800,h:480},

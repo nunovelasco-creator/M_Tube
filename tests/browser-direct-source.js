@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),path=require('path'),base=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const assert=require('assert'),path=require('path'),base=path.resolve('dist/m_tube/source/javascript');
 const page=require(path.join(base,'quickjs-public-page')),resolver=require(path.join(base,'resolver')),adapter=require(path.join(base,'browser-direct-source'));
 let calls=0,cancels=0,mode='direct-metadata',rejectSource=false,hold=false;
 page.start=(id,o)=>{assert(o.allowed());return {promise:hold?new Promise((yes,no)=>{page.reject=no;}):mode==='403'?Promise.reject(Error('HTTP_403')):Promise.resolve({kind:mode}),cancel(){cancels++;if(page.reject)page.reject(Error('cancelled'));}}};

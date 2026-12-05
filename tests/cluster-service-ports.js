@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),E=require('events'),path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const ports=require(path.join(appPath,'cluster-service-ports')),installed=require(path.join(appPath,'cluster-installed-host')),Canvas=require('../kit/runtime/canvas').Canvas;
 let client,id=0,painted=new Map(),layers=new Map(),drops=[];
 class Client extends E{

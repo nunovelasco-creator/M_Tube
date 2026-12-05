@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),E=require('events'),PassThrough=require('stream').PassThrough;
-const net=require('../apps/tubehaus_mgu_check/online-audio'),audio=require('../apps/tubehaus_mgu_check/audio-source-session');
+const net=require('../apps/m_tube/online-audio'),audio=require('../apps/m_tube/audio-source-session');
 function request(status,mime,length,sabr){
  let calls=0;
  const transport={get:(opts,cb)=>send(opts,cb),request:(opts,cb)=>send(opts,cb)};

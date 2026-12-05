@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const mod=require('../apps/tubehaus_mgu_check/mgu-engine-runtime');
+const mod=require('../apps/m_tube/mgu-engine-runtime');
 const root=mod.ROOT;
 const dirs=[root,path.dirname(root),path.dirname(path.dirname(root)),path.dirname(path.dirname(path.dirname(root))),'/var/opt','/var'];
 let foreign='',write='',redirect='',wrongSandbox=false;

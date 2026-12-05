@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),create=require('../apps/tubehaus_mgu_check/native-display-port').create;
+const assert=require('assert'),create=require('../apps/m_tube/native-display-port').create;
 let focus=true,shown=true,active=true;
 const g={ready:true,native:true,front:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
 const ctx={ui:{isVisible:()=>shown,hasFocus:()=>focus},display:{active:()=>active,gpu:g}};

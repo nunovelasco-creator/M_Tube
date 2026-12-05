@@ -1,5 +1,5 @@
 'use strict';
-// Diagram drawn on the TubeHaus settings page only. No renderer client,
+// Diagram drawn on the M_Tube settings page only. No renderer client,
 // vehicle-service access, real now-playing metadata or output activation.
 const model=require('./cluster-media');
 const targets=[
@@ -12,7 +12,7 @@ function fit(scene,area){
   w:Math.round(scene.w*k),h:Math.round(scene.h*k)};
 }
 function state(prefs,pt){
- const session={state:'playing',item:{id:'PreviewCard',title:pt?'Faixa de exemplo':'Example track',author:'TubeHaus',seconds:180},position:75};
+ const session={state:'playing',item:{id:'PreviewCard',title:pt?'Faixa de exemplo':'Example track',author:'M_Tube',seconds:180},position:75};
  return targets.map(t=>({...t,rect:model.box(t.id,t.scene,prefs),card:model.content(prefs,t.id,session)}));
 }
 function draw(cv,prefs,pt,label,pageY,ink,muted){

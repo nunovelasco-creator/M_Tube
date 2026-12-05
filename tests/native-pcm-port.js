@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),path=require('path'),{create,DEVICE}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/native-pcm-port'));
+const assert=require('assert'),path=require('path'),{create,DEVICE}=require(path.resolve('dist/m_tube/source/javascript/native-pcm-port'));
 const spec={sampleRate:48000,channels:2,format:'s16le',allowed:()=>true};
 function fixture(initial,sinkName){
  let records=initial||[],connects=0,disconnects=[],written=0,opened=0,stops=0,can=true,shut=0;

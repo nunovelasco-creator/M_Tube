@@ -1,7 +1,7 @@
 'use strict';
-const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os'),base=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os'),base=path.resolve('dist/m_tube/source/javascript');
 const Canvas=require('../kit/runtime/canvas').Canvas,make=require(path.join(base,'application')).createApplication,ctrl=require(path.join(base,'cluster-media-controller')).create;
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-local-card-'));
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-local-card-'));
 const layers=new Map();let id=0,finish,opened,fetches=0;
 const controller=ctrl({Canvas,output:{scene:t=>t==='panel'?{w:1920,h:720}:{w:800,h:480},canShow:()=>true,create(t){layers.set(++id,t);return id;},draw(i,p){assert(p.some(v=>v!==0));return true;},drop:i=>layers.delete(i)}});
 const app=make({dir,capabilities:{audioProbe:true,clusterMedia:true},clusterController:controller,fetchClusterArtwork(){fetches++;throw Error('must not fetch');},openAudio(item){opened=item;return {position:()=>1,ownsAudioFocus:()=>true,done:new Promise(r=>{finish=r;}),stop:r=>finish({reason:r})};}});

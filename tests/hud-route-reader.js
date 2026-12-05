@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert').strict;
-const {create}=require('../apps/tubehaus_mgu_check/hud-route-reader');
-const {routeState}=require('../apps/tubehaus_mgu_check/hud-route-state');
+const {create}=require('../apps/m_tube/hud-route-reader');
+const {routeState}=require('../apps/m_tube/hud-route-state');
 (async()=>{
  let now=0,tick,stopped=0,stoppedClock=0;
  const watch=[];

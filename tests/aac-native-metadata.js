@@ -2,7 +2,7 @@
 // A JPEG in an iTunes covr tag is metadata, not a second MP4 track.
 // Reuse the bundled generated tone; no on-car or network dependencies.
 const assert=require('assert'),path=require('path');
-const root=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const root=path.resolve('dist/m_tube/source/javascript');
 const tone=require(path.join(root,'audio-test-tone.js'))();
 const aac=require(path.join(root,'aac-file.js'));
 const write=require(path.join(root,'aac-native-metadata.js')).write;
@@ -17,7 +17,7 @@ function find(buf,type,start=0,end=buf.length){
  throw Error('Missing fixture box '+type);
 }
 const original=Buffer.from(tone);
-const tagged=write(tone,{title:'Faixa de ensaio',artist:'TubeHaus',cover:jpeg});
+const tagged=write(tone,{title:'Faixa de ensaio',artist:'M_Tube',cover:jpeg});
 assert(tone.equals(original),'writer must not mutate input');
 const movie=find(tagged,'moov'),trak=find(tagged,'trak',movie.p,movie.end),mdia=find(tagged,'mdia',trak.p,trak.end);
 const minf=find(tagged,'minf',mdia.p,mdia.end),stbl=find(tagged,'stbl',minf.p,minf.end),stco=find(tagged,'stco',stbl.p,stbl.end);
@@ -55,7 +55,7 @@ if(process.argv.includes('--fixture-stdout'))process.stdout.write(tagged);
 else simulatedNativeHandoff().catch(e=>{console.error(e);process.exitCode=1;});
 async function simulatedNativeHandoff(){
  const fs=require('fs'),os=require('os'),EventEmitter=require('events');
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-tagged-handoff-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-tagged-handoff-'));
  let getCalls=0,connected=false,played=null,dropped=[],opened=null;
  const am={getValue:async()=>connected?[{mainConnectionID:41,sourceID:1046,connectionState:'CS_CONNECTED'}]:[]};
  const mp={getValue:async field=>field==='playerState'?'PLAYER_STATE_PLAY':{elapsed:300}};
@@ -84,7 +84,7 @@ async function simulatedNativeHandoff(){
   return req;
  }};
  try{
-  opened=aac.start({root:dir,url:'https://fixture.invalid/native.m4a',bytes:tone.length,nativeMetadata:{title:'Faixa de ensaio',artist:'TubeHaus',cover:jpeg},allowed:()=>true,transport,
+  opened=aac.start({root:dir,url:'https://fixture.invalid/native.m4a',bytes:tone.length,nativeMetadata:{title:'Faixa de ensaio',artist:'M_Tube',cover:jpeg},allowed:()=>true,transport,
    open:o=>require(path.join(root,'native-audio.js')).startNativeAudio(Object.assign({},o,{sig}))});
   const until=Date.now()+2500;
   while(!opened.ownsAudioFocus()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));

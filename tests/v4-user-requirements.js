@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
-const {createApplication}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/application'));
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-v4-ui-'));
+const {createApplication}=require(path.resolve('dist/m_tube/source/javascript/application'));
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-v4-ui-'));
 (async()=>{
  let opens=0,stops=0,retains=0,closed=false,permit=true,options;
  const rows=Array.from({length:12},(_,i)=>({id:'DemoVideo'+String(i).padStart(2,'0'),title:'Faixa '+i}));

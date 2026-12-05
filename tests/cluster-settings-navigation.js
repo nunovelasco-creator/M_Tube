@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict,path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const req=name=>require(path.join(appPath,name));
 const nav=req('navigation').createNavigation(),settings=req('settings-model'),screen=req('screen');
 const prefs=settings.values(),data={prefs:prefs,capabilities:{}},called=[],taps=[];

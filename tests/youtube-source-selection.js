@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict;
-const {selectSource}=require('../dist/tubehaus_mgu_check/source/javascript/youtube-av');
+const {selectSource}=require('../dist/m_tube/source/javascript/youtube-av');
 const fail=(code,kind)=>Object.assign(Error(code),{code:code,metadataKind:kind});
 const task=promise=>({promise:promise,cancel:()=>{}});
 (async()=>{

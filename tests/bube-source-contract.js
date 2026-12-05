@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const base=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const base=path.resolve('dist/m_tube/source/javascript');
 const resolver=require(path.join(base,'resolver')),source=require(path.join(base,'player-source')),yt=require(path.join(base,'youtube-av'));
 const id='DemoVideo01';
 let calls=[],cancelled=0,sabrCalls=0,mode='ok';

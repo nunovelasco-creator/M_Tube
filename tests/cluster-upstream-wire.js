@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 if(!process.argv[2]){console.log('SKIP cluster wire: pass path of the upstream cluster-render JS client');process.exit(0);}
 const {setTimeout:pause}=require('node:timers/promises');
-const app=path.resolve('apps/tubehaus_mgu_check');
+const app=path.resolve('apps/m_tube');
 const {Canvas}=require(path.resolve('kit/runtime/canvas'));
 const {ClusterRender}=require(path.resolve(process.argv[2])),frame=require(path.join(app,'cluster-media-card'));
 const make=require(path.join(app,'cluster-media-output')).create;

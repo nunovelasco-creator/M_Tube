@@ -1,9 +1,9 @@
 'use strict';
 const assert=require('assert'),path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const {create,IFACE}=require(path.join(appPath,'wheel-input'));
 const {createWheel}=require(path.join(appPath,'media-wheel'));
-const manifest=require('../apps/tubehaus_mgu_check/app.json');
+const manifest=require('../apps/m_tube/app.json');
 assert.equal(manifest.signals[IFACE].statusSearchSwitch1,'rs');
 async function run(){
  let resolve,handler,closes=0,opens=0,owned=false,steps=[];

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
 const {Canvas}=require('../kit/runtime/canvas');
-const base=path.resolve('dist/tubehaus_mgu_check/source/javascript'),settings=require(path.join(base,'settings-model')),make=require(path.join(base,'cluster-media-controller')).create;
+const base=path.resolve('dist/m_tube/source/javascript'),settings=require(path.join(base,'settings-model')),make=require(path.join(base,'cluster-media-controller')).create;
 const {createSession}=require(path.join(base,'session'));
 const now={value:0},scheduled=new Map();let seq=0,layerId=0;
 const clock={now:()=>now.value,set(fn,delay){const id=++seq;scheduled.set(id,{fn,at:now.value+delay});return id;},clear:id=>scheduled.delete(id)};
@@ -17,7 +17,7 @@ function update(align){ctrl.update(prefs,snap(),null,align);}
  assert.equal(settings.values().hudMediaVisibility,'always');assert(!settings.valid('hudMediaVisibility','4'));
  for(const v of ['always','5','10','15','20','30','60'])assert(settings.valid('hudMediaVisibility',v));
  // Persistence in the packaged settings store.
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-hud-time-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-hud-time-'));
  try{const store=require(path.join(base,'settings-store'));const app=require(path.join(base,'application')).createApplication({dir,capabilities:{clusterMedia:true},openAudio:()=>{throw Error('unused');}});
   assert(app.setPreference('hudMediaVisibility','20'));await app.shutdown();
   const next=require(path.join(base,'application')).createApplication({dir,capabilities:{clusterMedia:true},openAudio:()=>{throw Error('unused');}});

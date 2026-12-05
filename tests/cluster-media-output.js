@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict,E=require('events');
-const C=require('../apps/tubehaus_mgu_check/cluster-media-output');
+const C=require('../apps/m_tube/cluster-media-output');
 const client=new E();let grant=false;let seq=0,events=[],revokedDuringUpload=false,denyVisible=false,signalDuring=null;
 Object.assign(client,{ready:true,backend:'id7',targets:'map:1088x480,panel:1920x720,hud:800x480',
  image(o){events.push(['image',o]);if(signalDuring==='image')this.emit('target',o.target,'waiting','stock','stock priority');if(signalDuring==='reconnect')this.emit('disconnected');return ++seq;},pixels(i,r,p){assert(Buffer.isBuffer(p));events.push(['pixels',i]);if(revokedDuringUpload)grant=false;if(signalDuring==='pixels')this.emit('layer',i,'suspended','stock priority');return true;},

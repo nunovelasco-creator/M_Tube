@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),E=require('events'),create=require('../apps/tubehaus_mgu_check/display-priority').create;
+const assert=require('assert'),E=require('events'),create=require('../apps/m_tube/display-priority').create;
 function renderer(){return Object.assign(new E(),{ready:true,native:true,front:true,onScreen:true});}
 let r=renderer(),focus=true,lost=0,restored=0;
 const m=create({getRenderer:()=>r,focused:()=>focus,lost:()=>lost++,restored:()=>restored++});

@@ -1,12 +1,12 @@
 'use strict';
 const assert=require('assert').strict,fs=require('fs'),os=require('os'),path=require('path');
-const appPath=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const appPath=path.resolve('dist/m_tube/source/javascript');
 const make=require(path.join(appPath,'application')).createApplication;
 const makeController=require(path.join(appPath,'cluster-media-controller')).create;
 const Canvas=require('../kit/runtime/canvas').Canvas;
 const next=()=>new Promise(r=>setImmediate(r));
 async function run(){
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-art-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-art-'));
  const id1='abcdefghijk',id2='bcdefghijkl';
  const img={w:1,h:1,data:new Uint8Array([0,255,255,255])};
  const log=[],requests=[];let granted=false;

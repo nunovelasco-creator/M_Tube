@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
-const src=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const src=path.resolve('dist/m_tube/source/javascript');
 const audio=require(path.join(src,'audio-source-session'));
 const speller=require(path.join(src,'native-speller'));
 const {createApplication}=require(path.join(src,'application'));
@@ -21,7 +21,7 @@ async function run(){
  const request=speller.spell({getUseCaseFactory:async()=>({create:async()=>({proxy,token:'fixture'})})},'Pesquisar');
  await tick();assert(subscribed);request.cancel();assert.equal(await request,null);subscribed(7);await tick();assert.deepStrictEqual(removed,[7]);assert.equal(starts,0);
  notice({interactionParameters:new Map([[102,'old'],[105,true]])});
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-reopen-'));let old,newer,queries=[];
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-reopen-'));let old,newer,queries=[];
  const app=createApplication({dir,openAudio:()=>{throw Error('not used')},spell:()=>new Promise(r=>{if(!old)old=r;else newer=r;}),search:q=>{queries.push(q);return Promise.resolve([]);}});
  try{
   const prior=app.search();await app.powerOff();app.show();

@@ -1,9 +1,9 @@
 'use strict';
 const assert=require('assert').strict;
 const Canvas=require('../kit/runtime/canvas').Canvas;
-const card=require('../apps/tubehaus_mgu_check/cluster-media-card');
-const values=require('../apps/tubehaus_mgu_check/settings-model').values;
-const create=require('../apps/tubehaus_mgu_check/cluster-media-controller').create;
+const card=require('../apps/m_tube/cluster-media-card');
+const values=require('../apps/m_tube/settings-model').values;
+const create=require('../apps/m_tube/cluster-media-controller').create;
 const permitted={panel:true,hud:true},layers=new Map(),output={};
 let number=0;
 const controller=create({Canvas,output:{

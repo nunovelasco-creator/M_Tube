@@ -8,7 +8,7 @@ const native='/run/mgu-render/render.sock',legacy='/run/mgu-renderd/renderd.sock
 const manifest=require('../mgu-repo.json');
 let present=new Set([native,legacy]),picked;
 try{
- const {RenderClient}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/kit/renderd.js'));
+ const {RenderClient}=require(path.resolve('dist/m_tube/source/javascript/kit/renderd.js'));
  fs.statSync=function(p,...args){
   if(p===native||p===legacy)return {isSocket:()=>present.has(p)};
   return originalStat.call(this,p,...args);
@@ -22,7 +22,7 @@ try{
  assert.strictEqual(choose({native:true}),legacy,'legacy fallback remains available');
  present.clear();
  assert.strictEqual(choose({native:true}),native,'retry the direct native socket if neither is up yet');
- assert(manifest.apps.exclude.includes('tubehaus_mgu_check'),'candidate stays out of the Store');
+ assert(manifest.apps.exclude.includes('m_tube'),'candidate stays out of the Store');
  console.log('Packaged native renderer selection prefers the Store renderer; explicit and legacy routes preserved.');
 }finally{
  fs.statSync=originalStat;net.createConnection=originalConnect;

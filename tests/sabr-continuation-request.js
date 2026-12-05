@@ -1,7 +1,7 @@
 'use strict';
 // Validates protobuf fields from the pinned googlevideo reference. No network.
 const assert=require('assert'),path=require('path');
-const {select}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-network.js'));
+const {select}=require(path.resolve('dist/m_tube/source/javascript/sabr-network.js'));
 function decode(buf){
  let at=0;const fields=[];
  function read(){let n=0,place=1;for(let i=0;i<6&&at<buf.length;i++){const b=buf[at++];n+=(b&127)*place;if(b<128)return n;place*=128;}throw Error('test decoder: invalid varint');}
@@ -37,7 +37,7 @@ assert.strictEqual(s.continuation([{...a,end:12000},{...v,end:12000}]),null);
 for(const invalid of [[a],[a,{...v,itag:140}],[a,{...v,start:1}],[a,{...v,last:-1}],[a,{...v,end:999999}]]){
  assert.throws(()=>s.continuation(invalid),/SABR.*range/);
 }
-const {rangesForWindow}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-timing.js'));
+const {rangesForWindow}=require(path.resolve('dist/m_tube/source/javascript/sabr-timing.js'));
 function n(v){const b=[];while(v>=128){b.push((v%128)+128);v=Math.floor(v/128);}return [...b,v];}
 function wrap(part,bytes){assert(bytes.length<128);return Buffer.from([part,bytes.length,...bytes]);}
 function seg(p,tag,off,seq,time,ms){
@@ -56,7 +56,7 @@ for(const invalid of [seg(6,140,4,3,2025,2025),seg(6,140,4,2,2026,2025),seg(6,14
  assert.throws(()=>rangesForWindow([Buffer.concat([invalid,videoA,audioHead,videoB,videoHead,audioA])],s.source,()=>true),/discontinuity/);
 }
 console.log('SABR continuation request uses only proven buffered A/V time spans; no production wire change.');
-const {collect}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-window-collector.js'));
+const {collect}=require(path.resolve('dist/m_tube/source/javascript/sabr-window-collector.js'));
 async function testCollector(){
  const follow=Buffer.concat([audioHead,seg(7,140,6,3,4050,7950),seg(8,18,6,2,4200,7800)]);
  let calls=0;

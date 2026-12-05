@@ -1,10 +1,10 @@
 'use strict';
-// Real browser A/V to the TubeHaus session and actual shared frame writer.
+// Real browser A/V to the M_Tube session and actual shared frame writer.
 // The PCM recipient and renderer stand in for the BMW-owned hardware ports.
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process'),stream=require('stream'),EventEmitter=require('events');
-const appPath='../../apps/tubehaus_mgu_check/';
+const appPath='../../apps/m_tube/';
 const {createSession}=require(appPath+'session'),{create}=require(appPath+'id7-video');
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-browser-session-')),file=path.join(root,'media.mp4');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-browser-session-')),file=path.join(root,'media.mp4');
 cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','16','-c:v','libx264','-preset','ultrafast','-g','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','+faststart','-f','mp4',file]);
 const adaptive=process.argv.indexOf('--adaptive')>=0,codec=process.argv.indexOf('--vp9')>=0?'vp9':process.argv.indexOf('--av1')>=0?'av1':'h264',container=codec==='h264'?'mp4':'webm',videoFile=path.join(root,'picture.'+container),audioFile=path.join(root,'audio.m4a');
 if(adaptive){
@@ -40,11 +40,11 @@ const transport={get(opts,receive){
  return req;
 }};
 const native=create({oemSurface:{verified:true,canPresentVideo:()=>perm},renderer:()=>gpu,visible:()=>perm,audioAllowed:()=>true,root:()=>root,record,redraw:()=>{changed++;},
- browser:{verified:true,binary:process.env.TUBEHAUS_CHROMIUM||'/usr/bin/google-chrome',ffmpeg:process.env.TUBEHAUS_FFMPEG||'/usr/bin/ffmpeg',width:480,height:270,audioPort,transport,
+ browser:{verified:true,binary:process.env.M_TUBE_CHROMIUM||'/usr/bin/google-chrome',ffmpeg:process.env.M_TUBE_FFMPEG||'/usr/bin/ffmpeg',width:480,height:270,audioPort,transport,
   source:(item,allowed)=>{assert(allowed());resolveCalls++;return {promise:Promise.resolve(adaptive?{url:'https://fixture.googlevideo.com/videoplayback?video=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?audio=1',codec:codec,container:container}:{muxed:true,url:'https://fixture.googlevideo.com/videoplayback'}),cancel(){}};},
   diagnostic:line=>process.stderr.write(line)}});
 let cluster=null,client=null,clusterWire=[],latest=new Map(),painted=new Map(),hudAllowed=true;
-const clusterPath=process.env.TUBEHAUS_CLUSTER_CLIENT;
+const clusterPath=process.env.M_TUBE_CLUSTER_CLIENT;
 const Canvas=require('../../kit/runtime/canvas').Canvas;
 const mediaModel=require(appPath+'cluster-media'),card=require(appPath+'cluster-media-card');
 const prefs=require(appPath+'settings-model').values({clusterMediaDestination:'both',hudCover:'on',hudShade:'on',hudProgress:'on',kombiCover:'on',kombiShade:'on',kombiProgress:'on'});
@@ -84,7 +84,7 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   await until(()=>session.drawVideo(cv,rect)&&pcm>32000&&nonzero&&session.snapshot().position>.25,'progressive picture + nonzero PCM');
   assert(served<totalBytes,'playback begins before media is fully received: '+served+'/'+totalBytes);console.log((adaptive?'Adaptive '+codec:'Muxed')+' first picture and sound at '+served+'/'+totalBytes+' unique media bytes');
   const registered=Array.from(record.videoById.values())[0],buf=fs.readFileSync(registered);
-  assert(registered.startsWith('/dev/shm/mgu-video-tubehaus-'),'renderer requires the actual shared-memory directory');
+  assert(registered.startsWith('/dev/shm/mgu-video-m-tube-'),'renderer requires the actual shared-memory directory');
   const y=buf.slice(64+buf.readUInt32LE(20)*480*270*3/2,64+buf.readUInt32LE(20)*480*270*3/2+480*270);
   assert(y.some(x=>x!==16),'shared picture is not black');
   assert(session.drawVideo(cv,{x:0,y:0,w:1280,h:720}));assert.equal(opens,1);assert.equal(resolveCalls,1);
@@ -109,6 +109,6 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   const newFile=Array.from(record.videoById.values())[0];assert.notEqual(newFile,registered);assert(fs.existsSync(newFile));
   assert.equal(opens,1);assert.equal(resolveCalls,1);
   await session.shutdown();assert(!fs.existsSync(newFile));if(cluster){refresh();assert.equal(painted.size,0);}assert.equal(routeStops,1);assert.deepStrictEqual(fs.readdirSync(root).sort(),adaptive?['audio.m4a','media.mp4','picture.'+container]:['media.mp4']);
-  console.log('Real Chromium + TubeHaus session: progressive non-black I420, '+pcm+' PCM bytes including nonzero samples, one session across fullscreen and hide, audio continued, cleanup passed.');
+  console.log('Real Chromium + M_Tube session: progressive non-black I420, '+pcm+' PCM bytes including nonzero samples, one session across fullscreen and hide, audio continued, cleanup passed.');
  }finally{await session.shutdown();if(cluster)cluster.closeAll();fs.rmSync(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

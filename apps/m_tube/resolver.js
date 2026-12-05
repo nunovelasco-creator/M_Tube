@@ -3,11 +3,11 @@
 // Runs only with the app's normal uid and the Store's internet lease.
 const fs=require('fs'),path=require('path'),child=require('child_process'),URL=require('url').URL;
 const proxy=require('./stream-proxy'),network=require('./uplink');
-const TOOL='/var/opt/tubehaus-player/current',PY='/var/opt/mgu-python/current/bin/python3',CA='/var/opt/mgu-python/current/ssl/cacert.pem';
+const TOOL='/var/opt/m-tube-player/current',PY='/var/opt/mgu-python/current/bin/python3',CA='/var/opt/mgu-python/current/ssl/cacert.pem';
 const ID=/^[A-Za-z0-9_-]{11}$/;
 function dependencies(o){
  o=o||{};
- return {python:o.python||PY,ydl:o.ydl||path.join(TOOL,'yt-dlp'),ffmpeg:o.ffmpeg||path.join(TOOL,'tubehaus-ffmpeg'),qjs:o.qjs||path.join(TOOL,'tubehaus-qjs'),ca:o.ca||CA};
+ return {python:o.python||PY,ydl:o.ydl||path.join(TOOL,'yt-dlp'),ffmpeg:o.ffmpeg||path.join(TOOL,'m-tube-ffmpeg'),qjs:o.qjs||path.join(TOOL,'m-tube-qjs'),ca:o.ca||CA};
 }
 function ready(o){
  const d=dependencies(o);
@@ -88,7 +88,7 @@ function processFailure(err,stderr){
  return Object.assign(Error(message),{code:code,mediaResponse:true});
 }
 function resolve(id,o){
- if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
+ if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('M_Tube player dependencies unavailable');
  const d=dependencies(o),bridge=(o.proxy||proxy).start(o.allowed);
  let proc=null,closed=false,reason='resolver-error',timer,guard,settle;
  function stop(r){if(closed)return;closed=true;reason=r||'cancelled';clearTimeout(timer);clearInterval(guard);bridge.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(settle)settle(Error(reason));}
@@ -97,7 +97,7 @@ function resolve(id,o){
   guard=setInterval(()=>{if(!o.allowed())stop('authorization-lost');},100);
   bridge.ready.then(address=>{
    if(closed||!o.allowed()){stop('authorization-lost');return;}
-   const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.tubehaus-player-cache')]:['--no-cache-dir'];
+   const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.m-tube-player-cache')]:['--no-cache-dir'];
    const args=[d.ydl,'--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{

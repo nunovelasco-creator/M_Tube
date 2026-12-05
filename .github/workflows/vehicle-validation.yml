@@ -1,7 +1,7 @@
 name: V5 vehicle validation source
 on:
   push:
-    branches: [store-check]
+    branches: [candidate/v5-bube-architecture]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,8 +20,8 @@ jobs:
           python-version: '3.12'
       - name: Validate source-only candidate and stable app exclusion
         run: |
-          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'5.0.2')"
-          python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['m_tube']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/m_tube/app.json').version,'5.0.2')"
+          python3 kit/tools/build.py --sdk-free m_tube
           node tests/media-response-diagnostics.js
           node tests/node8-source-selection.js
           node tests/youtube-source-selection.js
@@ -40,7 +40,7 @@ jobs:
       - name: Require actual SDK for installation build
         run: |
           test ! -f oap-sdk/index.js
-          if python3 kit/tools/build.py tubehaus_mgu_check > "$RUNNER_TEMP/build.log" 2>&1; then
+          if python3 kit/tools/build.py m_tube > "$RUNNER_TEMP/build.log" 2>&1; then
             echo "Unexpected real build without SDK"; exit 1
           fi
           grep -F 'BMW oap-sdk is missing' "$RUNNER_TEMP/build.log"

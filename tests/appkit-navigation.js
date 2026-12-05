@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert'), path=require('path');
-const root=path.resolve('dist/tubehaus_mgu_check/source/javascript');
+const root=path.resolve('dist/m_tube/source/javascript');
 const {Display}=require(path.join(root,'kit/display'));
 const {Recorder}=require(path.join(root,'kit/record'));
 const host=require(path.join(root,'native-host'));
@@ -13,7 +13,7 @@ Object.assign(display,{
   _repaint:()=>{},_scroll:()=>{},_press:()=>{},_focus:Display.prototype._focus,log:{error:(_label,e)=>{throw e;}}
 });
 let loop, rec;
-const fs=require('fs'), os=require('os'),dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-focus-'));
+const fs=require('fs'), os=require('os'),dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-focus-'));
 const ctx={display, dataDir, ui:{isVisible:()=>true,hasFocus:()=>false,close:()=>{closed++;return Promise.resolve()},image:(_n,r)=>{rec=r;display.pageTargets=r.targets}},signals:{},controller:{grab:()=>{fallback++},onInput:fn=>{display.onCcu=fn}},
  onTap:()=>{},loop:(_n,_fps,fn)=>{loop=fn},canvas:(w,h)=>{const r=new Recorder(w,h);r.chrome={tabs:null};r.place=display.place;r.own=true;r.extra=44;return r}};
 host.start(ctx,null);loop();

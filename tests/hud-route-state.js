@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert').strict;
-const {routeState}=require('../apps/tubehaus_mgu_check/hud-route-state');
+const {routeState}=require('../apps/m_tube/hud-route-state');
 const free={fresh:true,guidance:'INACTIVE',provider:'NONE',carPlay:false,androidAuto:false};
 assert.equal(routeState(free),'free');
 for(const route of [{guidance:'ACTIVE'},{guidance:2},{carPlay:true},{androidAuto:true},{provider:'CAR_PLAY'},

@@ -1,0 +1,23 @@
+name: Official YouTube player compatibility bench
+on:
+  push:
+    branches: [audit/v5-official-player]
+permissions:
+  contents: read
+jobs:
+  official-player:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Visible provider player with ordinary browser and sandbox
+        run: |
+          set -eu
+          export BENCH_CHROME="$(command -v google-chrome || command -v chromium)"
+          test -x "$BENCH_CHROME"
+          xvfb-run -a node tests/official-player-bench.js

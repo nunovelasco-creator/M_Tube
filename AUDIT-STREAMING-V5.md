@@ -1,0 +1,3 @@
+# Streaming investigation (V5.0.2)
+
+Physical MGU returned SABR HTTP 403; CI live metadata checks found provider authentication required for both resolver modes. Android reference has a browser-backed session and continuous segment buffering; our prototype sends only an initial request. Bube releases describe a separate player tool. None of these facts establishes the exact cause of the 403. The upstream implementation includes mechanisms that respond to provider anti-abuse challenges, which are not copied here. The official embedded player is being evaluated separately; it does not fulfill the requested ad-free/background/audio-only YouTube experience. No app, Store catalog, safety, renderer, HUD or DKOMBI code changed in this audit.

@@ -109,6 +109,14 @@ jobs:
           curl --fail --location --retry 2 --max-time 180 --output "$RUNNER_TEMP/engine.tgz" 'https://github.com/pllanaio/mgu-browser/releases/download/v0.10.0/mgu-browser-engine%400.1.0.tgz'
           echo "0b6a73c964354214262d01f2d9bec2d0ab253cac8d27de04708912e804ef0874  $RUNNER_TEMP/engine.tgz" | sha256sum --check
           python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/tubehaus-engine" "$GITHUB_ENV"
+          # ELF PT_INTERP is pinned to the private Store installation prefix.
+          # Reproduce that prefix only inside the disposable CI runner, without
+          # root-owned executable content, activation hooks or host library changes.
+          test -f "$RUNNER_TEMP/tubehaus-engine/files/engine/lib/ld-linux-x86-64.so.2"
+          test ! -e /var/opt/mgu-browser-engine
+          sudo install -d -m 0755 /var/opt/mgu-browser-engine/versions/0.1.0
+          sudo ln -s "$RUNNER_TEMP/tubehaus-engine/files/engine" /var/opt/mgu-browser-engine/versions/0.1.0/engine
+          echo "TUBEHAUS_CHROMIUM=/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium" >> "$GITHUB_ENV"
       - name: Actual packaged player and Chromium runtime (unprivileged)
         run: |
           set -eu

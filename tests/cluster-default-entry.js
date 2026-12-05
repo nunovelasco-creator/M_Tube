@@ -44,6 +44,6 @@ async function run(){
   await app.shutdown();
   assert.strictEqual(fs.readFileSync(settings,'utf8'),JSON.stringify(prefs));
   console.log('Normal packaged entry: saved DKOMBI/HUD selection cannot start optional output; development app excluded from Store.');
- }finally{Module._load=initialLoad;fs.unlinkSync(settings);fs.rmdirSync(dir);}
+ }finally{Module._load=initialLoad;fs.rmSync(dir,{recursive:true,force:true});}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

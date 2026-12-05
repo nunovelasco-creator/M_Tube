@@ -4,7 +4,7 @@
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
 const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input'),audioSource=require('./audio-source-session');
 const os=require('os'),fs=require('fs');
-function start(ctx,record,oemSurface,clusterPorts){
+function start(ctx,record,oemSurface,clusterPorts,browserPorts){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
  const dirty=()=>{revision++;};
  function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('TubeHaus',e);}
@@ -34,7 +34,7 @@ function start(ctx,record,oemSurface,clusterPorts){
    fallback:primary?direct:null,
    open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
  }
- const nativePresentation=id7Video.create({oemSurface:oemSurface,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
+ const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browserPorts,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

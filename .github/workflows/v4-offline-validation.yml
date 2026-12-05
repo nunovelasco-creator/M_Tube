@@ -80,3 +80,4 @@ jobs:
           fi
           test -x "$TUBEHAUS_CHROMIUM"
           node tests/browser/progressive.js
+          node tests/browser/session.js

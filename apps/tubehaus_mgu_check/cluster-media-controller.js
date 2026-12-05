@@ -38,8 +38,19 @@ function create(o){
    }catch(e){drop(target);}
   }
  }
+ function wantsArtwork(prefs,session){
+  if(closed)return false;
+  return targets.some(target=>{
+   try{
+    const track=model.content(prefs,target,session);
+    if(!track||!track.cover&&!track.shadow)return false;
+    const rect=model.box(target,o.output.scene(target),prefs);
+    return !!rect&&o.output.canShow(target,rect)===true;
+   }catch(e){return false;}
+  });
+ }
  function clear(){targets.forEach(drop);}
  function close(){closed=true;clear();}
- return {update:update,clear:clear,close:close};
+ return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close};
 }
 module.exports={create:create};

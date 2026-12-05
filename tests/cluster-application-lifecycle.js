@@ -20,7 +20,7 @@ async function run(){
   unverified.refreshCluster();await unverified.shutdown();assert.deepEqual(logs,[]);
   const app=make({...opts('verified'),capabilities:{clusterMedia:true},clusterController:controller,
    closePage:()=>new Promise(r=>{blockedClose=r;})});
-  assert(app.setPreference('clusterMediaDestination','both'));
+  assert(app.setPreference('clusterMediaDestination','both'));assert(app.setPreference('kombiCover','off'));
   const song={id:'abcdefghijk',title:'Música de teste',seconds:120};
   assert(await app.audio(song));
   assert.deepEqual(logs,[['create','panel'],['draw',1],['create','hud'],['draw',2]]);

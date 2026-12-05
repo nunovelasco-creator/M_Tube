@@ -6,17 +6,24 @@ function createApplication(o){
  if(!o||!o.dir||typeof o.openAudio!=='function')throw Error('Host audio adapter required');
  const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false;
  const cluster=o.capabilities&&o.capabilities.clusterMedia===true&&o.clusterController||null;
+ const clusterArt=cluster&&typeof cluster.wantsArtwork==='function'&&require('./cluster-artwork').create({fetch:o.fetchClusterArtwork,allowed:allowClusterArtwork,change:refreshCluster});
  let clusterSuspended=false;
+ function allowClusterArtwork(id){
+  if(closed||clusterSuspended)return false;
+  const snap=media.snapshot();
+  return snap.state==='playing'&&snap.item&&snap.item.id===id&&cluster.wantsArtwork(prefs.snapshot(),snap)===true;
+ }
  function refreshCluster(){
   if(!cluster||closed||clusterSuspended)return;
   try{
-   const snapshot=media.snapshot();
+   const snapshot=media.snapshot(),ps=prefs.snapshot();
    let art=null;
-   if(snapshot.state==='playing'&&snapshot.item&&typeof o.clusterArtwork==='function'){
-    try{art=o.clusterArtwork(snapshot.item);}catch(e){}
+   if(clusterArt){
+    const needs=cluster.wantsArtwork(ps,snapshot)===true;
+    art=clusterArt.forTrack(needs?snapshot.item:null);
    }
-   cluster.update(prefs.snapshot(),snapshot,art);
-  }catch(e){try{cluster.clear();}catch(e){}}
+   cluster.update(ps,snapshot,art);
+  }catch(e){if(clusterArt)clusterArt.clear();try{cluster.clear();}catch(e){}}
  }
  const change=()=>{refreshCluster();if(o.redraw)o.redraw();};
  const prefs=settings.createSettings({dir:o.dir,capabilities:o.capabilities||{},change:change,error:e=>{error='preferences-error';change();}});
@@ -77,7 +84,7 @@ function createApplication(o){
  function powerOff(){
   if(closed)return Promise.resolve();
   if(closingPage)return closingPage;
-  clusterSuspended=true;if(cluster)try{cluster.clear();}catch(e){}
+  clusterSuspended=true;if(clusterArt)clusterArt.clear();if(cluster)try{cluster.clear();}catch(e){}
   visible=false;cancelSearch();controls.reset();error=null;searchState='idle';query='';results=[];
   media.hideForClose();nav.reset();change();
   const stopped=media.stop('power');
@@ -94,7 +101,7 @@ function createApplication(o){
  }
  function shutdown(){
   if(shuttingDown)return shuttingDown;
-  closed=true;if(cluster)try{cluster.close();}catch(e){}
+  closed=true;if(clusterArt)clusterArt.close();if(cluster)try{cluster.close();}catch(e){}
   cancelSearch();controls.reset();
   shuttingDown=Promise.resolve().then(finishShutdown);
   return shuttingDown;

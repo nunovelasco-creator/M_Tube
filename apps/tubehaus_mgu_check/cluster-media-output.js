@@ -33,10 +33,21 @@ function create(client,grant){
  if(typeof client.on==='function')Object.keys(events).forEach(name=>client.on(name,events[name]));
  function add(target,rect){
   if(!canShow(target,rect))return 0;
-  const r={...rect};
+  const r={...rect},originalScene=scene(target);
+  if(!originalScene)return 0;
   const id=client.image({target:target,klass:'overlay',x:r.x,y:r.y,w:r.w,h:r.h,iw:r.w,ih:r.h,
    visible:0,yield:1,exclusive:0,contend:0,prewarm:0,preload:0});
-  if(!id)return 0;refs.set(id,{target:target,rect:r});return id;
+  if(!id)return 0;refs.set(id,{target:target,rect:r,scene:originalScene});return id;
+ }
+ function validScene(l){
+  const cur=scene(l.target);
+  return !!cur&&cur.w===l.scene.w&&cur.h===l.scene.h;
+ }
+ function exists(id){
+  const l=refs.get(id);
+  if(!l)return false;
+  if(!validScene(l)){discard(id);return false;}
+  return true;
  }
  function draw(id,bytes){
   const l=refs.get(id);
@@ -44,7 +55,7 @@ function create(client,grant){
   // A denial retires our layer, including one painted in a previous frame.
   // Never leave it on-screen until a separate controller polling cycle.
   function retire(){try{drop(id);}catch(e){}return false;}
-  function stillGranted(){return refs.get(id)===l&&canShow(l.target,l.rect)&&refs.get(id)===l;}
+  function stillGranted(){return refs.get(id)===l&&validScene(l)&&canShow(l.target,l.rect)&&refs.get(id)===l;}
   if(!stillGranted()||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return retire();
   try{
    if(client.pixels(id,null,Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength))!==true)return retire();
@@ -54,6 +65,6 @@ function create(client,grant){
   }catch(e){return retire();}
  }
  function close(){closed=true;disconnect();if(typeof client.removeListener==='function')Object.keys(events).forEach(name=>client.removeListener(name,events[name]));}
- return {scene:scene,canShow:canShow,create:add,draw:draw,drop:drop,exists:id=>refs.has(id),close:close};
+ return {scene:scene,canShow:canShow,create:add,draw:draw,drop:drop,exists:exists,close:close};
 }
 module.exports={create:create};

@@ -34,6 +34,11 @@ grant=true;denyVisible=false;id=adapter.create('hud',r);assert(adapter.draw(id,d
 client.targets='panel:1920x720';
 assert(!adapter.draw(id,data));assert.deepEqual(events,[['drop',id]],'a vanished display invalidates an existing layer');
 client.targets='panel:1920x720,hud:800x480';
+const resize=adapter.create('panel',r);assert(adapter.draw(resize,data));events=[];
+client.targets='panel:1280x480,hud:800x480';
+assert(!adapter.exists(resize),'target changes invalidate the old layer even when this rectangle still fits');
+assert.deepEqual(events,[['drop',resize]]);
+client.targets='panel:1920x720,hud:800x480';
 const hud=adapter.create('hud',r),panel=adapter.create('panel',r);assert(adapter.draw(hud,data));assert(adapter.draw(panel,data));events=[];
 client.emit('target','hud','parked','stock','parked behind stock',false,false);
 assert.deepEqual(events,[['drop',hud]],'a compositor priority event must yield immediately without a draw or application tick');

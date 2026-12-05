@@ -93,12 +93,12 @@ const messages={
     "present": "Detected",
     "unverified": "Unverified",
     "save": "Save",
-    "optionalServer": "Optional TubeHaus server",
+    "optionalServer": "Optional M_Tube server",
     "directMode": "Direct YouTube · no server",
     "language": "Language",
     "enabled": "ON",
     "disabledControl": "OFF",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "pt-PT": {
     "previous": "Anterior",
@@ -193,12 +193,12 @@ const messages={
     "present": "Detetado",
     "unverified": "Por validar",
     "save": "Guardar",
-    "optionalServer": "Servidor TubeHaus (opcional)",
+    "optionalServer": "Servidor M_Tube (opcional)",
     "directMode": "YouTube direto · sem servidor",
     "language": "Idioma",
     "enabled": "ATIVO",
     "disabledControl": "INATIVO",
-    "bubeEngine": "Motor de reprodução TubeHaus"
+    "bubeEngine": "Motor de reprodução M_Tube"
   },
   "es": {
     "previous": "Anterior",
@@ -293,12 +293,12 @@ const messages={
     "present": "Detectado",
     "unverified": "Sin verificar",
     "save": "Guardar",
-    "optionalServer": "Servidor TubeHaus opcional",
+    "optionalServer": "Servidor M_Tube opcional",
     "directMode": "YouTube directo · sin servidor",
     "language": "Idioma",
     "enabled": "ACTIVO",
     "disabledControl": "INACTIVO",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "fr": {
     "previous": "Précédent",
@@ -393,12 +393,12 @@ const messages={
     "present": "Détecté",
     "unverified": "Non vérifié",
     "save": "Enregistrer",
-    "optionalServer": "Serveur TubeHaus facultatif",
+    "optionalServer": "Serveur M_Tube facultatif",
     "directMode": "YouTube direct · sans serveur",
     "language": "Langue",
     "enabled": "ACTIF",
     "disabledControl": "INACTIF",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "de": {
     "previous": "Zurück",
@@ -493,12 +493,12 @@ const messages={
     "present": "Erkannt",
     "unverified": "Ungeprüft",
     "save": "Speichern",
-    "optionalServer": "Optionaler TubeHaus-Server",
+    "optionalServer": "Optionaler M_Tube-Server",
     "directMode": "YouTube direkt · ohne Server",
     "language": "Sprache",
     "enabled": "AN",
     "disabledControl": "AUS",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "it": {
     "previous": "Indietro",
@@ -593,12 +593,12 @@ const messages={
     "present": "Rilevato",
     "unverified": "Non verificato",
     "save": "Salva",
-    "optionalServer": "Server TubeHaus facoltativo",
+    "optionalServer": "Server M_Tube facoltativo",
     "directMode": "YouTube diretto · senza server",
     "language": "Lingua",
     "enabled": "ATTIVO",
     "disabledControl": "DISATTIVO",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "nl": {
     "previous": "Vorige",
@@ -693,12 +693,12 @@ const messages={
     "present": "Gedetecteerd",
     "unverified": "Niet geverifieerd",
     "save": "Opslaan",
-    "optionalServer": "Optionele TubeHaus-server",
+    "optionalServer": "Optionele M_Tube-server",
     "directMode": "YouTube direct · geen server",
     "language": "Taal",
     "enabled": "AAN",
     "disabledControl": "UIT",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   },
   "pl": {
     "previous": "Poprzedni",
@@ -793,12 +793,12 @@ const messages={
     "present": "Wykryto",
     "unverified": "Niezweryfikowane",
     "save": "Zapisz",
-    "optionalServer": "Opcjonalny serwer TubeHaus",
+    "optionalServer": "Opcjonalny serwer M_Tube",
     "directMode": "YouTube bezpośrednio · bez serwera",
     "language": "Język",
     "enabled": "WŁ.",
     "disabledControl": "WYŁ.",
-    "bubeEngine": "TubeHaus Player"
+    "bubeEngine": "M_Tube Player"
   }
 };
 const languages=[["en","English"],["pt-PT","Português (Portugal)"],["es","Español"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"]];

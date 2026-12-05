@@ -69,6 +69,24 @@ function chooseAV(v,id,quality){
  }
  throw Error('No compatible unprotected picture and AAC stream for '+limit+'p');
 }
+// Keep provider and process failures distinct; never expose raw stdout,
+// stderr, URLs, credentials or provider session data in the UI.
+function processFailure(err,stderr){
+ const s=typeof stderr==='string'?stderr.slice(0,65536):'';
+ let code='RESOLVER_FAILED',message='Resolver: processo falhou';
+ if(/sign in|not a bot|login required|authentication required/i.test(s)){code='PROVIDER_AUTH_REQUIRED';message='YouTube: autenticacao exigida';}
+ else if(/HTTP Error 403|403 Forbidden/i.test(s)){code='HTTP_403';message='YouTube: HTTP 403';}
+ else if(/HTTP Error 429|Too Many Requests/i.test(s)){code='HTTP_429';message='YouTube: HTTP 429';}
+ else if(/certificate verify failed|SSL: CERTIFICATE_VERIFY_FAILED/i.test(s)){code='TLS_CERTIFICATE';message='Resolver: certificado TLS';}
+ else if(/Requested format is not available|no video formats found/i.test(s)){code='FORMAT_UNAVAILABLE';message='Resolver: formato indisponivel';}
+ else if(/No supported JavaScript runtime|challenge solving failed|JavaScript challenge/i.test(s)){code='JS_RUNTIME';message='Resolver: erro JavaScript';}
+ else if(/requires Python|Unsupported Python|SyntaxError/i.test(s)){code='PYTHON_RUNTIME';message='Resolver: erro Python';}
+ else if(err&&err.code==='ENOENT'){code='RESOLVER_EXEC_MISSING';message='Resolver: executavel em falta';}
+ else if(/ProxyError|Tunnel connection failed|proxy connection/i.test(s)){code='PROXY_CONNECTION';message='Resolver: erro de ligacao proxy';}
+ else if(err&&err.killed||/timed out|timeout/i.test(s)){code='RESOLVER_TIMEOUT';message='Resolver: tempo esgotado';}
+ else if(/Temporary failure in name resolution|Name or service not known|getaddrinfo/i.test(s)){code='RESOLVER_DNS';message='Resolver: erro DNS';}
+ return Object.assign(Error(message),{code:code,mediaResponse:true});
+}
 function resolve(id,o){
  if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('TubeHaus player dependencies unavailable');
  const d=dependencies(o),bridge=(o.proxy||proxy).start(o.allowed);
@@ -82,10 +100,10 @@ function resolve(id,o){
    const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.tubehaus-player-cache')]:['--no-cache-dir'];
    const args=[d.ydl,'--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
-   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout)=>{
+   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;
     closed=true;clearTimeout(timer);clearInterval(guard);bridge.stop();
-    if(err||!o.allowed()){no(Error(err?'resolver-failed':'authorization-lost'));return;}
+    if(err||!o.allowed()){no(!o.allowed()?Error('authorization-lost'):processFailure(err,stderr));return;}
     try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
    });
   },()=>stop('resolver-network'));
@@ -93,4 +111,4 @@ function resolve(id,o){
  return {promise:promise,cancel:()=>stop('cancelled')};
 }
 
-module.exports={ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};
+module.exports={processFailure:processFailure,ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};

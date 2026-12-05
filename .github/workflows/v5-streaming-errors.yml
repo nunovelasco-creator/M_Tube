@@ -1,0 +1,24 @@
+name: V5 streaming source failure validation
+on:
+  push:
+    branches: [candidate/v5-streaming-errors]
+permissions:
+  contents: read
+jobs:
+  source-failures:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['8.16.2', '22']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: |
+          node tests/resolver-source-errors.js
+          node tests/media-response-diagnostics.js
+          node tests/node8-source-selection.js
+          node tests/session-regression.js

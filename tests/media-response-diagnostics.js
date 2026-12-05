@@ -6,7 +6,7 @@ function request(status,mime,length,sabr){
  const transport={get:(opts,cb)=>send(opts,cb),request:(opts,cb)=>send(opts,cb)};
  function send(opts,cb){
   calls++;assert(opts.rejectUnauthorized===true);const req=new E();req.destroy=()=>{};req.end=()=>{};
-  process.nextTick(()=>{const res=new PassThrough();res.statusCode=status;res.headers={'content-type':mime,'content-length':String(length),'location':'https://example.invalid/?token=PRIVATE'};cb(res);res.end(Buffer.from('test'));});
+  process.nextTick(()=>{const res=new PassThrough();res.on('error',()=>{});res.statusCode=status;res.headers={'content-type':mime,'content-length':String(length),'location':'https://example.invalid/?token=PRIVATE'};let ended=false;const destroy=res.destroy.bind(res);res.destroy=()=>{ended=true;return destroy();};cb(res);if(!ended)res.end(Buffer.from('test'));});
   return req;
  }
  const o={url:sabr?'https://fixture.googlevideo.com/videoplayback?token=PRIVATE':'https://www.youtube.com/watch?v=DemoVideo01',mime:sabr?['application/vnd.yt-ump']:['text/html'],limit:1024,allowed:()=>true,transport};

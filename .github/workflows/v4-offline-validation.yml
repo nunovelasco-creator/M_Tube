@@ -19,6 +19,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install FFmpeg for local synthetic media fixtures
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - uses: actions/checkout@v4
+        with:
+          repository: robertnisipeanu/idrive-apps
+          ref: ac2f081406b5b23180cb8913b15a16a115306643
+          path: upstream-cluster
+          persist-credentials: false
       - name: SDK-free build (not for installation)
         run: python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
       - name: Offline regression suite
@@ -26,7 +34,11 @@ jobs:
           set -eu
           for test in tests/*.js; do
             echo "=== $test ==="
-            node "$test"
+            if [ "$test" = tests/cluster-upstream-wire.js ]; then
+              node "$test" upstream-cluster/native/cluster-render/js/cluster_render_client.js
+            else
+              node "$test"
+            fi
           done
       - name: Check that the candidate remains excluded
         run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('tubehaus_mgu_check'))"

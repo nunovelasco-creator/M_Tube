@@ -30,7 +30,7 @@ function create(o){
   return yt.start(item.id,{presentationVerified:verified,allowed:()=>sessionReason()==='',blockedReason:sessionReason,
    root:o.root(),source:o.source,shmRoot:o.shmRoot,resolverOptions:o.resolverOptions,transport:o.transport,
    record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),quality:opts.quality!==undefined?opts.quality:o.quality&&o.quality(),
-   openAudio:q=>o.openAudio(q)});
+   nativeMetadata:{title:item.title,artist:item.author},openAudio:q=>o.openAudio(q)});
  }
  return {verified:verified,allowed:allowed,reason:reason,open:open};
 }

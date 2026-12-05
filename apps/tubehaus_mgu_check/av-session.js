@@ -13,7 +13,12 @@ function start(o){
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
  function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
- function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;previous=null;if(surface)surface.stop();if(request)request.cancel();if(videoRelay)videoRelay.stop();if(audioRelay)audioRelay.stop();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;previous=null;
+  function safely(fn){try{fn();}catch(e){}}
+  if(surface)safely(()=>surface.stop());if(request)safely(()=>request.cancel());if(videoRelay)safely(()=>videoRelay.stop());if(audioRelay)safely(()=>audioRelay.stop());
+  if(decoder&&decoder.stdout)safely(()=>decoder.stdout.resume());
+  for(const p of [proc,decoder])if(p)safely(()=>p.kill('SIGKILL'));if(player)safely(()=>player.stop(reason));safely(o.redraw);
+ }
  const input=(url,demuxer)=>['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-rw_timeout','30000000','-threads','2','-f',demuxer||'mov','-i',url];
  function extract(url){return new Promise((resolve,reject)=>{
   check();proc=child.execFile(o.ffmpeg,input(url).concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-f','mp4',audio]),{timeout:180000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
@@ -91,7 +96,8 @@ function start(o){
      if(!Number.isFinite(info.seconds)||info.seconds<=0||Math.abs(info.seconds-expected)>tolerance)
       throw Error('sabr-incomplete-media');
     }
-    fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);})();
+    check();aac.tagFile(audio,path.join(dir,'metadata.m4a'),o.nativeMetadata);
+    check();fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);})();
    const picture=(async()=>{
     const deadline=Date.now()+15000;
     while(buf.size()<SIZE*4&&!finished&&!failed){
@@ -109,7 +115,7 @@ function start(o){
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;
   }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||String(e&&e.message||'av-error').slice(0,120)};}
-  finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
+  finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio,path.join(dir,'metadata.m4a')])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
  return {done:done,stop:stop,position:()=>lastPos,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
 }

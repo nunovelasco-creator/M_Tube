@@ -6,7 +6,7 @@ const categories=[
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
  ['music','Música','Music'],['focus','Feeds e concentração','Feeds & focus'],
  ['home','Página inicial','Home page'],['integrations','Integrações','Integrations'],
- ['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
+ ['clusterMedia','DKOMBI e HUD','Cluster & HUD'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
 ];
 
 const rows={
@@ -800,6 +800,21 @@ const rows={
 };
 rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe']);
 rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
+const layerSteps=['off','on'], pct=['40%','50%','60%','70%','80%','90%','100%','110%','120%'];
+const offsets=['-120','-100','-80','-60','-40','-20','0','20','40','60','80','100','120'];
+rows.clusterMedia=[
+ ['clusterMediaDestination','Mostrar reprodução em','Show playback on',['off','kombi','hud','both'],'off','clusterMedia'],
+ ['kombiCover','DKOMBI: capa','Cluster: artwork',layerSteps,'on','clusterMedia'],
+ ['kombiShade','DKOMBI: fundo com a capa','Cluster: shaded artwork',layerSteps,'off','clusterMedia'],
+ ['kombiProgress','DKOMBI: título e tempo','Cluster: title and progress',layerSteps,'on','clusterMedia'],
+ ['hudCover','HUD: capa','HUD: artwork',layerSteps,'off','clusterMedia'],
+ ['hudShade','HUD: fundo com a capa','HUD: shaded artwork',layerSteps,'off','clusterMedia'],
+ ['hudProgress','HUD: título e tempo','HUD: title and progress',layerSteps,'on','clusterMedia'],
+ ['hudAlignment','HUD: imagem de alinhamento','HUD: alignment image',null,null,'clusterMedia'],
+ ['hudMediaSize','HUD: tamanho','HUD: size',pct,'60%','clusterMedia'],
+ ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
+ ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
+];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}

@@ -61,7 +61,7 @@ function start(o){
    request=o.resolve(allowed);const source=await request.promise;request=null;check();
    const p=profile(source);W=p.w;H=p.h;FPS=p.fps;SIZE=W*H*3/2;buf=frames.createFrameBuffer(SIZE*12);black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);format=source.container==='webm'?'matroska':'mov';if(o.report)o.report({sourceHeight:source.height,codec:source.codec,outputWidth:W,outputHeight:H,fps:FPS});
    let urls;
-   if(source.sabrResponse){
+   if(source.sabrResponse||source.sabrWindows){
     staged=sabr.stage(source,dir,allowed);urls=[staged.video,staged.audio];
    }else{
     videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});

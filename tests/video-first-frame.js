@@ -54,6 +54,19 @@ async function run(){
    assert.throws(()=>stage({...initial,sabrTracks:{video:fixtureTag,audio:140},sabrResponse:[Buffer.concat([segmentBytes,segment(2,140,0,a,false)])]},root,()=>true),error);
   }
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
+  const first=Buffer.concat([segment(1,fixtureTag,0,vi,true),segment(2,140,0,ai,true)]);
+  const second=Buffer.concat([segment(1,fixtureTag,vi.length,vm,false),segment(2,140,ai.length,am,false)]);
+  const selected={...initial,sabrTracks:{video:fixtureTag,audio:140}};
+  const staged=stage({...selected,sabrWindows:[[first],[second],[first]]},root,()=>true);
+  assert(fs.readFileSync(staged.video).equals(v));
+  assert(fs.readFileSync(staged.audio).equals(a));
+  staged.stop();
+  const wrongReplay=Buffer.from(vi);wrongReplay[wrongReplay.length-1]^=1;
+  assert.throws(()=>stage({...selected,sabrWindows:[[first],[second],[segment(1,fixtureTag,0,wrongReplay,true)]]},root,()=>true),/conflicting replay/);
+  assert.throws(()=>stage({...selected,sabrWindows:[[first],[segment(1,fixtureTag,vi.length+1,vm,false),segment(2,140,ai.length,am,false)]]},root,()=>true),/discontinuity/);
+  assert.throws(()=>stage({...selected,sabrWindows:[[first],[second]]},root,()=>false),/session closed/);
+  assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
+  initial.windowsFixture=[[first],[second]];
   networkReply=input;
   initial.sabrTracks={video:fixtureTag,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
@@ -191,6 +204,12 @@ async function run(){
   }
   if(sabrMode){
    let claimedAudio=false;
+   const chained=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
+    resolve:()=>({promise:Promise.resolve({...initial,sabrResponse:undefined,sabrWindows:initial.windowsFixture,sabrDuration:2}),cancel(){}}),
+    openAudio:()=>{claimedAudio=true;return {done:Promise.resolve({reason:'ended'}),stop(){}};}});
+   assert.deepStrictEqual(await chained.done,{reason:'ended'});
+   assert.strictEqual(claimedAudio,true);
+   claimedAudio=false;
    const incomplete=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
     resolve:()=>({promise:Promise.resolve({...initial,sabrDuration:120}),cancel(){}}),
     openAudio:()=>{claimedAudio=true;throw Error('short audio must not start');}});

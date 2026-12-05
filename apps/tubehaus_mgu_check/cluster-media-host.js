@@ -4,7 +4,8 @@
 const {routeState}=require('./hud-route-state');
 const output=require('./cluster-media-output'),controller=require('./cluster-media-controller');
 function create(ports,Canvas,clock){
- if(!ports||ports.verified!==true||typeof ports.grant!=='function'||typeof Canvas!=='function')return null;
+ const service=!!(ports&&ports.serviceProtocol===1&&typeof ports.request==='function');
+ if(!ports||!service&&(ports.verified!==true||typeof ports.grant!=='function')||typeof Canvas!=='function')return null;
  const client=ports.client;
  if(!client||!['image','pixels','set','drop','on','removeListener'].every(k=>typeof client[k]==='function'))return null;
  // The verified host must provide current navigation ownership and an immediate
@@ -18,7 +19,7 @@ function create(ports,Canvas,clock){
  function hudFree(){
   try{return navReady&&readNav()==='free';}catch(e){return false;}
  }
- const transport=output.create(client,(target,rect)=>(target!=='hud'||hudFree())&&ports.grant(target,rect)===true);
+ const transport=output.create(client,(target,rect)=>(target!=='hud'||hudFree())&&(service?ports.request(target,rect,transport.scene(target))===true:ports.grant(target,rect)===true));
  const cards=controller.create({Canvas:Canvas,output:transport}),timers=clock||{set:setInterval,clear:clearInterval};
  if(readNav&&typeof nav.subscribe==='function'){
   try{

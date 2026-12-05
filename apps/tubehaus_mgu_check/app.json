@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
   "title": "TubeHaus MGU V4.0 Validação",
-  "description": "Validação no veículo estacionado: interface, pesquisa, teste de som e diagnóstico de pré-requisitos. Vídeo e cartões físicos requerem integração nativa ainda não disponível.",
-  "version": "4.0.0",
+  "description": "Validação física de cartões multimédia DKOMBI/HUD via cluster-render e som local ou reprodução áudio; vídeo central ainda não ativado.",
+  "version": "4.0.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",

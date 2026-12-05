@@ -1,5 +1,7 @@
-# TubeHaus MGU V4.0 — fonte de validação
-Branch: `store-v4-validation`. App ID: `tubehaus_mgu_check`.
-Esta fonte expõe apenas a candidata de validação, não a versão estável (`tubehaus_mgu`). O pacote de instalação tem de ser construído pela Store com o SDK doador legítimo (`build.sdk: oap-sdk`). Nenhum SDK BMW é incluído e a CI SDK-free não é um pacote para instalar.
+# TubeHaus MGU V4.0 — validação DKOMBI e HUD
+Branch: `store-v4-validation`. App ID: `tubehaus_mgu_check`, versão técnica 4.0.1 (para a Store distinguir da anterior candidata).
+Esta fonte não substitui a versão estável. A Store constrói a app com o SDK doador legítimo local. Dependência cluster-render 0.8.24, além das dependências anteriores; se não estiver disponível nas fontes, adicionar a fonte oficial do componente. Nenhum SDK BMW redistribuído.
 
-**Não é a versão final nem um leitor de vídeo físico ativado.** A entrada ainda não fornece contratos OEM de vídeo/cluster. Testar com o veículo estacionado: arranque, alinhamento da UI, toque, iDrive, teclado/pesquisa, miniaturas, Definições > Sobre > Diagnóstico MGU (leitura), e Teste de som local. O diagnóstico é read-only, sem alterações de configuração. Enviar uma fotografia do código R/P/C/S/K/A/V/H e do resultado do som. Ver V4-INTEGRACAO.md para legenda. Não instalar se a Store não conseguir compilar com o SDK real; não substituir o firmware nem remover proteções.
+Com o carro estacionado, em Definições > DKOMBI e HUD, selecionar DKOMBI e HUD, configurar capa e título/progresso, escolher Sempre visível ou o tempo pretendido. Em Definições > Sobre > Teste de som local, o teste envia os cartões físicos com capa local e relógio do leitor. Também podem ser testadas faixas em modo áudio real. O teste não entra no histórico e não usa a Internet. Não confirmar projeção física sem observação no carro.
+
+O vídeo central e o streaming YouTube/SABR não estão concluídos. A entrada principal ainda não tem um contrato de apresentação nativo para vídeo. A CI do pacote exato Chromium ainda falha na sandbox. Não considerar esta fonte uma versão final nem alterar proteções do sistema.

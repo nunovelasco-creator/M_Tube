@@ -3,7 +3,7 @@
 // Preserve renderer foreground ownership; no vehicle-state inputs are added.
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
 const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input'),audioSource=require('./audio-source-session');
-const os=require('os'),fs=require('fs');
+const os=require('os'),fs=require('fs'),playerSource=require('./player-source');
 function start(ctx,record,presentationPort,clusterPorts,browserPorts){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
  const dirty=()=>{revision++;};
@@ -30,7 +30,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts){
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
   const primary=resolver.ready();
-  return audioSource.start({allowed:allowed,resolve:primary?permit=>resolver.resolveAudio(item.id,{allowed:permit,root:ctx.dataDir}):direct,
+  return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir}):direct,
    fallback:primary?direct:null,
    open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
  }
@@ -39,8 +39,8 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts){
  const installedEngine=browserPorts&&browserPorts.verified===true&&!browserPorts.binary?require('./mgu-engine-runtime').locate():null;
  if(installedEngine)browserPorts=Object.assign({},browserPorts,{binary:installedEngine.binary,installedRuntime:true,width:browserPorts.width||480,height:browserPorts.height||270});
  const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
- const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>require('./browser-direct-source').start(item,permit,quality,{root:ctx.dataDir})}):browser;
- const nativePresentation=id7Video.create({displayPort:presentationPort,browser:browserConfig,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
+ const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>playerSource.start(item.id,'av',{allowed:permit,quality:quality,root:ctx.dataDir})}):browser;
+ const nativePresentation=id7Video.create({displayPort:presentationPort,browser:browserConfig,record:record,redraw:dirty,source:playerSource.DIRECT_MODE,resolverOptions:{root:ctx.dataDir},
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),shmRoot:'/dev/shm',
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

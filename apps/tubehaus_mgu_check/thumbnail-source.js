@@ -25,14 +25,14 @@ function safeURL(raw,id){
   return u.href;
  }catch(e){return null;}
 }
-async function thumbnail(id,allowed,transport,supplied){
+async function thumbnail(id,allowed,transport,supplied,onJpeg){
  if(!validId(id))throw Error('Invalid video id');
  const path='/vi/'+id+'/mqdefault.jpg';
  const urls=Array.from(new Set([safeURL(supplied,id),'https://i.ytimg.com'+path,'https://img.youtube.com'+path].filter(Boolean)));
  let last;
  for(const url of urls){
   if(!allowed())throw Error('Thumbnail cancelled');
-  try{return pixels(await net.fetchBytes({url:url,mime:['image/jpeg'],limit:256*1024,allowed:allowed,transport:transport,timeout:6500}).promise);}
+  try{const jpeg=await net.fetchBytes({url:url,mime:['image/jpeg'],limit:256*1024,allowed:allowed,transport:transport,timeout:6500}).promise;const image=pixels(jpeg);if(!allowed())throw Error('Thumbnail cancelled');if(typeof onJpeg==='function')try{onJpeg(jpeg);}catch(e){}return image;}
   catch(e){last=e;}
  }
  throw last||Error('Thumbnail unavailable');

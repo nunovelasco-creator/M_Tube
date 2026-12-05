@@ -11,8 +11,10 @@ function start(ctx,record,oemSurface,clusterPorts){
  function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
  function audioAllowed(){return !closed&&!panic&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
  function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}
- const thumbnailURLs=new Map(),thumbnailSource=require('./thumbnail-source');
- const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
+ const thumbnailURLs=new Map(),artwork=new Map(),thumbnailSource=require('./thumbnail-source');
+ function cacheCover(id,jpeg){artwork.delete(id);artwork.set(id,jpeg);while(artwork.size>12)artwork.delete(artwork.keys().next().value);}
+ function nativeMetadata(item){return {title:item.title,artist:item.author,cover:artwork.get(item.id)};}
+ const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id),jpeg=>cacheCover(id,jpeg)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
  function searchSource(q,allowed,prefs){
   const h=metadata.search(q,allowed,undefined,prefs.language,prefs.region);
   return {cancel:h.cancel,promise:h.promise.then(rows=>{
@@ -36,14 +38,14 @@ function start(ctx,record,oemSurface,clusterPorts){
    catch(e){throw Error(allowed()?'audio-source-unavailable':'audio-lifecycle');}
   }
   if(!allowed())throw Error('audio-lifecycle');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:{title:item.title,artist:item.author},ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  const nativePresentation=id7Video.create({oemSurface:oemSurface,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
-  renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,
+  renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:async title=>{keyboard=true;release();try{await app.videoFocusLost();return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;artwork.clear();images.close();release();if(ui.close)return ui.close('MAIN');}});
  if(cluster)cluster.start(app);
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}

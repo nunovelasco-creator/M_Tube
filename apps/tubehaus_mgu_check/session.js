@@ -20,7 +20,7 @@ function createSession(o){
    await retire('replace');if(closed||token!==revision)return false;if(!permitted(kind))return failOpening(token);
    let h;try{
     const opener=kind==='audio'?o.openAudio:o.nativePresentation.open;
-    const openOptions={position:resume||0,allowed:()=>!closed&&token===revision&&permitted(kind)};
+    const openOptions={position:resume||0,allowed:()=>!closed&&token===revision&&permitted(kind),sessionAllowed:()=>!closed&&token===revision};
     if(kind==='video'&&typeof o.videoQuality==='function')openOptions.quality=o.videoQuality();
     h=await opener(item,openOptions);
     if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid media handle');
@@ -60,11 +60,18 @@ function createSession(o){
  function unpresentVideo(){
   if(active&&active.kind==='video'&&typeof active.handle.unpresent==='function')active.handle.unpresent();
  }
- function hide(){visible=false;notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
+ function retainAudio(){
+  const a=active;
+  if(!a||a.token!==revision||a.kind!=='video'||!desired||typeof a.handle.retainAudio!=='function')return false;
+  try{if(a.handle.retainAudio()!==true)return false;}catch(e){return false;}
+  a.kind='audio';desired={item:a.item,kind:'audio'};notify();return true;
+ }
+ function hide(){visible=false;if(retainAudio())return Promise.resolve(true);notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
  function show(){if(!closed){visible=true;notify();}}
  function stop(reason){revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
  // An OEM popup can withdraw focus while this page is still visible.
  function videoFocusLost(){
+  if(retainAudio())return Promise.resolve(true);
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}

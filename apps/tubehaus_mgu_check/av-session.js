@@ -9,8 +9,10 @@ function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');
  let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,previous=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null,staged=null;
+ let videoRetired=false;
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
+ const audioAllowed=()=>{try{return !stopped&&(videoRetired?typeof o.audioAllowed==='function'&&o.audioAllowed()===true:allowed());}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
  function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;previous=null;
@@ -31,11 +33,12 @@ function start(o){
    decoder.on('close',code=>{finished=true;if(code!==0&&!stopped)failed=true;decoder=null;resolve();});
   });
   decoder.stdout.on('data',b=>{
+   if(videoRetired)return;
    if(!allowed()){stop(blockReason());return;}
    if(!buf.push(b)){stop('decoder-buffer-limit');return;}
    if(buf.size()>=SIZE*6)decoder.stdout.pause();
   });
-  decoder.stdout.on('error',()=>{if(!stopped)stop('decoder-output-error');});
+  decoder.stdout.on('error',()=>{if(!stopped&&!videoRetired)stop('decoder-output-error');});
  }
  function blank(){
   if(ready&&surface&&allowed()){
@@ -46,7 +49,18 @@ function start(o){
   }
   ready=false;shown=-1;
  }
+ function retainAudio(){
+  if(stopped||videoRetired||!player||typeof player.ownsAudioFocus!=='function'||typeof o.audioAllowed!=='function')return false;
+  try{if(o.audioAllowed()!==true||player.ownsAudioFocus()!==true)return false;}catch(e){return false;}
+  // Retire only the picture. The already owned BMW audio route and clock stay alive.
+  videoRetired=true;ready=false;previous=null;
+  if(surface){try{surface.stop();}catch(e){}surface=null;}
+  if(videoRelay){try{videoRelay.stop();}catch(e){}videoRelay=null;}
+  if(decoder){try{decoder.stdout.resume();}catch(e){}try{decoder.kill('SIGKILL');}catch(e){}}
+  return true;
+ }
  function tick(){
+  if(videoRetired){if(!audioAllowed())stop('audio-authorization-lost');return;}
   if(!allowed()){stop(blockReason());return;}
   if(failed){stop('video-decoder-error');return;}
   if(!player)return;
@@ -111,12 +125,12 @@ function start(o){
    previous=buf.shift(SIZE);frameIndex=0;
    ready=surface.frame(previous);shown=ready?0:-1;o.redraw();
    check();
-   player=o.openAudio({root:dir,file:audio,allowed:allowed,audioOnly:f=>f===audio&&allowed(),position:0});
+   player=o.openAudio({root:dir,file:audio,allowed:audioAllowed,audioOnly:f=>f===audio&&audioAllowed(),position:0});
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;
   }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||String(e&&e.message||'av-error').slice(0,120)};}
   finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio,path.join(dir,'metadata.m4a')])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
- return {done:done,stop:stop,position:()=>lastPos,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
+ return {done:done,stop:stop,position:()=>{if(videoRetired&&player&&typeof player.position==='function')return player.position();return lastPos;},retainAudio:retainAudio,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>!videoRetired&&allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
 }
 module.exports={start:start,profile:profile};

@@ -28,9 +28,10 @@ function create(o){
   const blocked=g?sessionReason():reason()||'video-renderer-unavailable';
   if(blocked)throw Error(blocked);
   return yt.start(item.id,{presentationVerified:verified,allowed:()=>sessionReason()==='',blockedReason:sessionReason,
+   audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
    root:o.root(),source:o.source,shmRoot:o.shmRoot,resolverOptions:o.resolverOptions,transport:o.transport,
    record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),quality:opts.quality!==undefined?opts.quality:o.quality&&o.quality(),
-   nativeMetadata:{title:item.title,artist:item.author},openAudio:q=>o.openAudio(q)});
+   nativeMetadata:typeof o.nativeMetadata==='function'?o.nativeMetadata(item):{title:item.title,artist:item.author},openAudio:q=>o.openAudio(q)});
  }
  return {verified:verified,allowed:allowed,reason:reason,open:open};
 }

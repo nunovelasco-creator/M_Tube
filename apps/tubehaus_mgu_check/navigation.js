@@ -1,7 +1,7 @@
 'use strict';
-const rail=['home','shorts','subscriptions','music','library','resume','settings'];
-const library=['history','later','favorites','downloads','playlists'];
-const routes=rail.concat(library,['search','playlist','details','player']);
+const rail=['home','subscriptions','music','library','favorites','resume','settings'];
+const library=['history','later','favorites','downloads'];
+const routes=rail.concat(library,['search','playlists','playlist','details','player']);
 function createNavigation(){
  let stack=[{route:'home',selection:0}],focus='content';
  function current(){return Object.assign({},stack[stack.length-1]);}

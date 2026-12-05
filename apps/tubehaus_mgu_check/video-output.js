@@ -46,8 +46,16 @@ function createVideoOutput(o){
   if(closed||!permitted()){stop();return false;}
   if(!hasFrame||!cv||typeof cv.video!=='function'||![x,y,ww,hh].every(Number.isFinite)||ww<=0||hh<=0)return false;
   const scale=Math.min(ww/w,hh/h),dw=Math.round(w*scale),dh=Math.round(h*scale);
-  if(!registered){o.record.setVideo(id,file,w,h);registered=true;}
-  cv.video(id,Math.round(x+(ww-dw)/2),Math.round(y+(hh-dh)/2),dw,dh,0);return true;
+  try{
+   if(!registered){
+    registered=true;
+    o.record.setVideo(id,file,w,h);
+   }
+   if(closed||!permitted()){stop();return false;}
+   cv.video(id,Math.round(x+(ww-dw)/2),Math.round(y+(hh-dh)/2),dw,dh,0);
+   if(closed||!permitted()){stop();return false;}
+   return true;
+  }catch(e){stop();return false;}
  }
  return {id:id,file:file,frame:frame,draw:draw,unpresent:unpresent,stop:stop,active:()=>!closed&&registered&&permitted()};
 }

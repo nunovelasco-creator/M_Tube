@@ -41,5 +41,20 @@ try{
  assert(!record.videoById.has(v.id));
  assert(!fs.existsSync(v.file));
  assert.strictEqual(rec.words().length,0);
+ permit=true;
+ const revoked=output.createVideoOutput({width:16,height:16,root,record:{
+  videoById:record.videoById,
+  setVideo(...args){record.setVideo(...args);permit=false;}
+ },allowed:()=>permit,redraw(){},drop:id=>client.dropVideo(id)});
+ assert(revoked.frame(Buffer.alloc(384,90)));
+ rec.reset();
+ assert(!revoked.draw(rec,0,0,16,16),'loss during registration must not write a video command');
+ assert(!record.videoById.has(revoked.id));assert(!fs.existsSync(revoked.file));
+ assert.strictEqual(rec.words().length,0);
+ permit=true;
+ const rejected=output.createVideoOutput({width:16,height:16,root,record,allowed:()=>permit,redraw(){},drop:id=>client.dropVideo(id)});
+ assert(rejected.frame(Buffer.alloc(384,90)));
+ assert(!rejected.draw({video(){throw Error('simulated renderer loss');}},0,0,16,16));
+ assert(!record.videoById.has(rejected.id));assert(!fs.existsSync(rejected.file));
  console.log('App Kit client: VIDEO requires video + foreground capabilities; permission loss drops and removes frame file.');
 }finally{v.stop();fs.rmdirSync(root);}

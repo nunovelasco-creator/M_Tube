@@ -41,10 +41,11 @@ function render(Canvas,w,h,track,img){
  if(track.progress){
   const x=pad+(size?size+pad:0),right=w-pad,barW=Math.max(1,right-x),font=Math.max(10,Math.floor(h*.16));
   const white=[250,250,250,255],dim=[215,220,232,220],line=Math.max(2,Math.round(h*.024));
-  const limit=Math.max(6,Math.floor(barW/(font*.55)));
-  const label=s=>Array.from(s||'').slice(0,limit).join('');
-  cv.text(label(track.title),x,Math.round(h*.34),font,white);
-  if(track.artist)cv.text(label(track.artist),x,Math.round(h*.52),Math.max(9,Math.floor(font*.73)),dim);
+  const measure=(s,n)=>typeof cv.textWidth==='function'?cv.textWidth(s,n,{literal:true}):s.length*n*.6;
+  function fit(value,preferred,min){const s=String(value||'');let n=preferred;while(n>min&&measure(s,n)>barW)n--;if(measure(s,n)<=barW)return {s,n};const chars=Array.from(s);while(chars.length&&measure(chars.join('')+'…',n)>barW)chars.pop();return {s:chars.join('')+(chars.length?'…':''),n};}
+  const title=fit(track.title,font,Math.max(10,Math.floor(font*.64)));
+  cv.text(title.s,x,Math.round(h*.34),title.n,white,{literal:true});
+  if(track.artist){const artist=fit(track.artist,Math.max(9,Math.floor(font*.73)),Math.max(9,Math.floor(font*.5)));cv.text(artist.s,x,Math.round(h*.52),artist.n,dim,{literal:true});}
   const ts=stamp(track.position)+(track.duration>0?' / '+stamp(track.duration):'');
   cv.text(ts,x,Math.round(h*.72),Math.max(9,Math.floor(font*.62)),dim);
   if(Number.isFinite(track.ratio)){

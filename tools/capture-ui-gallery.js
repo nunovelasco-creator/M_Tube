@@ -5,12 +5,12 @@ const {Canvas}=require('../kit/runtime/canvas'),base=path.resolve('apps/m_tube')
 const model=require(path.join(base,'settings-model')),nav=require(path.join(base,'navigation')).createNavigation();
 const card=require(path.join(base,'cluster-media-card')),mediaModel=require(path.join(base,'cluster-media'));
 const out=path.resolve(process.argv[2]||'gallery-output');fs.mkdirSync(out,{recursive:true});
-const items=['Alpine landscape','Night city lights','Coastal scenery','Concert lights'].map((title,i)=>({id:'DemoVideo0'+i+'A',title,author:'Offline sample',seconds:240+i*60}));
+const items=['Alpine landscape','Night city lights','Coastal scenery','Concert lights'].map((title,i)=>({id:'DemoVideo0'+i,title,author:'Offline sample',seconds:240+i*60}));
 const images=new Map(),record={imageById:images,setImage(id,w,h,d){images.set(id,{w,h,d});}};
 function sample(i){const c=new Canvas(320,180);c.gradientRect(0,0,320,180,[[0,['#213956','#111a3d','#294853','#482254'][i]],[1,'#06080c']]);for(let j=0;j<7;j++)c.fillRect(12+j*43,90-(j*19+i*11)%68,24,90+(j*19+i*11)%68,['#45647c','#31518f','#327d80','#865278'][i]);c.text('SAMPLE ARTWORK',18,165,14,'#ffffff',{literal:true});return c;}
 const artwork=items.map((_,i)=>sample(i));
 function picture(cv,id,x,y,w,h){const i=items.findIndex(v=>v.id===id);if(i<0)return false;const a=artwork[i];cv.drawImage(a.d,a.w,a.h,x,y,w,h);return true;}
-const prefs=model.values({theme:'carbon',backgroundStyle:'m-carbon',language:'en',clusterMediaDestination:'both'});
+const prefs=model.values({theme:'carbon',backgroundStyle:'m-carbon',language:'en',clusterMediaDestination:'both',hudCover:'on',hudShade:'on',hudProgress:'on',kombiCover:'on',kombiShade:'on',kombiProgress:'on'});
 const data={prefs,capabilities:{audioRoutes:true,clusterMedia:true,videoQuality:true,region:true},favorites:items.slice(0,2),history:items.slice(2),items,media:{state:'idle'},logs:[]};
 const screen=require(path.join(base,'screen')).createScreen({navigation:nav,language:()=> 'en',record,search(){},shutdown(){},option(){},inspectAudio(){},clearLogs(){},resetSidebar(){},drawThumbnail:picture,drawVideo(cv,r){return picture(cv,items[0].id,r.x,r.y,r.w,r.h);}});
 function frame(name){const cv=new Canvas(1600,520);cv.image=(id,x,y,w,h)=>{const a=images.get(id);if(a)cv.drawImage(a.d,a.w,a.h,x,y,w,h);};const t=screen.draw(cv,data);assert(t.length);fs.writeFileSync(path.join(out,name+'.png'),cv.png());return t;}

@@ -10,7 +10,7 @@ function create(o){
   try{
    if(o.visible()!==true||policy.canPresentVideo()!==true)return 'video-display-revoked';
    const g=o.renderer();
-   if(!g||g.ready!==true||g.native!==true||g.onScreen!==true||!g.info||
+   if(!g||g.ready!==true||g.native!==true||g.onScreen!==true||g.front!==true||!g.info||
       g.info.frontGate!==true||g.info.video!==true||typeof g.dropVideo!=='function')return 'video-renderer-unavailable';
    if(o.audioAllowed()!==true)return 'audio-route-unavailable';
    return '';

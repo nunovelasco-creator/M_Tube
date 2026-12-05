@@ -30,6 +30,12 @@ try{
  }
  assert.strictEqual(messages[0].readUInt32LE(8),v.id);
  assert.strictEqual(messages[1].readUInt32LE(8),record.OP.VIDEO);
+ function report(on,front){
+  const b=Buffer.alloc(20);b.writeUInt32LE(0x4d520102,0);b.writeUInt32LE(12,4);
+  b.writeUInt32LE(on,12);b.writeUInt32LE(front,16);client._data(b);
+ }
+ report(1,1);assert.strictEqual(client.front,true);
+ report(1,0);assert.strictEqual(client.onScreen,true);assert.strictEqual(client.front,false);
  messages.length=0;v.unpresent();
  assert(!record.videoById.has(v.id));assert(fs.existsSync(v.file));
  assert.deepStrictEqual(messages.map(x=>x.readUInt32LE(0)),[14]);

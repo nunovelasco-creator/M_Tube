@@ -96,6 +96,7 @@ class RenderClient extends EventEmitter {
         this.info = null;            // X_READY: { touch, controller, frontGate }
         this.area = null;            // X_READY: the app area { x, y, w, h } (screen px), null: not told
         this.onScreen = null;        // X_STATE: the renderer shows us (null: not told)
+        this.front = null;           // X_STATE: the HMI has our app in front
     }
 
     /** Socket exists (the renderer is installed and running)? */
@@ -128,7 +129,7 @@ class RenderClient extends EventEmitter {
             this._reset();
             this.inbuf = Buffer.alloc(0);   // (a message cut off with the last connection)
             s.setNoDelay && s.setNoDelay(true);
-            this.native = false; this.info = null; this.area = null; this.onScreen = null;
+            this.native = false; this.info = null; this.area = null; this.onScreen = null; this.front = null;
             this.claimed = null;
             this._write(msg(M.HELLO, this._hello()));
             // upstream renderers take these before READY; they are sent again once READY came
@@ -143,7 +144,7 @@ class RenderClient extends EventEmitter {
         });
         s.on('close', () => {
             const was = this.ready;
-            this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null;
+            this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null; this.front = null;
             if (was) { this.log.warn('renderd: connection closed'); this.emit('close'); }
             if (!this.closed) this.retry = setTimeout(() => { this.retry = null; this.connect(); }, this.soon ? 0 : 3000);
             this.soon = false;
@@ -258,7 +259,7 @@ class RenderClient extends EventEmitter {
             } else if (this.native && type === X.STATE && p.length >= 12) {
                 const on = !!p.readUInt32LE(4), front = !!p.readUInt32LE(8);
                 if (on !== this.onScreen) this.log.info('renderd: ' + (on ? 'on screen' : 'not on screen') + (front ? '' : ' (not in front)'));
-                this.onScreen = on;
+                this.onScreen = on; this.front = front;
                 this.emit('state', { onScreen: on, front });
             } else if (this.native && type === X.CCU && p.length >= 5) {
                 this.emit('ccu', {

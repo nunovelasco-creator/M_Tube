@@ -90,3 +90,44 @@ jobs:
           node tests/browser/session.js --adaptive
           node tests/browser/session.js --adaptive --vp9
           node tests/browser/session.js --adaptive --av1
+  packaged-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned public MGU Chromium engine (no activation hooks)
+        run: |
+          set -eu
+          curl --fail --location --retry 2 --max-time 180 --output "$RUNNER_TEMP/engine.tgz" 'https://github.com/pllanaio/mgu-browser/releases/download/v0.10.0/mgu-browser-engine%400.1.0.tgz'
+          echo "0b6a73c964354214262d01f2d9bec2d0ab253cac8d27de04708912e804ef0874  $RUNNER_TEMP/engine.tgz" | sha256sum --check
+          python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/tubehaus-engine" "$GITHUB_ENV"
+      - name: Actual packaged player and Chromium runtime (unprivileged)
+        run: |
+          set -eu
+          test "$(id -u)" != 0
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          test -x "$TUBEHAUS_FFMPEG"
+          file "$TUBEHAUS_FFMPEG" "$TUBEHAUS_CHROMIUM"
+          "$TUBEHAUS_FFMPEG" -version
+          "$TUBEHAUS_CHROMIUM" --version
+          node tests/browser/packaged-runtime.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Progressive playback with the exact packaged engine and FFmpeg
+        run: |
+          set -eu
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          node tests/browser/progressive.js
+          node tests/browser/session.js --adaptive
+          node tests/browser/session.js --adaptive --vp9
+          node tests/browser/session.js --adaptive --av1

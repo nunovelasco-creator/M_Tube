@@ -8,12 +8,12 @@ function profile(source){const h=source.height>=720?720:source.height>=480?480:3
 function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');
- let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null,staged=null;
+ let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,previous=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null,staged=null;
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
  function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
- function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;if(surface)surface.stop();if(request)request.cancel();if(videoRelay)videoRelay.stop();if(audioRelay)audioRelay.stop();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;previous=null;if(surface)surface.stop();if(request)request.cancel();if(videoRelay)videoRelay.stop();if(audioRelay)audioRelay.stop();for(const p of [proc,decoder])if(p)try{p.kill('SIGKILL');}catch(e){}if(player)player.stop(reason);o.redraw();}
  const input=(url,demuxer)=>['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-rw_timeout','30000000','-threads','2','-f',demuxer||'mov','-i',url];
  function extract(url){return new Promise((resolve,reject)=>{
   check();proc=child.execFile(o.ffmpeg,input(url).concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-f','mp4',audio]),{timeout:180000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
@@ -43,8 +43,15 @@ function start(o){
   let frame=null;
   while(frameIndex<target&&buf.size()>=SIZE){frame=buf.shift(SIZE);frameIndex++;}
   if(decoder&&buf.size()<SIZE*2)decoder.stdout.resume();
-  if(frameIndex===target&&frame){ready=surface.frame(frame);shown=ready?target:-1;}
-  else if(shown<0||target-shown>Math.ceil(FPS*.25)||target<shown){blank();}
+  if(frame)previous=frame;
+  // A fresh BMW audio clock sample may be a little behind its extrapolated
+  // position. Do not remove a valid frame for this short correction.
+  const backwardsGrace=Math.ceil(FPS*.12);
+  if(frameIndex===target&&previous&&(!ready||frame)){
+   ready=surface.frame(previous);shown=ready?target:-1;
+  }else if(shown<0||target-shown>Math.ceil(FPS*.25)||shown-target>backwardsGrace){
+   blank();
+  }
   if(finished&&buf.size()<SIZE&&target>frameIndex)blank();
   o.redraw();
  }
@@ -74,8 +81,8 @@ function start(o){
      await new Promise(r=>setTimeout(r,50));
     }
     check();if(failed||buf.size()<SIZE)throw Error('Video decoder unavailable');
-    // Keep this frame queued; rendering it does not advance the playback clock.
-    ready=surface.frame(buf.peek(SIZE));shown=ready?0:-1;o.redraw();
+    // Track the initial frame even if the native audio clock has not started.
+    previous=buf.peek(SIZE);frameIndex=0;buf.shift(SIZE);ready=surface.frame(previous);shown=ready?0:-1;o.redraw();
    })();
    await Promise.all([soundReady,picture]);check();
    player=o.openAudio({root:dir,file:audio,allowed:allowed,audioOnly:f=>f===audio&&allowed(),position:0});

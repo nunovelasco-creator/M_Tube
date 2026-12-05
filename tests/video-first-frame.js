@@ -153,6 +153,17 @@ async function run(){
   let timeout;try{await Promise.race([firstAdvance,new Promise((_,no)=>{timeout=setTimeout(()=>no(Error('video did not advance')),3000);})]);}finally{clearTimeout(timeout);}
   assert.strictEqual(draws,1);assert(sabrMode?served===0:direct?served>=(combined?fixture.length*2:directTracks.picture.length+directTracks.sound.length):served>=fixture.length*2);
   assert.strictEqual(resolverLaunches,direct?1:0);
+  const settle=()=>new Promise(r=>setTimeout(r,105));
+  const rect={x:0,y:0,w:640,h:360},cv={video(){}};
+  pos=.16;
+  await settle();
+  assert(session.draw(cv,rect),'minor BMW audio clock correction should retain the last frame');
+  pos=null;
+  await settle();
+  assert(!session.draw(cv,rect),'missing audio clock must hide the frame');
+  pos=.2;
+  await settle();
+  assert(session.draw(cv,rect),'recovered clock at same position must restore the prior frame');
   gate=false;
   assert.deepStrictEqual(await session.done,{reason:(direct||sabrQuick)?'video-display-revoked':'display-no-longer-available'});
   assert.strictEqual(registered.size,0);

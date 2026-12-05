@@ -69,7 +69,7 @@ function selectAudio(html,id){
  if(!p.videoDetails||p.videoDetails.videoId!==id||!p.playabilityStatus||p.playabilityStatus.status!=='OK'||p.videoDetails.isLiveContent===true)throw Error('Public playback unavailable');
  const a=p.streamingData&&p.streamingData.adaptiveFormats;if(!Array.isArray(a))throw Error('Public audio format unavailable');
  // Only an already supplied, unencrypted, AAC audio-only URL; no deciphering or fallback identity.
- const candidates=a.filter(f=>f&&typeof f.url==='string'&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&typeof f.mimeType==='string'&&/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&/^\d+$/.test(String(f.contentLength||''))&&Number(f.contentLength)>0&&Number(f.contentLength)<=16*1024*1024);
+ const candidates=a.filter(f=>f&&typeof f.url==='string'&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&typeof f.mimeType==='string'&&/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&/^\d+$/.test(String(f.contentLength||''))&&Number(f.contentLength)>0&&Number(f.contentLength)<=require('./audio-spool').MAX_BYTES);
  candidates.sort((a,b)=>(Number(b.bitrate)||0)-(Number(a.bitrate)||0));
  for(const f of candidates){try{return {id:id,audio:mediaUrl(f.url),audioUrl:mediaUrl(f.url),audioFormat:'m4a',bytes:Number(f.contentLength)};}catch(e){}}
  throw Error('No compatible unprotected public audio format');

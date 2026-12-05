@@ -1,7 +1,7 @@
 'use strict';
 // Accept a bounded, ordinary unencrypted audio-only ISO BMFF file.
 // No external data references, fragmented movies, or video tracks are accepted.
-const fs=require('fs'),path=require('path'),net=require('./online-audio');
+const fs=require('fs'),path=require('path'),spool=require('./audio-spool');
 const LIMIT=16*1024*1024;
 function parse(b){
  if(b.length<64||b.length>0x7fffffff)throw Error('Invalid AAC container');
@@ -119,11 +119,11 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
-    const data=await request.promise;request=null;
-    if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
-    info(data);if(!allowed())return {reason:reason};
-    fs.chmodSync(dir,0o711);fs.writeFileSync(file,taggedAudio(data,o.nativeMetadata),{flag:'wx',mode:0o644});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
+    await request.promise;request=null;
+    if(!allowed())return {reason:reason};infoFile(file);
+    tagFile(file,stagedTags,o.nativeMetadata);
+    fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});

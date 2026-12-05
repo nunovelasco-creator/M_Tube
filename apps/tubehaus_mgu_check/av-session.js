@@ -23,7 +23,7 @@ function start(o){
  }
  const input=(url,demuxer)=>['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-rw_timeout','30000000','-threads','2','-f',demuxer||'mov','-i',url];
  function extract(url){return new Promise((resolve,reject)=>{
-  check();proc=child.execFile(o.ffmpeg,input(url).concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-f','mp4',audio]),{timeout:180000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
+  check();proc=child.execFile(o.ffmpeg,input(url).concat(['-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs',String(require('./audio-spool').MAX_BYTES),'-f','mp4',audio]),{timeout:180000,maxBuffer:65536,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('AAC preparation failed')):resolve();});
  });}
  function decode(){
   check();
@@ -99,7 +99,7 @@ function start(o){
    // Independent audio and video pipelines: begin decoding while the validated
    // audio file is prepared. The first frame holds still until the audio clock starts.
    decode();
-   soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();const info=aac.infoFile(audio);
+   soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();if(fs.statSync(audio).size>=require('./audio-spool').MAX_BYTES)throw Error('audio-storage-limit');const info=aac.infoFile(audio);
     // The SABR prototype receives only its first window. Do not start a
     // short clip as if it were the full item when metadata says otherwise.
     const expected=source.sabrDuration;

@@ -1,10 +1,10 @@
 'use strict';
 const assert=require('assert').strict,E=require('events');
 const C=require('../apps/tubehaus_mgu_check/cluster-media-output');
-const client=new E();let grant=false;let seq=0,events=[],revokedDuringUpload=false,denyVisible=false;
+const client=new E();let grant=false;let seq=0,events=[],revokedDuringUpload=false,denyVisible=false,signalDuring=null;
 Object.assign(client,{ready:true,backend:'id7',targets:'map:1088x480,panel:1920x720,hud:800x480',
- image(o){events.push(['image',o]);return ++seq;},pixels(i,r,p){assert(Buffer.isBuffer(p));events.push(['pixels',i]);if(revokedDuringUpload)grant=false;return true;},
- set(i,o){events.push(['set',i,o]);if(denyVisible)return false;},drop(i){events.push(['drop',i]);}});
+ image(o){events.push(['image',o]);return ++seq;},pixels(i,r,p){assert(Buffer.isBuffer(p));events.push(['pixels',i]);if(revokedDuringUpload)grant=false;if(signalDuring==='pixels')this.emit('layer',i,'suspended','stock priority');return true;},
+ set(i,o){events.push(['set',i,o]);if(signalDuring==='set')this.emit('refused','set',i,'stock priority');if(denyVisible)return false;},drop(i){events.push(['drop',i]);}});
 const adapter=C.create(client,()=>grant),r={x:25,y:10,w:32,h:24},data=new Uint8Array(32*24*4);
 assert.equal(adapter.create('hud',r),0);
 grant=true;
@@ -22,6 +22,14 @@ assert.deepEqual(events,[['pixels',id],['drop',id]],'grant revoked during upload
 grant=true;revokedDuringUpload=false;id=adapter.create('hud',r);events=[];
 denyVisible=true;assert.equal(adapter.draw(id,data),false);assert(!adapter.exists(id));
 assert.deepEqual(events,[['pixels',id],['set',id,{visible:1}],['drop',id]]);
+grant=true;denyVisible=false;
+for(const step of ['pixels','set']){
+ id=adapter.create('hud',r);events=[];signalDuring=step;
+ assert.equal(adapter.draw(id,data),false,'synchronous '+step+' revocation must fail');
+ assert(!adapter.exists(id));
+ assert.deepEqual(events.map(x=>x[0]),step==='pixels'?['pixels','drop']:['pixels','set','drop']);
+}
+signalDuring=null;
 grant=true;denyVisible=false;id=adapter.create('hud',r);assert(adapter.draw(id,data));events=[];
 client.targets='panel:1920x720';
 assert(!adapter.draw(id,data));assert.deepEqual(events,[['drop',id]],'a vanished display invalidates an existing layer');

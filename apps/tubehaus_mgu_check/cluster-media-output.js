@@ -44,11 +44,12 @@ function create(client,grant){
   // A denial retires our layer, including one painted in a previous frame.
   // Never leave it on-screen until a separate controller polling cycle.
   function retire(){try{drop(id);}catch(e){}return false;}
-  if(!canShow(l.target,l.rect)||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return retire();
+  function stillGranted(){return refs.get(id)===l&&canShow(l.target,l.rect)&&refs.get(id)===l;}
+  if(!stillGranted()||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return retire();
   try{
    if(client.pixels(id,null,Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength))!==true)return retire();
-   if(!canShow(l.target,l.rect))return retire();
-   if(client.set(id,{visible:1})===false)return retire();
+   if(!stillGranted())return retire();
+   if(client.set(id,{visible:1})===false||!stillGranted())return retire();
    return true;
   }catch(e){return retire();}
  }

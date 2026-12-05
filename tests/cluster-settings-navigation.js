@@ -21,7 +21,7 @@ assert(ui.confirm());assert.deepEqual(called,['clusterMediaDestination']);
 draw();tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudCover');
 assert.deepEqual(rows(),['option-hudCover','option-hudShade','option-hudProgress']);
 tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaSize');
-assert.deepEqual(rows(),['option-hudMediaSize','option-hudMediaX','option-hudMediaY']);
+assert.deepEqual(rows(),['option-hudMediaSize','option-hudMediaX','option-hudMediaY','option-hudAlignment']);
 assert(labels.includes('Padrão (0 px)'));assert(ui.confirm());draw();assert(labels.includes('70%'));
 prefs.hudMediaX='40';prefs.hudMediaY='-40';draw();assert(labels.includes('+40 px'));assert(labels.includes('-40 px'));
 tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'settings-prev');

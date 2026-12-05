@@ -55,4 +55,17 @@ function render(Canvas,w,h,track,img){
  }
  return cv;
 }
-module.exports={render:render,hasArtwork:artwork};
+function alignment(Canvas,w,h){
+ const cv=new Canvas(w,h),p=Math.max(2,Math.round(h*.025)),arm=Math.min(Math.floor(h*.25),Math.floor(w*.15));
+ if(arm<=p)return cv;
+ const white=[245,247,255,255],blue=[110,198,255,255];
+ for(const x of [0,w-arm])for(const y of [0,h-arm]){
+  cv.fillRect(x,y===0?0:h-p,arm,p,white);
+  cv.fillRect(x===0?0:w-p,y,p,arm,white);
+ }
+ const x=Math.floor(w/2),y=Math.floor(h/2);
+ cv.fillRect(x-arm,y,arm*2,p,blue);
+ cv.fillRect(x,y-arm,p,arm*2,blue);
+ return cv;
+}
+module.exports={render:render,alignment:alignment,hasArtwork:artwork};

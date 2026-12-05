@@ -810,6 +810,7 @@ rows.clusterMedia=[
  ['hudCover','HUD: capa','HUD: artwork',layerSteps,'off','clusterMedia'],
  ['hudShade','HUD: fundo com a capa','HUD: shaded artwork',layerSteps,'off','clusterMedia'],
  ['hudProgress','HUD: título e tempo','HUD: title and progress',layerSteps,'on','clusterMedia'],
+ ['hudAlignment','HUD: imagem de alinhamento','HUD: alignment image',null,null,'clusterMedia'],
  ['hudMediaSize','HUD: tamanho','HUD: size',pct,'60%','clusterMedia'],
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
  ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']

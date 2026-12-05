@@ -800,8 +800,8 @@ const rows={
 };
 rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe'],['mguDiagnostics','Diagnóstico MGU (leitura)','MGU diagnostics (read-only)',null,null,'mguDiagnostics']);
 rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
-const layerSteps=['off','on'], pct=['40%','50%','60%','70%','80%','90%','100%','110%','120%'];
-const offsets=['-120','-100','-80','-60','-40','-20','0','20','40','60','80','100','120'];
+const layerSteps=['off','on'], pct=['20%','30%','40%','50%','60%','70%','80%','90%','100%','110%','120%'];
+const offsets=['-250','-240','-220','-200','-180','-160','-140','-120','-100','-80','-60','-40','-20','0','20','40','60','80','100','120','140','160','180','200','220','240','250'];
 rows.clusterMedia=[
  ['clusterMediaDestination','Mostrar reprodução em','Show playback on',['off','kombi','hud','both'],'off','clusterMedia'],
  ['kombiCover','DKOMBI: capa','Cluster: artwork',layerSteps,'on','clusterMedia'],

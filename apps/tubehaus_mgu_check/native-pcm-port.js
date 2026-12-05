@@ -3,6 +3,7 @@
 // changes source availability, edits SmartX locks, or modifies system permissions.
 // The trusted platform must supply a qualified executable/runtime and audio grant.
 const fs=require('fs'),path=require('path'),cp=require('child_process');
+const catalog=require('./pcm-audio-catalog');
 const AM='org.genivi.am.commandinterface.CommandControl',DEVICE='plug:smartx:CarLifeMedia_CF_48_STEREO';
 function alsaSink(binary,device){
  if(typeof binary!=='string'||!path.isAbsolute(binary)||device!==DEVICE)throw Error('PCM runtime unavailable');
@@ -30,7 +31,7 @@ function create(o){
  if(!o||o.verified!==true||!o.sig||typeof o.sig.proxy!=='function'||typeof o.sig.call!=='function'||typeof o.allowed!=='function')return null;
  const sink=o.openSink||(()=>alsaSink(o.binary,DEVICE));
  function isAllowed(){try{return o.allowed()===true;}catch(e){return false;}}
- function rows(v){if(Array.isArray(v))return v;if(v&&typeof v==='object')for(const k of Object.keys(v))if(Array.isArray(v[k]))return v[k];throw Error('PCM audio manager response invalid');}
+ const rows=catalog.rows;
  function id(n){return Number.isInteger(n)&&n>=0&&n<=65535;}
  let busy=false;
  async function open(spec){
@@ -41,7 +42,7 @@ function create(o){
   const allowed=()=>{try{return !stopped&&isAllowed()&&spec.allowed()===true;}catch(e){return false;}};
   const check=()=>{if(!allowed())throw Error('PCM audio authorization lost');};
   const call=(method,args)=>o.sig.call(am,method,args||{},2500);
-  async function current(){if(typeof am.getValue==='function'){try{return rows(await am.getValue('listOfMainConnections',1000));}catch(e){}}return rows(await call('getListMainConnections'));}
+  async function current(){return catalog.connections(am,call);}
   function same(x){return x&&x.mainConnectionID===conn&&x.sourceID===source&&x.sinkID===dest;}
   function connected(x){return same(x)&&(x.connectionState==='CS_CONNECTED'||x.connectionState===2);}
   function owns(){return allowed()&&!lost&&conn!==null&&stamp>0&&Date.now()-stamp<=1250;}
@@ -73,8 +74,14 @@ function create(o){
   }
   try{
    check();am=await o.sig.proxy(AM,'1');check();
+   if(typeof o.sig.onAvailable==='function')await new Promise((resolve,reject)=>{
+    let done=false;const timer=setTimeout(()=>end(Error('PCM audio service unavailable')),5000);
+    function end(e){if(done)return;done=true;clearTimeout(timer);e?reject(e):resolve();}
+    try{Promise.resolve(o.sig.onAvailable(am,on=>{if(on===true)end();})).catch(end);}catch(e){end(e);}
+   });
+   check();
    const sources=rows(await call('getListMainSources'));check();const sinks=rows(await call('getListMainSinks'));check();
-   const s=sources.find(x=>x&&x.name==='CarLifeMedia'),d=sinks.find(x=>x&&x.name==='MediaSinkFront');
+   const s=sources.find(catalog.source),d=sinks.find(catalog.sink);
    if(!s||!d||!id(s.sourceID)||!id(d.sinkID))throw Error('PCM audio route not advertised');
    source=s.sourceID;dest=d.sinkID;
    const existing=await current();check();

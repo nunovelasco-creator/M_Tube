@@ -49,7 +49,11 @@ function createScreen(o){
   const v=prefs[k];
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaVisibility')return v==='always'?(pt()?'Sempre visível':'Always visible'):v+' s';
-  if(k==='hudMediaX'||k==='hudMediaY')return v==='0'?(pt()?'Padrão (0 px)':'Default (0 px)'):(Number(v)>0?'+':'')+v+' px';
+  if(k==='hudMediaX'||k==='hudMediaY'){
+   if(v==='0')return pt()?'Padrão (0 px)':'Default (0 px)';
+   const actual=require('./cluster-media').hudOffset(prefs,k),signed=n=>(Number(n)>0?'+':'')+n;
+   return signed(v)+' px'+(actual!==null&&actual!==Number(v)?' ('+signed(actual)+' '+(pt()?'real':'actual')+')':'');
+  }
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }
  function layout(data){

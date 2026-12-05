@@ -25,7 +25,7 @@ function start(id,o){
  const deps=resolver.dependencies(o.resolverOptions);
  return av.start(Object.assign({},o,{ffmpeg:deps.ffmpeg,resolve:allowed=>selectSource(o.source,allowed,
   permit=>resolver.resolve(id,Object.assign({},o.resolverOptions,{allowed:permit,kind:'av',quality:o.quality})),
-  permit=>segmented.startup(id,{allowed:permit,quickjs:true,dependencies:o.resolverOptions,transport:o.segmentTransport||o.transport}))
+  permit=>segmented.startup(id,{allowed:permit,quickjs:true,quality:resolver.qualityLimit(o.quality),dependencies:o.resolverOptions,transport:o.segmentTransport||o.transport}))
  }));
 }
 module.exports={start:start,selectSource:selectSource};

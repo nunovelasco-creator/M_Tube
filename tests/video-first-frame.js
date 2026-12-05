@@ -153,6 +153,12 @@ async function run(){
     await assert.rejects(requestSegment(()=>true).promise,e=>e.code==='SEGMENTED_ROUTE_MISSING');
     assert.strictEqual(nCalls,5,'without segmented metadata no media POST is made');
    }
+   const html=mockPage.toString();
+   const hdData=JSON.parse(html.slice(html.indexOf('=')+1));
+   hdData.streamingData.adaptiveFormats.push({...hdData.streamingData.adaptiveFormats[0],itag:22,height:720});
+   const hd='var ytInitialPlayerResponse='+JSON.stringify(hdData);
+   assert.strictEqual(resolver.select(hd,id).source.height,720);
+   assert.strictEqual(resolver.select(hd,id,360).source.height,360);
    const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }

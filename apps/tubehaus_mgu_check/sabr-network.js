@@ -27,7 +27,8 @@ function format(f){
  }
  return Buffer.concat(a);
 }
-function select(html,id){
+function select(html,id,quality){
+ const limit=[360,480].includes(quality)?quality:720;
  const p=media.jsonAssignment(html,'ytInitialPlayerResponse'),d=p.streamingData||{};
  if(!p.videoDetails||p.videoDetails.videoId!==id||p.videoDetails.isLiveContent===true||!p.playabilityStatus||p.playabilityStatus.status!=='OK')throw Error('Public video not available');
  const raw=d.serverAbrStreamingUrl;
@@ -37,7 +38,7 @@ function select(html,id){
  const pc=p.playerConfig,common=pc&&pc.mediaCommonConfig,rc=common&&common.mediaUstreamerRequestConfig,encoded=rc&&rc.videoPlaybackUstreamerConfig;
  if(typeof encoded!=='string'||!encoded||encoded.length>44000||!/^[A-Za-z0-9_+/-]+={0,2}$/.test(encoded))throw Error('SABR configuration unavailable');
  const formats=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.slice(0,200).filter(f=>f&&Number.isInteger(f.itag)&&f.itag>0&&!f.drmFamilies&&!f.licenseInfos&&!f.cipher&&!f.signatureCipher):[];
- const v=formats.filter(f=>/^video\/mp4;\s*codecs="avc1\.[0-9a-f]+"$/i.test(f.mimeType)&&Number.isInteger(f.height)&&f.height>=90&&f.height<=720&&Number.isInteger(f.fps)&&f.fps>0&&f.fps<=30).sort((a,b)=>b.height-a.height)[0];
+ const v=formats.filter(f=>/^video\/mp4;\s*codecs="avc1\.[0-9a-f]+"$/i.test(f.mimeType)&&Number.isInteger(f.height)&&f.height>=90&&f.height<=limit&&Number.isInteger(f.fps)&&f.fps>0&&f.fps<=30).sort((a,b)=>b.height-a.height)[0];
  const aud=formats.filter(f=>/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&!f.isDrc&&(!f.audioTrack||f.audioTrack.audioIsDefault===true));
  const a=aud[0];
  if(!v||!a||v.itag===a.itag)throw Error('No compatible SABR picture and sound tracks');
@@ -62,7 +63,7 @@ function startup(id,o){
    html=await current.promise;
   }
   if(!allowed())throw Error('SABR request cancelled');
-  const selected=select(html.toString('utf8'),id);
+  const selected=select(html.toString('utf8'),id,o.quality);
   current=net.fetchBytes({url:selected.endpoint,body:selected.body,sabr:true,mime:['application/vnd.yt-ump'],limit:LIMIT,timeout:15000,allowed:allowed,transport:o.transport});
   const payload=await current.promise;
   if(!allowed())throw Error('SABR request cancelled');

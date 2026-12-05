@@ -74,11 +74,19 @@ function start(ctx,record,oemSurface,clusterPorts,browserPorts){
  function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
  if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){grab();app.restoreVideo();}else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
- if(ctx.onLayout)ctx.onLayout(dirty);
- if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown().catch(logError));
+ // Renderer visibility may change without an RHMI focus callback (stock popup,
+ // camera or competing HMI layer). Listen to the renderer itself, as well as RHMI.
+ const displayPriority=require('./display-priority').create({
+  getRenderer:()=>ctx.display&&ctx.display.gpu,
+  focused:focused,
+  lost:()=>app.videoFocusLost().catch(logError),
+  restored:()=>{app.restoreVideo();dirty();}
+ });
+ if(ctx.onLayout)ctx.onLayout(()=>{displayPriority.sync();dirty();});
+ if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
- visibility(isVisible());
- ctx.loop('MAIN',4,()=>{if(closed||panic||!isVisible())return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
+ visibility(isVisible());displayPriority.sync();
+ ctx.loop('MAIN',4,()=>{if(closed||panic){displayPriority.close();return;}displayPriority.sync();if(!isVisible())return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
  const keepAlive=ctx.display&&ctx.display.active('MAIN')===true&&Date.now()-paintedAt>=850;
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();

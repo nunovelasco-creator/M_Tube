@@ -108,3 +108,6 @@ A V4.0.3 manteve a linha de corte em y310 para todo o HUD, impedindo a descida l
 
 ### Native audio confirmed in G31
 The user confirmed hearing the local tone via BMW OapGenericMedia. The alternative AV pipeline now retains the bounded video decoder and native audio clock when hiding the image, drops the actual renderer surface, and may reconstruct only the picture if the real presentation contract permits it again. The native AAC file's measured duration is also exposed to the session. The fixture checks retained sound, no fresh audio opening, no surface while denied, and picture recovery with the same clock. This is not a streaming-provider or physical-video confirmation. No changes to HUD/DKOMBI, no added motion signals, and no store-check publication. The missing production presentation interface remains the blocker.
+
+### Renderer priority lifecycle
+Listen directly to the renderer's X_STATE/close events, in addition to the SDK UI callbacks. Withdraw the picture on renderer visibility loss or replacement; restore only through the session's existing presentation contract. No vehicle signals added, no permission inferred, no HUD or DKOMBI changes. Production video authorization remains unresolved.

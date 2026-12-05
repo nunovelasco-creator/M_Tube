@@ -27,6 +27,29 @@ function format(f){
  }
  return Buffer.concat(a);
 }
+// Builds a continuation only from an already-verified contiguous A/V range.
+// Used offline until the real provider's multi-window response is validated.
+function continuation(audio,video,config,duration,ranges){
+ if(!Array.isArray(ranges)||ranges.length!==2||!Number.isSafeInteger(duration)||duration<1)
+  throw Error('SABR continuation needs a complete pair of buffered ranges');
+ function range(track){
+  const found=ranges.filter(s=>s&&s.itag===track.itag);
+  const x=found[0],natural=n=>Number.isSafeInteger(n)&&n>=0;
+  if(found.length!==1||!natural(x.start)||!natural(x.end)||!natural(x.first)||!natural(x.last)||
+     x.start!==0||x.end<=x.start||x.end>duration+3000||x.last<x.first||x.last>0x7fffffff)
+   throw Error('Invalid SABR buffered range');
+  return x;
+ }
+ const ar=range(audio),vr=range(video);
+ const cursor=Math.min(ar.end,vr.end);
+ if(cursor>=duration)return null;
+ const pair=(x,f)=>bytes(3,Buffer.concat([
+  bytes(1,format(f)),uint(2,String(x.start)),uint(3,String(x.end-x.start)),
+  uint(4,String(x.first)),uint(5,String(x.last))
+ ]));
+ return Buffer.concat([bytes(1,uint(28,String(cursor))),pair(ar,audio),pair(vr,video),uint(4,String(cursor)),
+  bytes(5,config),bytes(16,format(audio)),bytes(17,format(video))]);
+}
 function select(html,id,quality){
  const limit=[360,480].includes(quality)?quality:720;
  const p=media.jsonAssignment(html,'ytInitialPlayerResponse'),d=p.streamingData||{};
@@ -47,6 +70,7 @@ function select(html,id,quality){
  const seconds=Number(p.videoDetails.lengthSeconds);
  const sabrDuration=Number.isSafeInteger(seconds)&&seconds>0&&seconds<=604800?seconds:null;
  return {endpoint:u.href,body:Buffer.concat([uint(4,'0'),bytes(5,config),bytes(16,format(a)),bytes(17,format(v))]),
+  continuation:ranges=>continuation(a,v,config,sabrDuration&&sabrDuration*1000,ranges),
   source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
 }
 function startup(id,o){

@@ -5,12 +5,8 @@ const assert=require('assert'),path=require('path');
 const root=path.resolve('dist/tubehaus_mgu_check/source/javascript');
 const tone=require(path.join(root,'audio-test-tone.js'))();
 const aac=require(path.join(root,'aac-file.js'));
+const write=require(path.join(root,'aac-native-metadata.js')).write;
 const jpeg=Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYxLjE5LjEwMQD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAACAEBAAAAAAAAAAAAAAAAAAAAABABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AJ/AB//Z','base64');
-function atom(type,...parts){
- const contents=Buffer.concat(parts), head=Buffer.alloc(8);
- head.writeUInt32BE(head.length+contents.length);head.write(type,4,4,'latin1');
- return Buffer.concat([head,contents]);
-}
 function find(buf,type,start=0,end=buf.length){
  for(let at=start;at+8<=end;){
   const n=buf.readUInt32BE(at);
@@ -20,25 +16,36 @@ function find(buf,type,start=0,end=buf.length){
  }
  throw Error('Missing fixture box '+type);
 }
-const metaAtom=(name,type,data)=>atom(name,atom('data',Buffer.from([0,0,0,type,0,0,0,0]),data));
-const tags=Buffer.concat([
- metaAtom('©nam',1,Buffer.from('Faixa de ensaio')),metaAtom('©ART',1,Buffer.from('TubeHaus')),
- metaAtom('covr',13,jpeg)
-]);
-const movie=find(tone,'moov'),udta=find(tone,'udta',movie.p,movie.end),meta=find(tone,'meta',udta.p,udta.end);
-const ilst=find(tone,'ilst',meta.p+4,meta.end), mdats=find(tone,'mdat');
-assert(movie.end<mdats.p);
-const trak=find(tone,'trak',movie.p,movie.end),mdia=find(tone,'mdia',trak.p,trak.end);
-const minf=find(tone,'minf',mdia.p,mdia.end),stbl=find(tone,'stbl',minf.p,minf.end),stco=find(tone,'stco',stbl.p,stbl.end);
-assert(stco.end<=ilst.end,'fixture chunk offsets must predate insertion');
-const tagged=Buffer.concat([tone.slice(0,ilst.end),tags,tone.slice(ilst.end)]);
-for(const box of [movie,udta,meta,ilst])tagged.writeUInt32BE(box.end-box.at+tags.length,box.at);
-for(let at=stco.p+8;at<stco.end;at+=4)tagged.writeUInt32BE(tone.readUInt32BE(at)+tags.length,at);
+const original=Buffer.from(tone);
+const tagged=write(tone,{title:'Faixa de ensaio',artist:'TubeHaus',cover:jpeg});
+assert(tone.equals(original),'writer must not mutate input');
+const movie=find(tagged,'moov'),trak=find(tagged,'trak',movie.p,movie.end),mdia=find(tagged,'mdia',trak.p,trak.end);
+const minf=find(tagged,'minf',mdia.p,mdia.end),stbl=find(tagged,'stbl',minf.p,minf.end),stco=find(tagged,'stco',stbl.p,stbl.end);
+const oldMdat=find(tone,'mdat'),newMdat=find(tagged,'mdat');
+assert(tone.slice(oldMdat.p,oldMdat.end).equals(tagged.slice(newMdat.p,newMdat.end)),'AAC body must be byte-identical');
+const replaced=write(tagged,{title:'Nova faixa'});
+assert(replaced.includes(Buffer.from('Nova faixa')));
+assert(!replaced.includes(Buffer.from('Faixa de ensaio'))&&!replaced.includes(jpeg));
+assert(write(replaced,{title:'Nova faixa'}).equals(replaced),'repeat write must be stable');
+assert.throws(()=>write(tone,{title:'bad'+String.fromCharCode(10)+'line'}),/text metadata/);
+assert.throws(()=>write(tone,{title:'ó'.repeat(256)}),/text metadata/);
+assert.throws(()=>write(tone,{cover:Buffer.alloc(4)}),/JPEG/);
+// Also exercise the usual trailing-moov layout: mdat then metadata, no offset relocation.
+const originalMovie=find(tone,'moov'), trailingHeader= tone.slice(0,originalMovie.at);
+const trailing=Buffer.concat([trailingHeader,tone.slice(originalMovie.end),tone.slice(originalMovie.at,originalMovie.end)]);
+const lateMovie=find(trailing,'moov'),lateTrack=find(trailing,'trak',lateMovie.p,lateMovie.end);
+const lateMedia=find(trailing,'mdia',lateTrack.p,lateTrack.end),lateMinf=find(trailing,'minf',lateMedia.p,lateMedia.end);
+const lateStbl=find(trailing,'stbl',lateMinf.p,lateMinf.end),lateStco=find(trailing,'stco',lateStbl.p,lateStbl.end);
+for(let at=lateStco.p+8;at<lateStco.end;at+=4)trailing.writeUInt32BE(trailing.readUInt32BE(at)-(originalMovie.end-originalMovie.at),at);
+const lateResult=write(trailing,{title:'Depois do áudio',cover:jpeg});
+const lateMdat=find(lateResult,'mdat');
+assert.strictEqual(lateMdat.p,find(trailing,'mdat').p);
+assert(tone.slice(oldMdat.p,oldMdat.end).equals(lateResult.slice(lateMdat.p,lateMdat.end)));
 const before=aac.info(tone),after=aac.info(tagged);
-assert.deepStrictEqual(after,{...before,bytes:before.bytes+tags.length});
+assert.deepStrictEqual(after,{...before,bytes:tagged.length});
 assert(tagged.includes(jpeg),'metadata fixture really contains the JPEG');
 const notAudio=Buffer.from(tagged);
-const handler=find(tone,'hdlr',mdia.p,mdia.end);
+const handler=find(tagged,'hdlr',mdia.p,mdia.end);
 notAudio.write('vide',handler.p+8,4,'ascii');
 assert.throws(()=>aac.info(notAudio),/Audio track required/);
 const external=Buffer.from(tagged);

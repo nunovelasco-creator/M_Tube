@@ -8,7 +8,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-settings-'));
  function paint(){rects=[];labels=[];return app.draw(cv);}
  function tap(id){const t=paint().find(x=>x.id===id);assert(t,id);assert(app.tap(t.x+t.w/2,t.y+t.h/2));}
  try{
-  app=createApplication({dir:root,openAudio:()=>{throw Error('audio-http-403');}});
+  app=createApplication({dir:root,capabilities:{audioRoutes:true},inspectAudio:()=>Promise.resolve([{code:'ROUTE_ANDROID_AUTO_S123_D1024',level:'INFO'}]),openAudio:()=>{throw Error('audio-http-403');}});
   paint();assert(!rects.some(x=>x.x===12&&x.w===208));
   tap('rail-settings');tap('settings-sidebar');tap('option-railHome');assert(!paint().some(x=>x.id==='rail-home'));
   assert.equal(app.setPreference('railSettings','off'),false);
@@ -17,6 +17,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-settings-'));
   tap('rail-settings');tap('settings-logs');app.log('VIDEO','video-media-http-403','ERROR');app.log('VIDEO','https://private.example/?token=PRIVATE','ERROR');paint();
   assert(labels.some(x=>x.includes('video-media-http-403')));assert(!labels.some(x=>x.includes('PRIVATE')));
   assert.equal(journal.create({dir:root}).entries()[0].code,'UNCLASSIFIED');
+  tap('logs-audio-routes');await new Promise(r=>setImmediate(r));paint();assert(labels.some(x=>x.includes('ROUTE_ANDROID_AUTO_S123_D1024')));
   tap('logs-clear');assert.equal(app.data().logs.length,0);assert.equal(journal.create({dir:root}).entries().length,0);
   tap('rail-settings');tap('settings-sidebar');tap('settings-next');tap('sidebar-reset');assert(paint().some(x=>x.id==='rail-home'));assert(paint().some(x=>x.id==='rail-settings'));
   await app.shutdown();app=null;

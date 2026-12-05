@@ -60,3 +60,19 @@ jobs:
           set -eu
           for f in apps/tubehaus_mgu_check/*.js; do node --check "$f"; done
           node tests/session-regression.js
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real browser progressive playback (sandbox retained)
+        run: |
+          command -v ffmpeg
+          export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          test -x "$TUBEHAUS_CHROMIUM"
+          node tests/browser/progressive.js

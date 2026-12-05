@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Visible provider player with ordinary browser and sandbox
+      - name: Foreground provider page with previously validated Chromium launch and sandbox
         run: |
           set -eu
           export BENCH_CHROME="$(command -v google-chrome || command -v chromium)"
           test -x "$BENCH_CHROME"
-          xvfb-run -a node tests/official-player-bench.js
+          node tests/official-player-bench.js

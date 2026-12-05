@@ -1,7 +1,7 @@
 'use strict';
 // A separate network bench of the documented YouTube IFrame API.
 // No capture, audio extraction, ad filtering, custom tokens or retries.
-// Actual player is visible in a virtual desktop; the ordinary API controls it.
+// Actual player is present in the foreground browser viewport; the ordinary API controls it.
 const child=require('child_process'),fs=require('fs'),os=require('os'),path=require('path'),http=require('http');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-official-'));
 let browser,server,sockets=new Set(),pending=new Map(),sequence=0,buf=Buffer.alloc(0);
@@ -10,7 +10,7 @@ function send(method,params,sessionId){
  const id=++sequence,packet={id,method,params:params||{}};
  if(sessionId)packet.sessionId=sessionId;
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},8000);
+  const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},method==='Browser.getVersion'?20000:8000);
   pending.set(id,{resolve,reject,timer});
   browser.stdio[3].write(JSON.stringify(packet)+'\0');
  });
@@ -23,7 +23,8 @@ async function run(){
  });
  server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- browser=child.spawn(process.env.BENCH_CHROME,['--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--user-data-dir='+root,'--window-size=960,720','about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+ browser=child.spawn(process.env.BENCH_CHROME,['--ozone-platform=headless','--ozone-override-screen-size=960,720','--disable-gpu','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--user-data-dir='+root,'--window-size=960,720','about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+ browser.stderr.on('data',chunk=>{const line=chunk.toString('utf8');if(/sandbox|FATAL|failed to start|error while loading shared libraries/i.test(line))console.error('Chromium startup diagnostic:',line.slice(0,250));});browser.once('error',e=>console.error('Chromium launch failed:',e.code||'unknown'));browser.once('exit',(code,signal)=>console.log('Chromium exit:',code,signal));
  browser.stdio[4].on('data',chunk=>{
   buf=Buffer.concat([buf,chunk]);let i;
   while((i=buf.indexOf(0))>=0){

@@ -3,7 +3,8 @@
 const binding=require('./cluster-media-host');
 const MODULE='/var/opt/cluster-render/current/cluster_render_client.js';
 function create(ports,Canvas,load){
- if(!ports||ports.verified!==true||typeof ports.grant!=='function')return null;
+ const service=!!(ports&&ports.serviceProtocol===1&&typeof ports.request==='function');
+ if(!ports||!service&&(ports.verified!==true||typeof ports.grant!=='function'))return null;
  let client,host,closed=false,topology,app,poll=null;
  function wantsBoth(){
   try {return app&&app.data().prefs.clusterMediaDestination==='both';}catch(e){return false;}
@@ -35,11 +36,13 @@ function create(ports,Canvas,load){
   if(typeof client.status==='function'&&typeof client.on==='function'&&typeof client.removeListener==='function'){
    topology=require('./cluster-scene-guard').create(client,refresh);
   }
-  host=binding.create({...ports,client:client,grant(target,rect){
+  if(service&&(!topology||typeof client.status!=='function')){finish();return null;}
+  function permitted(target,rect,scene){
    // The panel gives way in both mode if the renderer falls back to the HUD scene.
    if(topology&&target==='panel'&&wantsBoth()&&!topology.bothPossible())return false;
-   return ports.grant(target,rect)===true;
-  }},Canvas);
+   return service?ports.request(target,rect,scene)===true:ports.grant(target,rect)===true;
+  }
+  host=binding.create(Object.assign({},ports,{client:client},service?{request:permitted}:{grant:permitted}),Canvas);
   if(!host){finish();return null;}
   client.connect();
  }catch(e){finish();return null;}

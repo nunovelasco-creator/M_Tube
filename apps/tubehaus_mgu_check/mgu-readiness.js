@@ -16,7 +16,7 @@ function inspect(o){
  try{const g=ctx.display&&ctx.display.gpu;renderer=g&&g.ready===true&&g.native===true?(g.info&&g.info.video===true?'V':'R'):'-';}catch(e){}
  const c=test(CLUSTER,fs.constants.R_OK);
  const v=!!(o.oemSurface&&o.oemSurface.verified===true&&typeof o.oemSurface.canPresentVideo==='function');
- const h=!!(o.clusterPorts&&o.clusterPorts.verified===true&&typeof o.clusterPorts.grant==='function');
+ const h=!!(o.clusterPorts&&(o.clusterPorts.verified===true&&typeof o.clusterPorts.grant==='function'||o.clusterPorts.serviceProtocol===1&&typeof o.clusterPorts.request==='function'));
  let deps=false;
  try{deps=(o.dependenciesReady||require('./resolver').ready)()===true;}catch(e){}
  return {renderer:renderer,chromium:chrome,sandbox:sandbox,cluster:c,player:deps,videoPort:v,clusterPort:h};

@@ -32,7 +32,15 @@ function start(o){
   });
   decoder.stdout.on('error',()=>{if(!stopped)stop('decoder-output-error');});
  }
- function blank(){if(ready&&surface&&allowed())surface.frame(black);ready=false;shown=-1;}
+ function blank(){
+  if(ready&&surface&&allowed()){
+   surface.frame(black);
+   // Remove the renderer registration immediately, without waiting for the
+   // central UI to redraw. Keep decoding so a valid audio clock can resume.
+   surface.unpresent();
+  }
+  ready=false;shown=-1;
+ }
  function tick(){
   if(!allowed()){stop(blockReason());return;}
   if(failed){stop('video-decoder-error');return;}

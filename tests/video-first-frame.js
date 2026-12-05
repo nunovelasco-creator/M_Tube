@@ -188,6 +188,7 @@ async function run(){
   pos=null;
   await settle();
   assert(!session.draw(cv,rect),'missing audio clock must hide the frame');
+  assert.strictEqual(registered.size,0,'no old frame registration must survive a lost clock');
   pos=.2;
   await settle();
   assert(session.draw(cv,rect),'recovered clock at same position must restore the prior frame');

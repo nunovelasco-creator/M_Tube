@@ -72,9 +72,15 @@ function startProbe(o){
   return {done:done,stop:r=>handle.stop(r),ownsAudioFocus:()=>handle.ownsAudioFocus&&handle.ownsAudioFocus(),position:()=>handle.position&&handle.position()};
  }catch(e){cleanup();throw e;}
 }
+// Optional metadata uses the normal BMW media player, never a custom layer.
+function taggedAudio(data,values){
+ if(!values||data.length>8*1024*1024)return data;
+ try{return require('./aac-native-metadata').write(data,values);}
+ catch(e){return data;} // Unsupported metadata must not interrupt playback.
+}
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
- const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
+ const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),stagedTags=path.join(dir,'metadata.m4a');
  let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped';
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
@@ -90,19 +96,26 @@ function start(o){
     });
     relay.stop();relay=null;
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
-    infoFile(file);fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
+    infoFile(file);
+    if(o.nativeMetadata&&fs.statSync(file).size<=8*1024*1024){
+     try{
+      const data=fs.readFileSync(file),updated=taggedAudio(data,o.nativeMetadata);
+      if(updated!==data){fs.writeFileSync(stagedTags,updated,{flag:'wx',mode:0o644});fs.renameSync(stagedTags,file);}
+     }catch(e){} // The original file stays valid if optional staging fails.
+    }
+    fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
     request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
     const data=await request.promise;request=null;
     if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
     info(data);if(!allowed())return {reason:reason};
-    fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});
+    fs.chmodSync(dir,0o711);fs.writeFileSync(file,taggedAudio(data,o.nativeMetadata),{flag:'wx',mode:0o644});
    }
    if(!allowed())return {reason:reason};
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){return {reason:stopped?reason:e&&e.code==='HTTP_403'?'audio-http-403':o.muxed?'audio-remux-failed':'audio-source-error'};}
-  finally{if(relay)relay.stop();try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+  finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }

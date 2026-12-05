@@ -78,13 +78,13 @@ async function simulatedNativeHandoff(){
   const req=new EventEmitter();req.destroy=()=>{};
   setImmediate(()=>{
    const response=new EventEmitter();
-   response.statusCode=200;response.headers={'content-type':'audio/mp4','content-length':String(tagged.length)};
-   response.destroy=()=>{};receive(response);response.emit('data',tagged);response.emit('end');
+   response.statusCode=200;response.headers={'content-type':'audio/mp4','content-length':String(tone.length)};
+   response.destroy=()=>{};receive(response);response.emit('data',tone);response.emit('end');
   });
   return req;
  }};
  try{
-  opened=aac.start({root:dir,url:'https://fixture.invalid/native.m4a',bytes:tagged.length,allowed:()=>true,transport,
+  opened=aac.start({root:dir,url:'https://fixture.invalid/native.m4a',bytes:tone.length,nativeMetadata:{title:'Faixa de ensaio',artist:'TubeHaus',cover:jpeg},allowed:()=>true,transport,
    open:o=>require(path.join(root,'native-audio.js')).startNativeAudio(Object.assign({},o,{sig}))});
   const until=Date.now()+2500;
   while(!opened.ownsAudioFocus()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));

@@ -19,7 +19,8 @@ function create(o){
     const scene=track&&o.output.scene(target);
     const rect=scene&&model.box(target,scene,prefs);
     if(!rect||o.output.canShow(target,rect)!==true){drop(target);continue;}
-    const picture=art&&art.id===track.id?art.image:null;
+    const picture=art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
+    if(!track.progress&&!picture){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
     const frame=JSON.stringify([track.id,track.title,track.artist,track.duration,Math.floor(track.position/2),track.cover,track.shadow,track.progress,picture&&art.version]);
     let l=layers[target];

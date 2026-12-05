@@ -40,4 +40,4 @@ function render(Canvas,w,h,track,img){
  }
  return cv;
 }
-module.exports={render:render};
+module.exports={render:render,hasArtwork:artwork};

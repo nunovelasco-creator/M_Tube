@@ -31,4 +31,12 @@ assert(card.d.some(x=>x>0));
 assert.equal(card.d[3],0,'transparent corner');
 assert(draw(Canvas,260,150,null,null).d.every(x=>x===0));
 assert(draw(Canvas,260,150,{...data,cover:false,shadow:false,progress:false},rgba).d.every(x=>x===0));
+const wide={w:9,h:3,data:new Uint8Array(9*3*4)};
+for(let y=0;y<3;y++)for(let x=0;x<9;x++){
+ const i=(y*9+x)*4;
+ wide.data.set(x>=3&&x<=5?[0,210,0,255]:[240,0,0,255],i);
+}
+const coverOnly=draw(Canvas,100,60,{...data,cover:true,shadow:false,progress:false},wide);
+assert(coverOnly.d.some((v,i)=>i%4===1&&v===210));
+assert(!coverOnly.d.some((v,i)=>i%4===0&&v===240),'square cover must use the centre and not squash the full panorama');
 console.log('Metadata card draws on a transparent surface and hides all disabled elements.');

@@ -8,21 +8,36 @@ function stamp(t){
 function artwork(img){
  return img&&Number.isInteger(img.w)&&Number.isInteger(img.h)&&img.w>0&&img.h>0&&img.w<=1024&&img.h<=1024&&img.data instanceof Uint8Array&&img.data.length===img.w*img.h*4;
 }
+// Center-crop original artwork without stretching wide video thumbnails.
+function sample(img,w,h){
+ const scale=Math.max(w/img.w,h/img.h),sx=(img.w-w/scale)/2,sy=(img.h-h/scale)/2;
+ const xs=new Int32Array(w),ys=new Int32Array(h);
+ for(let x=0;x<w;x++)xs[x]=Math.min(img.w-1,Math.floor(sx+(x+.5)/scale))*4;
+ for(let y=0;y<h;y++)ys[y]=Math.min(img.h-1,Math.floor(sy+(y+.5)/scale))*img.w*4;
+ return (x,y)=>ys[y]+xs[x];
+}
 function render(Canvas,w,h,track,img){
  const cv=new Canvas(w,h);
  if(!track)return cv;
  const pad=Math.max(5,Math.round(h*.09)),valid=artwork(img);
  if(track.shadow&&valid){
-  const shaded=cv.d;
+  const shaded=cv.d,source=sample(img,w,h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const k=(y*w+x)*4,src=(Math.floor(y*img.h/h)*img.w+Math.floor(x*img.w/w))*4;
+   const k=(y*w+x)*4,src=source(x,y);
    const a=Math.sin(Math.PI*x/w)*Math.sin(Math.PI*y/h);
    const alpha=Math.round(img.data[src+3]*a*.48);
    if(alpha){shaded[k]=img.data[src]>>1;shaded[k+1]=img.data[src+1]>>1;shaded[k+2]=img.data[src+2]>>1;shaded[k+3]=alpha;}
   }
  }
- const size=valid&&track.cover?Math.min(h-pad*2,Math.floor(w*.33)):0;
- if(size)cv.drawImage(img.data,img.w,img.h,pad,Math.round((h-size)/2),size,size);
+ const size=valid&&track.cover?Math.max(0,Math.min(h-pad*2,Math.floor(w*.33))):0;
+ if(size){
+  const cover=new Canvas(size,size),source=sample(img,size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const k=(y*size+x)*4,src=source(x,y);
+   for(let c=0;c<4;c++)cover.d[k+c]=img.data[src+c];
+  }
+  cv.blit(cover,pad,Math.round((h-size)/2));
+ }
  if(track.progress){
   const x=pad+(size?size+pad:0),right=w-pad,barW=Math.max(1,right-x),font=Math.max(10,Math.floor(h*.16));
   const white=[250,250,250,255],dim=[215,220,232,220],line=Math.max(2,Math.round(h*.024));

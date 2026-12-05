@@ -38,7 +38,8 @@ function create(o){
    }catch(e){drop(target);}
   }
  }
- function close(){closed=true;targets.forEach(drop);}
- return {update:update,close:close};
+ function clear(){targets.forEach(drop);}
+ function close(){closed=true;clear();}
+ return {update:update,clear:clear,close:close};
 }
 module.exports={create:create};

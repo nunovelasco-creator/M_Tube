@@ -5,7 +5,20 @@ const navigation=require('./navigation'),settings=require('./settings-store'),li
 function createApplication(o){
  if(!o||!o.dir||typeof o.openAudio!=='function')throw Error('Host audio adapter required');
  const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false;
- const change=()=>{if(o.redraw)o.redraw();};
+ const cluster=o.capabilities&&o.capabilities.clusterMedia===true&&o.clusterController||null;
+ let clusterSuspended=false;
+ function refreshCluster(){
+  if(!cluster||closed||clusterSuspended)return;
+  try{
+   const snapshot=media.snapshot();
+   let art=null;
+   if(snapshot.state==='playing'&&snapshot.item&&typeof o.clusterArtwork==='function'){
+    try{art=o.clusterArtwork(snapshot.item);}catch(e){}
+   }
+   cluster.update(prefs.snapshot(),snapshot,art);
+  }catch(e){try{cluster.clear();}catch(e){}}
+ }
+ const change=()=>{refreshCluster();if(o.redraw)o.redraw();};
  const prefs=settings.createSettings({dir:o.dir,capabilities:o.capabilities||{},change:change,error:e=>{error='preferences-error';change();}});
  const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,change:change,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p)=>{if(!v.localProbe&&prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now());}catch(e){error='library-save-error';change();}}});
  const controls=wheel.createWheel({owns:media.ownsAudioFocus,step:d=>media.step(d)});
@@ -58,12 +71,13 @@ function createApplication(o){
  function createPlaylist(id,name){lib.createPlaylist(id,name);change();}
  function togglePlaylist(id,v){const b=lib.togglePlaylist(id,v);change();return b;}
  function hide(){visible=false;return media.hide();}
- function show(){if(!closed){visible=true;media.show();change();}}
+ function show(){if(!closed){clusterSuspended=false;visible=true;media.show();change();}}
  // OAP keeps the JS instance when only the RHMI page is closed.
  let closingPage;
  function powerOff(){
   if(closed)return Promise.resolve();
   if(closingPage)return closingPage;
+  clusterSuspended=true;if(cluster)try{cluster.clear();}catch(e){}
   visible=false;cancelSearch();controls.reset();error=null;searchState='idle';query='';results=[];
   media.hideForClose();nav.reset();change();
   const stopped=media.stop('power');
@@ -80,10 +94,11 @@ function createApplication(o){
  }
  function shutdown(){
   if(shuttingDown)return shuttingDown;
-  closed=true;cancelSearch();controls.reset();
+  closed=true;if(cluster)try{cluster.close();}catch(e){}
+  cancelSearch();controls.reset();
   shuttingDown=Promise.resolve().then(finishShutdown);
   return shuttingDown;
  }
- return {draw:cv=>renderer.draw(cv,data()),hit:renderer.hit,activate:id=>{const a=renderer.activate(id);if(a)change();return a;},tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,shutdown:shutdown,wheel:controls.event,data:data,powerOff:powerOff,visible:()=>visible,fullScreen:renderer.fullScreen};
+ return {draw:cv=>renderer.draw(cv,data()),hit:renderer.hit,activate:id=>{const a=renderer.activate(id);if(a)change();return a;},tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,shutdown:shutdown,wheel:controls.event,refreshCluster:refreshCluster,data:data,powerOff:powerOff,visible:()=>visible,fullScreen:renderer.fullScreen};
 }
 module.exports={createApplication:createApplication};

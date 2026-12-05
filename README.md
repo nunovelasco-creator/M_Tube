@@ -1,4 +1,6 @@
-# TubeHaus MGU V5.0.2 — Validação ID7
+# M_Tube — Validação ID7 (V5)
+
+Anteriormente TubeHaus MGU. O identificador interno de instalação permanece `tubehaus_mgu_check` para preservar a compatibilidade das atualizações.
 
 Canal `store-check`, destinado a ensaios com o veículo estacionado. A versão normal no ramo `store` não é substituída.
 

@@ -22,9 +22,12 @@ const fs = require('fs');
 const EventEmitter = require('events');
 const rec = require('./record');
 
-// the Store's renderer (mgu-render) first, then the community socket (an older renderer, or mgu-render's
-// link): an older renderer still installed beside mgu-render never gets the apps
-const SOCKETS = process.env.MGU_RENDERD_SOCKET ? [process.env.MGU_RENDERD_SOCKET] : ['/run/mgu-renderd/renderd.sock', '/run/mgu-render/render.sock'];
+// Native clients prefer the Store renderer directly, as the community
+// name can still belong to an older renderer when both are installed.
+const legacySocket = '/run/mgu-renderd/renderd.sock';
+const nativeSocket = '/run/mgu-render/render.sock';
+const socketOverride = process.env.MGU_RENDERD_SOCKET;
+const SOCKETS = socketOverride ? [socketOverride] : [legacySocket, nativeSocket];
 const SOCKET = SOCKETS[0];
 // (a Windows named pipe, the emulator's renderer on a PC (kit/tools/emu.js), is no file stat() can call a socket:
 // without this the app finds no renderer, draws in software and gets no touch)
@@ -93,6 +96,7 @@ class RenderClient extends EventEmitter {
         this.info = null;            // X_READY: { touch, controller, frontGate }
         this.area = null;            // X_READY: the app area { x, y, w, h } (screen px), null: not told
         this.onScreen = null;        // X_STATE: the renderer shows us (null: not told)
+        this.front = null;           // X_STATE: the HMI has our app in front
     }
 
     /** Socket exists (the renderer is installed and running)? */
@@ -113,8 +117,9 @@ class RenderClient extends EventEmitter {
             return this;
         }
         // the first socket there; one nobody listens on (a stopped renderer's) passes to the next
-        const list = this.opts.socket ? [this.opts.socket] : SOCKETS.filter(isSocket);
-        if (!list.length) list.push(SOCKET);
+        const candidates = this.opts.socket ? [this.opts.socket] : this.opts.native && !socketOverride ? [nativeSocket, legacySocket] : SOCKETS;
+        const list = candidates.filter(isSocket);
+        if (!list.length) list.push(candidates[0]);
         const path = list[(this.at || 0) % list.length];
         if (path !== this.path) { this.path = path; this.log.info('renderd: socket ' + path); }
         const s = net.createConnection(path);
@@ -124,7 +129,7 @@ class RenderClient extends EventEmitter {
             this._reset();
             this.inbuf = Buffer.alloc(0);   // (a message cut off with the last connection)
             s.setNoDelay && s.setNoDelay(true);
-            this.native = false; this.info = null; this.area = null; this.onScreen = null;
+            this.native = false; this.info = null; this.area = null; this.onScreen = null; this.front = null;
             this.claimed = null;
             this._write(msg(M.HELLO, this._hello()));
             // upstream renderers take these before READY; they are sent again once READY came
@@ -139,7 +144,7 @@ class RenderClient extends EventEmitter {
         });
         s.on('close', () => {
             const was = this.ready;
-            this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null;
+            this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null; this.front = null;
             if (was) { this.log.warn('renderd: connection closed'); this.emit('close'); }
             if (!this.closed) this.retry = setTimeout(() => { this.retry = null; this.connect(); }, this.soon ? 0 : 3000);
             this.soon = false;
@@ -254,7 +259,7 @@ class RenderClient extends EventEmitter {
             } else if (this.native && type === X.STATE && p.length >= 12) {
                 const on = !!p.readUInt32LE(4), front = !!p.readUInt32LE(8);
                 if (on !== this.onScreen) this.log.info('renderd: ' + (on ? 'on screen' : 'not on screen') + (front ? '' : ' (not in front)'));
-                this.onScreen = on;
+                this.onScreen = on; this.front = front;
                 this.emit('state', { onScreen: on, front });
             } else if (this.native && type === X.CCU && p.length >= 5) {
                 this.emit('ccu', {

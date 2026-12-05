@@ -1,7 +1,7 @@
 'use strict';
 // Accept a bounded, ordinary unencrypted audio-only ISO BMFF file.
 // No external data references, fragmented movies, or video tracks are accepted.
-const fs=require('fs'),path=require('path'),net=require('./online-audio');
+const fs=require('fs'),path=require('path'),spool=require('./audio-spool');
 const LIMIT=16*1024*1024;
 function parse(b){
  if(b.length<64||b.length>0x7fffffff)throw Error('Invalid AAC container');
@@ -25,6 +25,16 @@ function parse(b){
  const movie=kids(one(top,'moov'));if(movie.some(x=>x.type==='mvex'||x.type==='pssh'))throw Error('Unsupported movie');
  const track=kids(one(movie,'trak')),media=kids(one(track,'mdia')),hdlr=one(media,'hdlr');
  if(hdlr.end-hdlr.p<12||b.toString('ascii',hdlr.p+8,hdlr.p+12)!=='soun')throw Error('Audio track required');
+ const header=one(media,'mdhd'),version=u32(header.p,header.end)>>>24;
+ let timescale,ticks;
+ if(version===0){
+  timescale=u32(header.p+12,header.end);ticks=u32(header.p+16,header.end);
+  if(ticks===0xffffffff)ticks=0;
+ }else if(version===1){
+  timescale=u32(header.p+20,header.end);
+  ticks=u32(header.p+24,header.end)*4294967296+u32(header.p+28,header.end);
+ }else throw Error('Unsupported media time header');
+ const seconds=timescale&&ticks>0&&Number.isSafeInteger(ticks)?ticks/timescale:null;
  const minf=kids(one(media,'minf')),dinf=kids(one(minf,'dinf')),dref=one(dinf,'dref');
  if(dref.end-dref.p<8||u32(dref.p+4,dref.end)!==1)throw Error('External data reference');
  const ref=one(boxes(dref.p+8,dref.end),'url ');
@@ -43,7 +53,7 @@ function parse(b){
  const stco=one(stbl,'stco'),n=u32(stco.p+4,stco.end);
  if(!n||n>250000||stco.end-stco.p!==8+n*4)throw Error('Invalid audio chunks');
  for(let i=0;i<n;i++){const pos=u32(stco.p+8+i*4,stco.end);if(pos<mdat.p||pos>=mdat.end)throw Error('External chunk offset');}
- return {channels:channels,rate:rate,bytes:b.length};
+ return {channels:channels,rate:rate,bytes:b.length,seconds:seconds};
 }
 function info(b){if(!Buffer.isBuffer(b)||b.length>LIMIT)throw Error('Invalid AAC container');return parse(b);}
 function infoFile(file){
@@ -72,9 +82,24 @@ function startProbe(o){
   return {done:done,stop:r=>handle.stop(r),ownsAudioFocus:()=>handle.ownsAudioFocus&&handle.ownsAudioFocus(),position:()=>handle.position&&handle.position()};
  }catch(e){cleanup();throw e;}
 }
+// Optional metadata uses the normal BMW media player, never a custom layer.
+function taggedAudio(data,values){
+ if(!values||data.length>8*1024*1024)return data;
+ try{return require('./aac-native-metadata').write(data,values);}
+ catch(e){return data;} // Unsupported metadata must not interrupt playback.
+}
+function tagFile(file,stagedTags,values){
+ if(!values)return;
+ try{
+  if(fs.statSync(file).size>8*1024*1024)return;
+  const data=fs.readFileSync(file),updated=taggedAudio(data,values);
+  if(updated!==data){fs.writeFileSync(stagedTags,updated,{flag:'wx',mode:0o644});fs.renameSync(stagedTags,file);}
+ }catch(e){} // Optional tags cannot break playback.
+ finally{try{fs.unlinkSync(stagedTags);}catch(e){}}
+}
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
- const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a');
+ const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),stagedTags=path.join(dir,'metadata.m4a');
  let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped';
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
@@ -90,20 +115,22 @@ function start(o){
     });
     relay.stop();relay=null;
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
-    infoFile(file);fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
+    infoFile(file);
+    tagFile(file,stagedTags,o.nativeMetadata);
+    fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=net.fetchBytes({url:o.url,mime:['audio/mp4','audio/x-m4a'],limit:LIMIT,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
-    const data=await request.promise;request=null;
-    if(Number.isInteger(o.bytes)&&data.length!==o.bytes)throw Error('Incomplete audio');
-    info(data);if(!allowed())return {reason:reason};
-    fs.chmodSync(dir,0o711);fs.writeFileSync(file,data,{flag:'wx',mode:0o644});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
+    await request.promise;request=null;
+    if(!allowed())return {reason:reason};infoFile(file);
+    tagFile(file,stagedTags,o.nativeMetadata);
+    fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){return {reason:stopped?reason:e&&e.code==='HTTP_403'?'audio-http-403':o.muxed?'audio-remux-failed':'audio-source-error'};}
-  finally{if(relay)relay.stop();try{fs.unlinkSync(file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+  finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null};
 }
-module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe};
+module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe,tagFile:tagFile};

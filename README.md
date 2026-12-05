@@ -1,9 +1,7 @@
-# TubeHaus MGU V3.4.5 Teste
+# TubeHaus MGU V4.0 — validação DKOMBI e HUD
+Branch: `store-check`. App ID: `tubehaus_mgu_check`, versão técnica 4.0.1 (para a Store distinguir da anterior candidata).
+Esta fonte não substitui a versão estável. A Store constrói a app com o SDK doador legítimo local. Dependência cluster-render 0.8.24, além das dependências anteriores; se não estiver disponível nas fontes, adicionar a fonte oficial do componente. Nenhum SDK BMW redistribuído.
 
-Fonte da MGU Store exclusiva para testes no iDrive 7. A versão normal não é substituída.
+Com o carro estacionado, em Definições > DKOMBI e HUD, selecionar DKOMBI e HUD, configurar capa e título/progresso, escolher Sempre visível ou o tempo pretendido. Em Definições > Sobre > Teste de som local, o teste envia os cartões físicos com capa local e relógio do leitor. Também podem ser testadas faixas em modo áudio real. O teste não entra no histórico e não usa a Internet. Não confirmar projeção física sem observação no carro.
 
-- Nova interface: botões M em relevo, temas que acompanham o fundo e Definições reorganizadas.
-- Confirmar no BMW: ecrã de ponta a ponta, alinhamento e seleção por toque e iDrive.
-- Vídeo do YouTube **não incluído**. O teste de som local permanece disponível em Definições → Sobre.
-
-[Validação ID7](VALIDACAO-ID7.md)
+O vídeo central e o streaming YouTube/SABR não estão concluídos. A entrada principal ainda não tem um contrato de apresentação nativo para vídeo. A CI do pacote exato Chromium ainda falha na sandbox. Não considerar esta fonte uma versão final nem alterar proteções do sistema.

@@ -1,18 +1,20 @@
 'use strict';
 // MGU integration limited to documented audio, keyboard, touch and controller ports.
-// Do not claim a native video presentation adapter until its contract is verified.
+// Video stays disabled unless the platform supplies a verified OEM-managed surface.
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
-const screen=require('./screen');
+const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input'),audioSource=require('./audio-source-session');
 const os=require('os'),fs=require('fs');
-function start(ctx,record){
- const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false;
+function start(ctx,record,oemSurface,clusterPorts,browserPorts){
+ const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
  const dirty=()=>{revision++;};
  function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('TubeHaus',e);}
  function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
  function audioAllowed(){return !closed&&!panic&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
  function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}
- const thumbnailURLs=new Map(),thumbnailSource=require('./thumbnail-source');
- const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
+ const thumbnailURLs=new Map(),artwork=new Map(),thumbnailSource=require('./thumbnail-source');
+ function cacheCover(id,jpeg){artwork.delete(id);artwork.set(id,jpeg);while(artwork.size>12)artwork.delete(artwork.keys().next().value);}
+ function nativeMetadata(item){return {title:item.title,artist:item.author,cover:artwork.get(item.id)};}
+ const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id),jpeg=>cacheCover(id,jpeg)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
  function searchSource(q,allowed,prefs){
   const h=metadata.search(q,allowed,undefined,prefs.language,prefs.region);
   return {cancel:h.cancel,promise:h.promise.then(rows=>{
@@ -22,23 +24,35 @@ function start(ctx,record){
   })};
  }
  uplink.configure(ctx.dataDir);
- async function openAudio(item,o){
+ function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
   if(!allowed())throw Error('audio-route-unavailable');
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
-  let source;
-  if(resolver.ready()){
-   try{source=await resolver.resolveAudio(item.id,{allowed:allowed,root:ctx.dataDir}).promise;}
-   catch(e){if(!allowed())throw Error('audio-lifecycle');}
-  }
-  if(!source){
-   try{source=await metadata.resolveAudio(item.id,allowed).promise;}
-   catch(e){throw Error(allowed()?'audio-source-unavailable':'audio-lifecycle');}
-  }
-  if(!allowed())throw Error('audio-lifecycle');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  const direct=permit=>metadata.resolveAudio(item.id,permit);
+  const primary=resolver.ready();
+  return audioSource.start({allowed:allowed,resolve:primary?permit=>resolver.resolveAudio(item.id,{allowed:permit,root:ctx.dataDir}):direct,
+   fallback:primary?direct:null,
+   open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true},logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:false,reason:()=> 'video-native-unavailable'},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
+ // An explicit qualified runtime may use the documented ID7 PCM port. Never
+ // auto-discover a privileged audio device or consider installed binaries a grant.
+ const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
+ const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>require('./browser-direct-source').start(item,permit,quality,{root:ctx.dataDir})}):browser;
+ const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browserConfig,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
+  renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
+  root:()=>fs.realpathSync(os.tmpdir()),
+  openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+ const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
+ function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}
+ async function openKeyboard(title){
+  const token=++keyboardEpoch;keyboard=true;release();
+  try{await app.videoFocusLost();if(closed||panic||token!==keyboardEpoch)return null;
+   const h=speller.spell(ctx.app,title);pendingSpell=h;return await h;
+  }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();}}
+ }
+ const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,oemSurface:oemSurface,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
+ const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
+ if(cluster)cluster.start(app);
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
  function kitOwns(){const d=ctx.display;return !!(d&&typeof d.own==='function'&&d.own());}
@@ -55,9 +69,9 @@ function start(ctx,record){
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });
- function visibility(on){visible=on;if(on){app.show();grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
+ function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
- if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else release();dirty();}});
+ if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown().catch(logError));
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});

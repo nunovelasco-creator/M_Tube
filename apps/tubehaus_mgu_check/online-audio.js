@@ -42,7 +42,12 @@ function fetchBytes(o){
   const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};
   const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
   const post=o.body!==undefined;
-  if(post){if(u.hostname!=='www.youtube.com'||u.pathname!=='/youtubei/v1/search'||typeof o.body!=='string'||Buffer.byteLength(o.body)>8192)throw Error('Unsupported request');headers['Content-Type']='application/json';headers['Content-Length']=Buffer.byteLength(o.body);}
+  if(post){
+   const sabr=o.sabr===true&&/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)&&u.pathname==='/videoplayback'&&!u.port&&Buffer.isBuffer(o.body)&&o.body.length>0&&o.body.length<=65536;
+   const search=u.hostname==='www.youtube.com'&&u.pathname==='/youtubei/v1/search'&&typeof o.body==='string'&&Buffer.byteLength(o.body)<=8192;
+   if(!sabr&&!search)throw Error('Unsupported request');
+   headers['Content-Type']=sabr?'application/x-protobuf':'application/json';headers['Content-Length']=Buffer.byteLength(o.body);
+  }
   const options=uplink.addTrustedCA({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:headers,method:post?'POST':'GET'});
   const receive=r=>{
    res=r;if(closed||!allowed()){r.destroy();finish(Error('Cancelled'));return;}

@@ -33,5 +33,19 @@ const track={id:'DemoVideo01',title:'Local regression fixture'};
  assert.strictEqual(opens,1);assert.strictEqual(stops,0);
  await app.powerOff();assert.strictEqual(stops,1);assert.strictEqual(close,1);assert.strictEqual(app.data().media.state,'idle');
  app.show();assert.strictEqual(opens,1);assert.strictEqual(stops,1);
+ const selected=[];
+ const qualityDir=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-quality-'));
+ try{
+  const open=(item,o)=>{selected.push(o.quality);let end;return {done:new Promise(r=>{end=r;}),stop:reason=>end({reason})};};
+  const tested=req('application').createApplication({dir:qualityDir,capabilities:{videoQuality:true},
+   openAudio:open,nativePresentation:{verified:true,allowed:()=>true,open}});
+  assert(tested.setPreference('quality','480'));
+  assert(await tested.choose(track));
+  assert(tested.setPreference('quality','360'));
+  assert(await tested.choose(track));
+  assert(await tested.audio(track));
+  assert.deepStrictEqual(selected,['480','360',undefined]);
+  await tested.shutdown();
+ }finally{fs.rmSync(qualityDir,{recursive:true,force:true});}
  console.log('ID7 edge-to-edge geometry, normal fallback, hidden audio keeps the session, Shutdown releases it.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,142 @@
+name: TubeHaus V4 offline validation
+on:
+  push:
+    branches: [candidate/v4-session-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install FFmpeg for local synthetic media fixtures
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - uses: actions/checkout@v4
+        with:
+          repository: robertnisipeanu/idrive-apps
+          ref: ac2f081406b5b23180cb8913b15a16a115306643
+          path: upstream-cluster
+          persist-credentials: false
+      - name: SDK-free build (not for installation)
+        run: python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+      - name: Offline regression suite
+        run: |
+          set -eu
+          for test in tests/*.js; do
+            echo "=== $test ==="
+            if [ "$test" = tests/cluster-upstream-wire.js ]; then
+              node "$test" upstream-cluster/native/cluster-render/js/cluster_render_client.js
+            else
+              node "$test"
+            fi
+          done
+      - name: Additional real-media fixture coverage
+        run: |
+          node tests/video-first-frame.js --retain-audio
+          node tests/video-first-frame.js --sabr
+      - name: Check that the candidate remains excluded
+        run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('tubehaus_mgu_check'))"
+  node8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - run: |
+          set -eu
+          for f in apps/tubehaus_mgu_check/*.js; do node --check "$f"; done
+          node tests/session-regression.js
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: robertnisipeanu/idrive-apps
+          ref: ac2f081406b5b23180cb8913b15a16a115306643
+          path: upstream-cluster
+          persist-credentials: false
+      - name: Real browser progressive playback (sandbox retained)
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          if test -x /opt/google/chrome/chrome; then
+            export TUBEHAUS_CHROMIUM=/opt/google/chrome/chrome
+          else
+            export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          fi
+          test -x "$TUBEHAUS_CHROMIUM"
+          node tests/browser/progressive.js
+          TUBEHAUS_CLUSTER_CLIENT="$PWD/upstream-cluster/native/cluster-render/js/cluster_render_client.js" node tests/browser/session.js
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          node tests/browser/session.js --adaptive
+          node tests/browser/session.js --adaptive --vp9
+          node tests/browser/session.js --adaptive --av1
+  packaged-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned public MGU Chromium engine (no activation hooks)
+        run: |
+          set -eu
+          curl --fail --location --retry 2 --max-time 180 --output "$RUNNER_TEMP/engine.tgz" 'https://github.com/pllanaio/mgu-browser/releases/download/v0.10.0/mgu-browser-engine%400.1.0.tgz'
+          echo "0b6a73c964354214262d01f2d9bec2d0ab253cac8d27de04708912e804ef0874  $RUNNER_TEMP/engine.tgz" | sha256sum --check
+          python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/tubehaus-engine" "$GITHUB_ENV"
+          # ELF PT_INTERP is pinned to the private Store installation prefix.
+          # Reproduce that prefix only inside the disposable CI runner, without
+          # root-owned executable content, activation hooks or host library changes.
+          test -f "$RUNNER_TEMP/tubehaus-engine/files/engine/lib/ld-linux-x86-64.so.2"
+          test ! -e /var/opt/mgu-browser-engine
+          sudo install -d -m 0755 /var/opt/mgu-browser-engine/versions/0.1.0
+          sudo ln -s "$RUNNER_TEMP/tubehaus-engine/files/engine" /var/opt/mgu-browser-engine/versions/0.1.0/engine
+          echo "TUBEHAUS_CHROMIUM=/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium" >> "$GITHUB_ENV"
+      - name: Actual packaged player and Chromium runtime (unprivileged)
+        run: |
+          set -eu
+          test "$(id -u)" != 0
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          test -x "$TUBEHAUS_FFMPEG"
+          file "$TUBEHAUS_FFMPEG" "$TUBEHAUS_CHROMIUM"
+          "$TUBEHAUS_FFMPEG" -version
+          "$TUBEHAUS_CHROMIUM" --version
+          node tests/browser/packaged-runtime.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Progressive playback with the exact packaged engine and FFmpeg
+        run: |
+          set -eu
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
+          node tests/browser/progressive.js
+          node tests/browser/session.js --adaptive
+          node tests/browser/session.js --adaptive --vp9
+          node tests/browser/session.js --adaptive --av1

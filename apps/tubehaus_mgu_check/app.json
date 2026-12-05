@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V3.4.5 Teste",
-  "description": "Teste de interface ID7: botões M em relevo, temas, Definições, ecrã inteiro e iDrive. Vídeo do YouTube não incluído.",
-  "version": "3.4.5",
+  "title": "TubeHaus MGU V4.0 Validação",
+  "description": "Validação física de cartões multimédia DKOMBI/HUD via cluster-render e som local ou reprodução áudio; vídeo central ainda não ativado.",
+  "version": "4.0.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V3.4.5 Teste",
+      "title": "TubeHaus MGU V4.0 Validação",
       "buttons": [],
       "bar": false,
       "chrome": true,
@@ -26,6 +26,22 @@
   ],
   "settings": [],
   "signals": {
+    "de.bmw.infotainment.navigation.guiding.Guidance": {
+      "_optional": "HUD media card yields to BMW navigation",
+      "_instances": "Main_Instance",
+      "guidanceState": "rs",
+      "guidingProvider": "rs"
+    },
+    "de.bmw.infotainment.a4a.carplay.CarPlayManager": {
+      "_optional": "HUD media card yields to CarPlay guidance",
+      "_instances": "CarPlayManagerInst1",
+      "projectedGuidanceActive": "rs"
+    },
+    "de.bmw.infotainment.sdi.aap.androidautoprojectedmanager.AndroidAutoProjectedManager": {
+      "_optional": "HUD media card yields to Android Auto guidance",
+      "_instances": "AndroidAutoProjectedManagerInst1",
+      "projectedGuidanceActive": "rs"
+    },
     "org.genivi.am.commandinterface.CommandControl": {
       "_instances": "1",
       "listOfMainConnections": "r",
@@ -48,6 +64,11 @@
         "setTime"
       ],
       "_optional": "native audio playback"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "_instances": "1",
+      "statusSearchSwitch1": "rs",
+      "_optional": "optional read-only media next/previous input; never playback permission"
     }
   }
 }

@@ -19,3 +19,13 @@ seleção de clientes legados ou a configuração explícita. O ensaio
 e escolha explícita. Esta correção não dá permissão de vídeo e não muda
 o catálogo. O caminho de vídeo continua desativado sem uma saída
 nativa validada. Fonte: arquivo oficial da Bube `bube-source-00e3c02`.
+
+## O ponto de entrada ainda não deixa testar no automóvel
+`tests/packaged-video-entry.js` arranca o código empacotado e distingue
+as duas situações. Na entrada normal, até com mgu-render disponível e
+em primeiro plano, não é aberto o leitor: `main.js` não fornece uma
+ligação verificada à apresentação de vídeo do ID7. Com essa ligação
+explicitamente simulada, o mesmo ponto da aplicação abre o leitor
+QuickJS e retira o vídeo ao perder o primeiro plano. Um teste
+instalável desta candidata sem a ligação real daria, portanto, o
+mesmo resultado negativo antes de tentar ler uma faixa do YouTube.

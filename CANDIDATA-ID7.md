@@ -8,3 +8,14 @@ Sem autorização nativa verificada nem transmissão real do YouTube validada. E
 - TubeHaus Android: referência para a obtenção e preparação da transmissão. A candidata passa primeiro pelo QuickJS para distinguir metadados segmentados de faixas diretas. A via segmentada continua limitada ao arranque; não é ainda uma migração completa do motor Android.
 - Bube 0.1.10: referência apenas para apresentar a imagem. O Bube liga o ficheiro de fotogramas ao mgu-render e desenha-o como camada de vídeo na página do leitor. A TubeHaus já usa o mesmo contrato de fotogramas I420 do mgu-render, com implementação própria. O protocolo de desenho não prova que a saída do iDrive esteja disponível; essa ligação continua por validar.
 - Sem alterações ao catálogo, ao layout ou às regras de apresentação do iDrive.
+
+## Diferença confirmada ao comparar a Bube 0.1.10 com a TubeHaus
+O pacote Bube declara mgu-render e usa-o diretamente; a App Kit da
+TubeHaus tentava primeiro o socket comunitário, que pode pertencer a
+outro renderizador quando os dois estão instalados. A candidata passa
+a escolher primeiro o mgu-render nas ligações nativas, sem alterar a
+seleção de clientes legados ou a configuração explícita. O ensaio
+`tests/renderer-socket-preference.js` cobre os dois presentes, fallback
+e escolha explícita. Esta correção não dá permissão de vídeo e não muda
+o catálogo. O caminho de vídeo continua desativado sem uma saída
+nativa validada. Fonte: arquivo oficial da Bube `bube-source-00e3c02`.

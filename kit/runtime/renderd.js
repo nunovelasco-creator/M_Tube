@@ -22,9 +22,12 @@ const fs = require('fs');
 const EventEmitter = require('events');
 const rec = require('./record');
 
-// the Store's renderer (mgu-render) first, then the community socket (an older renderer, or mgu-render's
-// link): an older renderer still installed beside mgu-render never gets the apps
-const SOCKETS = process.env.MGU_RENDERD_SOCKET ? [process.env.MGU_RENDERD_SOCKET] : ['/run/mgu-renderd/renderd.sock', '/run/mgu-render/render.sock'];
+// Native clients prefer the Store renderer directly, as the community
+// name can still belong to an older renderer when both are installed.
+const legacySocket = '/run/mgu-renderd/renderd.sock';
+const nativeSocket = '/run/mgu-render/render.sock';
+const socketOverride = process.env.MGU_RENDERD_SOCKET;
+const SOCKETS = socketOverride ? [socketOverride] : [legacySocket, nativeSocket];
 const SOCKET = SOCKETS[0];
 // (a Windows named pipe, the emulator's renderer on a PC (kit/tools/emu.js), is no file stat() can call a socket:
 // without this the app finds no renderer, draws in software and gets no touch)
@@ -113,8 +116,9 @@ class RenderClient extends EventEmitter {
             return this;
         }
         // the first socket there; one nobody listens on (a stopped renderer's) passes to the next
-        const list = this.opts.socket ? [this.opts.socket] : SOCKETS.filter(isSocket);
-        if (!list.length) list.push(SOCKET);
+        const candidates = this.opts.socket ? [this.opts.socket] : this.opts.native && !socketOverride ? [nativeSocket, legacySocket] : SOCKETS;
+        const list = candidates.filter(isSocket);
+        if (!list.length) list.push(candidates[0]);
         const path = list[(this.at || 0) % list.length];
         if (path !== this.path) { this.path = path; this.log.info('renderd: socket ' + path); }
         const s = net.createConnection(path);

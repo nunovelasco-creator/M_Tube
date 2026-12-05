@@ -6,7 +6,7 @@ const MAX_BYTES=64*1024*1024;
 function start(o){
  const u=new URL(o.url),transport=o.transport||https;
  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||typeof o.allowed!=='function'||o.allowed()!==true||
-    (!o.transport&&(!/^(?:[a-z0-9-]+\\.)+googlevideo\\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
+    (!o.transport&&(!/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
   throw Error('Invalid audio source');
  const expected=o.bytes;
  if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||expected>MAX_BYTES))throw Error('audio-storage-limit');
@@ -32,7 +32,7 @@ function start(o){
    if(['audio/mp4','audio/x-m4a'].indexOf(mime)<0||r.headers['content-encoding']&&r.headers['content-encoding']!=='identity'){finish(Error('Invalid audio response'));return;}
    if(r.headers['content-length']!==undefined){
     const value=String(r.headers['content-length']);declared=Number(value);
-    if(!/^\\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(Error('Invalid audio length'));return;}
+    if(!/^\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(Error('Invalid audio length'));return;}
    }
    activity();
    r.on('data',chunk=>{

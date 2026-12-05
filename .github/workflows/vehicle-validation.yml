@@ -1,0 +1,33 @@
+name: V4 vehicle validation source
+on:
+  push:
+    branches: [store-v4-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source-only candidate and stable app exclusion
+        run: |
+          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'4.0.0')"
+          python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+          node tests/mgu-readiness.js
+          node tests/hud-visibility.js
+      - name: Require actual SDK for installation build
+        run: |
+          test ! -f oap-sdk/index.js
+          if python3 kit/tools/build.py tubehaus_mgu_check > "$RUNNER_TEMP/build.log" 2>&1; then
+            echo "Unexpected real build without SDK"; exit 1
+          fi
+          grep -F 'BMW oap-sdk is missing' "$RUNNER_TEMP/build.log"

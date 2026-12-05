@@ -1,7 +1,7 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V4.0 Desenvolvimento",
-  "description": "Candidata integrada de áudio, vídeo, DKOMBI e HUD para ensaios em bancada; não distribuída.",
+  "title": "TubeHaus MGU V4.0 Validação",
+  "description": "Validação no veículo estacionado: interface, pesquisa, teste de som e diagnóstico de pré-requisitos. Vídeo e cartões físicos requerem integração nativa ainda não disponível.",
   "version": "4.0.0",
   "vendor": "custom",
   "loggingId": "OATH",
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V4.0 Desenvolvimento",
+      "title": "TubeHaus MGU V4.0 Validação",
       "buttons": [],
       "bar": false,
       "chrome": true,

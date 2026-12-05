@@ -28,8 +28,7 @@
       ]
     },
     "exclude": [
-      "tubehaus_mgu",
-      "tubehaus_mgu_check"
+      "tubehaus_mgu"
     ]
   },
   "components": [

@@ -1,2 +1,2 @@
 'use strict';
-module.exports='V4.0-dev';
+module.exports='V4.0 Validação';

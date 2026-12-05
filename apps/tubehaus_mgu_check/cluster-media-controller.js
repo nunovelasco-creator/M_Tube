@@ -1,0 +1,43 @@
+'use strict';
+// Owns only the two overlay layers created by this app. A transport adapter
+// must positively confirm that a conservative destination rectangle is free.
+const model=require('./cluster-media'),card=require('./cluster-media-card');
+function create(o){
+ const targets=['panel','hud'], layers={};
+ let closed=false;
+ function drop(target){
+  if(!layers[target])return;
+  const id=layers[target].id;
+  delete layers[target];
+  try{o.output.drop(id);}catch(e){}
+ }
+ function update(prefs,session,art){
+  if(closed)return;
+  for(const target of targets){
+   try{
+    const track=model.content(prefs,target,session);
+    const scene=track&&o.output.scene(target);
+    const rect=scene&&model.box(target,scene,prefs);
+    if(!rect||o.output.canShow(target,rect)!==true){drop(target);continue;}
+    const picture=art&&art.id===track.id?art.image:null;
+    const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
+    const frame=JSON.stringify([track.id,track.title,track.artist,track.duration,Math.floor(track.position/2),track.cover,track.shadow,track.progress,picture&&art.version]);
+    let l=layers[target];
+    if(l&&l.geometry!==geometry){drop(target);l=null;}
+    if(!l){
+     const id=o.output.create(target,rect);
+     if(!id)continue;
+     l=layers[target]={id:id,geometry:geometry,frame:null};
+    }
+    if(l.frame!==frame){
+     const canvas=card.render(o.Canvas,rect.w,rect.h,track,picture);
+     if(o.output.canShow(target,rect)!==true||o.output.draw(l.id,canvas.d)!==true){drop(target);continue;}
+     l.frame=frame;
+    }
+   }catch(e){drop(target);}
+  }
+ }
+ function close(){closed=true;targets.forEach(drop);}
+ return {update:update,close:close};
+}
+module.exports={create:create};

@@ -1,6 +1,7 @@
 'use strict';
 // A source-injected platform contract, not discovered from files, environment,
 // or renderer events. Passing a socket/client alone is deliberately insufficient.
+const {routeState}=require('./hud-route-state');
 const output=require('./cluster-media-output'),controller=require('./cluster-media-controller');
 function create(ports,Canvas,clock){
  if(!ports||ports.verified!==true||typeof ports.grant!=='function'||typeof Canvas!=='function')return null;
@@ -10,12 +11,14 @@ function create(ports,Canvas,clock){
  // change notification. Renderer focus/idle events cannot vouch for route guidance.
  let stopNav=null,navReady=false;
  const nav=ports.hudNavigation;
+ const readNav=nav&&typeof nav.snapshot==='function'?()=>routeState(nav.snapshot()):
+    nav&&typeof nav.state==='function'?()=>nav.state():null;
  function hudFree(){
-  try{return navReady&&nav.state()==='free';}catch(e){return false;}
+  try{return navReady&&readNav()==='free';}catch(e){return false;}
  }
  const transport=output.create(client,(target,rect)=>(target!=='hud'||hudFree())&&ports.grant(target,rect)===true);
  const cards=controller.create({Canvas:Canvas,output:transport}),timers=clock||{set:setInterval,clear:clearInterval};
- if(nav&&typeof nav.state==='function'&&typeof nav.subscribe==='function'){
+ if(readNav&&typeof nav.subscribe==='function'){
   try{
    const unsubscribe=nav.subscribe(()=>{if(!hudFree())cards.hideHud();});
    if(typeof unsubscribe==='function'){stopNav=unsubscribe;navReady=true;}

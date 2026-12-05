@@ -37,4 +37,11 @@ nav='offline';listener();assert.deepEqual(visible(),['panel'],'loss of nav statu
 nav='free';listener();interruption=true;tick();
 assert.deepEqual(visible(),['panel'],'a turn during pixel upload cannot expose the overlay');
 b.close();assert.equal(listener,null);assert.deepEqual(visible(),[]);
+const snapshot={fresh:true,guidance:'INACTIVE',provider:'NONE',carPlay:false,androidAuto:false};
+b=bind({...base,hudNavigation:{
+ snapshot:()=>snapshot,subscribe(cb){listener=cb;return ()=>{listener=null;};}
+}});
+tick();assert.deepEqual(visible(),['panel','hud']);
+snapshot.androidAuto=true;listener();assert.deepEqual(visible(),['panel'],'projected route wins with BMW state inactive');
+b.close();
 console.log('Navigation priority: immediate removal and independent DKOMBI, safe defaults and cleanup.');

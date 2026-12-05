@@ -33,3 +33,5 @@ Esta alternativa poderia alimentar o widget multimédia original sem reservar um
 ## Regra de prioridade no HUD
 
 A 3.5.1 só apresenta o cartão se, além da autorização existente para a área, o fornecedor de navegação validado confirmar espaço livre e notificar alterações. Orientação ativa, perda de ligação ou estado desconhecido retiram o HUD sem desligar o cartão DKOMBI. O estado «idle» do renderer não substitui essa confirmação. O teste de software injeta o fornecedor; ainda não há fornecedor confirmado no ponto de entrada do G31.
+
+O [código do Redline](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/redline/nav.js) distingue navegação BMW, CarPlay e Android Auto: o estado BMW pode ficar inativo enquanto há uma rota projetada. O normalizador da TubeHaus exige estados recentes dos três e não deduz espaço livre a partir de dados em falta. Este teste não confirma disponibilidade do serviço nem autorização de desenho no G31.

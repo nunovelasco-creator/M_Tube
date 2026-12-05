@@ -1,11 +1,11 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V5 Validação",
+  "title": "M_Tube",
   "description": "Diagnostico de resposta HTTP de streaming, sem alterar os formatos aceites. Validacao estacionada; HUD e DKOMBI mantidos.",
   "version": "5.0.2",
   "vendor": "custom",
   "loggingId": "OATH",
-  "iconGlyph": "TH",
+  "iconGlyph": "MT",
   "mguHmi": [
     "ID7"
   ],
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V5 Validação",
+      "title": "M_Tube",
       "buttons": [],
       "bar": false,
       "chrome": true,

@@ -13,8 +13,8 @@ function umpInt(buf,i){
  for(let j=1;j<n;j++){value+=buf[i+j]*scale;scale*=256;}
  return [value,i+n];
 }
-function header(buf){
- let i=0,id=null,itag=null,offset=null,init=null;
+function header(buf,expectedVideoId){
+ let i=0,id=null,itag=null,offset=null,init=null,videoId=null,length=null;
  function varint(){
   const start=i;let v=0;
   for(let n=0;n<10&&i<buf.length;n++){
@@ -27,13 +27,20 @@ function header(buf){
  while(i<buf.length){
   const key=varint()[0],field=Math.floor(key/8),wire=key%8;
   if(!Number.isSafeInteger(key)||field<1||field>0x1fffffff)throw Error('sabr-malformed-header');
-  if(field===1||field===3||field===6||field===8){
+  if(field===2){
+   if(wire!==2||videoId!==null)throw Error('sabr-malformed-video-id');
+   const n=varint()[0];
+   if(n!==11||n>buf.length-i)throw Error('sabr-malformed-video-id');
+   videoId=buf.toString('latin1',i,i+n);i+=n;
+   if(!/^[A-Za-z0-9_-]{11}$/.test(videoId)||expectedVideoId&&videoId!==expectedVideoId)throw Error('sabr-video-id-mismatch');
+  }else if(field===1||field===3||field===6||field===8||field===14){
    if(wire!==0)throw Error('sabr-malformed-header');
    const value=varint()[0];
    if(!Number.isSafeInteger(value))throw Error('sabr-invalid-track');
    if(field===1){if(id!==null)throw Error('sabr-duplicate-field');id=value;}
    else if(field===3){if(itag!==null)throw Error('sabr-duplicate-field');itag=value;}
    else if(field===6){if(offset!==null)throw Error('sabr-duplicate-field');offset=value;}
+   else if(field===14){if(length!==null||value<1||value>MAX_TOTAL)throw Error('sabr-segment-length');length=value;}
    else{if(init!==null||value>1)throw Error('sabr-invalid-init');init=value===1;}
   }else if(wire===0)varint();
   else if(wire===1)i+=8;
@@ -44,27 +51,29 @@ function header(buf){
  }
  if(id===null||id>255||itag===null||itag<1||itag>0x7fffffff)throw Error('sabr-invalid-track');
  if(init&&offset!==null&&offset!==0)throw Error('sabr-invalid-init');
- return {id:id,itag:itag,offset:init?0:offset};
+ return {id:id,itag:itag,offset:init?0:offset,length:length};
 }
-function create(){
+function create(expectedVideoId){
  const input=queue.createFrameBuffer(MAX_PART+10), active=new Map(), ready=[];
  let count=0,pending=null,finished=false;
  function part(type,body){
   if(type===PART.ENCRYPTED||type===PART.PROTECTION||type===PART.REDIRECT||type===PART.ERROR)throw Error('sabr-server-control');
   if(type===PART.HEADER){
    if(body.length>4096||active.size>=32)throw Error('sabr-header-limit');
-   const h=header(body);
+   const h=header(body,expectedVideoId);
    if(active.has(h.id))throw Error('sabr-duplicate-header');
-   active.set(h.id,{itag:h.itag,offset:h.offset,chunks:[],bytes:0});return;
+   active.set(h.id,{itag:h.itag,offset:h.offset,length:h.length,chunks:[],bytes:0});return;
   }
   if(type!==PART.DATA&&type!==PART.END)return;
   const seg=active.get(body[0]);
   if(!seg||body.length===0)throw Error('sabr-orphan-part');
   if(type===PART.DATA){
    if(body.length===1||seg.chunks.length>=1024)throw Error('sabr-fragment-limit');
+   if(seg.length!==null&&seg.bytes+body.length-1>seg.length)throw Error('sabr-segment-length');
    seg.chunks.push(body.slice(1));seg.bytes+=body.length-1;return;
   }
   if(body.length!==1||!seg.bytes||ready.length>=512)throw Error('sabr-invalid-end');
+  if(seg.length!==null&&seg.bytes!==seg.length)throw Error('sabr-segment-length');
   active.delete(body[0]);ready.push(seg);
  }
  function drain(){

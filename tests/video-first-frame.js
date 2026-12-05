@@ -19,15 +19,15 @@ async function run(){
  function track(map,codec){
   return cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-i',file,'-map',map,'-c',codec,'-movflags','frag_keyframe+empty_moov','-f','mp4','-']);
  }
- const initial={height:360,fps:25,container:'mp4',codec:'h264'};
+ const initial={sabrVideoId:'DemoVideo01',height:360,fps:25,container:'mp4',codec:'h264'};
  if(sabrMode){
   const v=track('0:v:0','copy'),a=track('0:a:0','copy');
   function varint(n){const b=[];while(n>=128){b.push((n%128)+128);n=Math.floor(n/128);}return [...b,n];}
   function split(b){for(let i=0;i<b.length;i+=b.readUInt32BE(i)){
    if(b.toString('ascii',i+4,i+8)==='moof')return [b.slice(0,i),b.slice(i)];
   }throw Error('Missing fragmented MP4');}
-  function segment(header,tag,offset,data,init){
-   return Buffer.concat([wrap(20,[8,header,24,...varint(tag),48,...varint(offset),64,init?1:0]),
+  function segment(header,tag,offset,data,init,declared=data.length,videoId=initial.sabrVideoId){
+   return Buffer.concat([wrap(20,[8,header,24,...varint(tag),48,...varint(offset),64,init?1:0,112,...varint(declared),18,11,...Buffer.from(videoId)]),
     wrap(21,Buffer.concat([Buffer.from([header]),data])),wrap(22,[header])]);
   }
   const [vi,vm]=split(v),[ai,am]=split(a);
@@ -43,6 +43,13 @@ async function run(){
   const mediaBeforeInit=Buffer.concat([segment(1,18,0,Buffer.concat([vm,vi]),false),segment(2,140,0,a,false)]);
   for(const [wrong,error] of [[wrongTrack,/wrong track type/],[mediaBeforeInit,/fragment before initialization/]]){
    assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),error);
+  }
+  for(const [segmentBytes,error] of [
+   [segment(1,18,0,v,false,v.length+1),/segment-length/],
+   [segment(1,18,0,v,false,v.length-1),/segment-length/],
+   [segment(1,18,0,v,false,v.length,'dQw4w9WgXcQ'),/video-id-mismatch/]
+  ]){
+   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[Buffer.concat([segmentBytes,segment(2,140,0,a,false)])]},root,()=>true),error);
   }
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   networkReply=input;

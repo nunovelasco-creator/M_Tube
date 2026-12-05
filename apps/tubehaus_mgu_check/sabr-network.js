@@ -45,7 +45,7 @@ function select(html,id,quality){
  const config=Buffer.from(encoded.replace(/-/g,'+').replace(/_/g,'/'),'base64');
  if(!config.length)throw Error('Empty SABR configuration');
  return {endpoint:u.href,body:Buffer.concat([uint(4,'0'),bytes(5,config),bytes(16,format(a)),bytes(17,format(v))]),
-  source:{sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
+  source:{sabrVideoId:id,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
 }
 function startup(id,o){
  let cancelled=false,current=null;

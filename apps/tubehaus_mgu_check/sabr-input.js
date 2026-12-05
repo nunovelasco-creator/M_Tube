@@ -6,7 +6,7 @@ function stage(source,dir,allowed){
  const tracks=source&&source.sabrTracks;
  if(!tracks||source.container!=='mp4'||source.codec!=='h264'||!Number.isInteger(tracks.video)||!Number.isInteger(tracks.audio)||
     tracks.video<1||tracks.audio<1||tracks.video===tracks.audio||!Array.isArray(source.sabrResponse)||source.sabrResponse.length<1||source.sabrResponse.length>4096)throw Error('SABR media selection unavailable');
- const parser=reader.create();const check=()=>{if(!allowed())throw Error('SABR session closed');};
+ const parser=reader.create(source.sabrVideoId);const check=()=>{if(!allowed())throw Error('SABR session closed');};
  source.sabrResponse.forEach(chunk=>{check();parser.push(chunk);});
  const chunks=parser.finish(),video=chunks.filter(x=>x.itag===tracks.video),audio=chunks.filter(x=>x.itag===tracks.audio);
  function mp4(parts,handler){

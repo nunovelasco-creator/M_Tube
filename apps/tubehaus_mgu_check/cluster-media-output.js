@@ -3,7 +3,7 @@
 // A per-target grant from the host is mandatory before creating a layer.
 function create(client,grant){
  const refs=new Map(),yielded=new Set();
- let closed=false;
+ let closed=false, connectionGeneration=0;
  function scene(target){
   if(closed||!client.ready||client.backend!=='id7'||!['panel','hud'].includes(target))return null;
   const found=String(client.targets||'').split(',').map(x=>/^\s*(panel|hud):(\d{2,4})x(\d{2,4})\s*$/.exec(x)).find(x=>x&&x[1]===target);
@@ -18,7 +18,7 @@ function create(client,grant){
  }
  function drop(id){if(!refs.delete(id))return;client.drop(id);}
  function discard(id){try{drop(id);}catch(e){}}
- function disconnect(){yielded.clear();for(const id of refs.keys())discard(id);}
+ function disconnect(){connectionGeneration++;yielded.clear();for(const id of refs.keys())discard(id);}
  // These renderer events can only deny an existing host grant, never issue one.
  function onTarget(target,state,holder,reason,guideDisabled,disabled){
   if(target!=='panel'&&target!=='hud')return;
@@ -35,9 +35,16 @@ function create(client,grant){
   if(!canShow(target,rect))return 0;
   const r={...rect},originalScene=scene(target);
   if(!originalScene)return 0;
+  const generation=connectionGeneration;
   const id=client.image({target:target,klass:'overlay',x:r.x,y:r.y,w:r.w,h:r.h,iw:r.w,ih:r.h,
    visible:0,yield:1,exclusive:0,contend:0,prewarm:0,preload:0});
-  if(!id)return 0;refs.set(id,{target:target,rect:r,scene:originalScene});return id;
+  if(!id)return 0;
+  const layer={target:target,rect:r,scene:originalScene};
+  refs.set(id,layer);
+  if(generation!==connectionGeneration||!validScene(layer)||!canShow(target,r)||refs.get(id)!==layer){
+   discard(id);return 0;
+  }
+  return id;
  }
  function validScene(l){
   const cur=scene(l.target);

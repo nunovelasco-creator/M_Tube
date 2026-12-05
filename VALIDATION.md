@@ -39,3 +39,7 @@ A posição é a do adaptador ativo, não um contador gráfico. A duração real
 ## Temporizador exclusivamente HUD
 
 A preferência `hudMediaVisibility` (sempre, 5/10/15/20/30/60 segundos) limita unicamente o HUD por reprodução. O DKOMBI não tem temporizador: mantém o cartão e a barra de progresso enquanto a sessão toca, mesmo após expiração do HUD ou navegação para outro menu, se o destino DKOMBI estiver ativo e o renderer BMW autorizar a camada. Uma faixa nova rearma o HUD; perder foco visual, alterar posição ou atualizar os metadados não rearma o mesmo cartão. Os dois destinos libertam as respetivas camadas ao terminar a sessão/Shutdown. Regressão adicional verifica a mesma camada DKOMBI durante mais 60 segundos depois de expirar o HUD.
+
+## Visual polish and public previews
+
+Carbon theme now uses graphite bevels and red focus/selection accents. Existing control geometry, sidebar compaction, and permanent Settings are unchanged. Public English guide and gallery differentiate intended features from qualified results. The gallery workflow renders real UI code with offline sample data; it is not a live playback test.

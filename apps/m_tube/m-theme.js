@@ -36,15 +36,15 @@ function cornerMark(cv,x,y){
  });
 }
 function raised(cv,b,o){
- const x=b.x,y=b.y,w=b.w,h=b.h,r=10,accent=o.focus||b.active;
- const rim=o.focus?'#68d2ff':b.active?'#408eb7':o.light?'#9aaec0':'#485e75';
+ const x=b.x,y=b.y,w=b.w,h=b.h,r=10,accent=o.focus||b.active,graphite=o.graphite&&!o.light;
+ const rim=graphite?(o.focus?'#ff5368':b.active?'#e52b43':'#4a5058'):(o.focus?'#68d2ff':b.active?'#408eb7':o.light?'#9aaec0':'#485e75');
  // Keep both the shadow and bevel inside the hit area.
  round(cv,x,y+3,w,h-3,r,o.light?'#aab8c7':'#06090e');
  round(cv,x,y,w,h-3,r,rim);
  const i=o.focus?3:1;
- const top=o.light?(accent?'#e4f6ff':'#fbfdff'):(accent?'#315875':'#304158');
- const mid=o.light?(accent?'#d0e7f6':'#eaf0f6'):(accent?'#213c53':'#222f40');
- const low=o.light?'#b8c9da':accent?'#162b41':'#101924';
+ const top=graphite?(accent?'#493035':'#343c45'):o.light?(accent?'#e4f6ff':'#fbfdff'):(accent?'#315875':'#304158');
+ const mid=graphite?(accent?'#242025':'#1c2229'):o.light?(accent?'#d0e7f6':'#eaf0f6'):(accent?'#213c53':'#222f40');
+ const low=graphite?'#090c10':o.light?'#b8c9da':accent?'#162b41':'#101924';
  round(cv,x+i,y+i,w-2*i,h-3-2*i,r-i,mid);
  if(typeof cv.card==='function')cv.card(x+i,y+i,w-2*i,h-3-2*i,r-i,[[0,top],[.35,mid],[1,low]]);
  if(o.material&&o.material(x+6,y+5,w-12,h-14)){

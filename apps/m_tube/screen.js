@@ -155,7 +155,7 @@ function createScreen(o){
   const light=prefs.theme==='light',ink=light?'#17283b':'#f3f6fb',quiet=light?'#456079':'#9eb3cc';
   const base=light?'#e1e8f0':'#101722',surface=light?'#fbfdff':'#192536';
   if(prefs.theme==='carbon'){if(!texture.draw(cv,W,bottom,prefs.backgroundStyle))cv.fillRect(0,0,W,bottom,base);}else cv.fillRect(0,0,W,bottom,base);
-  cv.fillRect(0,top,W,pageY(72)-top,'#0e1623');
+  cv.fillRect(0,top,W,pageY(72)-top,prefs.theme==='carbon'?'#0c1015b8':'#0e1623');
   // No fixed rail backing: the selected wallpaper fills gaps and hidden shortcuts.
   cv.fillRect(246,pageY(144),1320,1,light?'#bacddd':'#34475d');
   ['#51b7e7','#2654a9','#e52b43'].forEach((c,i)=>cv.fillRect(26+i*30,pageY(71),28,3,c));
@@ -196,10 +196,10 @@ function createScreen(o){
    const catCard=inSettings&&b.id.indexOf('settings-')===0&&b.detail;
    const optionCard=inSettings&&b.id.indexOf('option-')===0;
    const rail=b.id.indexOf('rail-')===0;
-   theme.raised(cv,b,{focus:focus,light:light,material:!rail&&prefs.theme==='carbon'?(x,y,w,h)=>texture.preview(cv,prefs.backgroundStyle,x,y,w,h):null});
+   theme.raised(cv,b,{focus:focus,light:light,graphite:prefs.theme==='carbon',material:!rail&&prefs.theme==='carbon'?(x,y,w,h)=>texture.preview(cv,prefs.backgroundStyle,x,y,w,h):null});
    const mark=()=>theme.cornerMark(cv,b.x+9,b.y+6);
    if(b.id==='video-window'){cv.fillRect(b.x+5,b.y+5,b.w-10,b.h-12,'#000000');o.drawVideo(cv,{x:b.x+5,y:b.y+5,w:b.w-10,h:b.h-12});mark();return;}
-   if(rail&&b.active)theme.round(cv,b.x+5,b.y+16,3,b.h-25,2,'#67c9f8');
+   if(rail&&b.active)theme.round(cv,b.x+5,b.y+16,3,b.h-25,2,prefs.theme==='carbon'?'#e52b43':'#67c9f8');
    if(catCard){
     mark();
     label(b.label,b.x+17,b.y+b.h*.49,25,ink);

@@ -70,6 +70,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: robertnisipeanu/idrive-apps
+          ref: ac2f081406b5b23180cb8913b15a16a115306643
+          path: upstream-cluster
+          persist-credentials: false
       - name: Real browser progressive playback (sandbox retained)
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
@@ -80,7 +86,7 @@ jobs:
           fi
           test -x "$TUBEHAUS_CHROMIUM"
           node tests/browser/progressive.js
-          node tests/browser/session.js
+          TUBEHAUS_CLUSTER_CLIENT="$PWD/upstream-cluster/native/cluster-render/js/cluster_render_client.js" node tests/browser/session.js
           node tests/browser/session.js --adaptive
           node tests/browser/session.js --adaptive --vp9
           node tests/browser/session.js --adaptive --av1

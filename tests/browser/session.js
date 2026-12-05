@@ -43,12 +43,42 @@ const native=create({oemSurface:{verified:true,canPresentVideo:()=>perm},rendere
  browser:{verified:true,binary:process.env.TUBEHAUS_CHROMIUM||'/usr/bin/google-chrome',ffmpeg:process.env.TUBEHAUS_FFMPEG||'/usr/bin/ffmpeg',width:480,height:270,audioPort,transport,
   source:(item,allowed)=>{assert(allowed());resolveCalls++;return {promise:Promise.resolve(adaptive?{url:'https://fixture.googlevideo.com/videoplayback?video=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?audio=1',codec:codec,container:container}:{muxed:true,url:'https://fixture.googlevideo.com/videoplayback'}),cancel(){}};},
   diagnostic:line=>process.stderr.write(line)}});
+let cluster=null,client=null,clusterWire=[],latest=new Map(),painted=new Map(),hudAllowed=true;
+const clusterPath=process.env.TUBEHAUS_CLUSTER_CLIENT;
+const Canvas=require('../../kit/runtime/canvas').Canvas;
+const mediaModel=require(appPath+'cluster-media'),card=require(appPath+'cluster-media-card');
+const prefs=require(appPath+'settings-model').values({clusterMediaDestination:'both',hudCover:'on',hudShade:'on',hudProgress:'on',kombiCover:'on',kombiShade:'on',kombiProgress:'on'});
+const art={id:'DemoVideo01',version:1,image:{w:2,h:2,data:new Uint8Array([255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255])}};
+function send(ev){const b=Buffer.from(JSON.stringify(ev)),head=Buffer.alloc(5);head.writeUInt32LE(b.length+1);head[4]=74;client._data(Buffer.concat([head,b]));}
+if(clusterPath){
+ const {ClusterRender}=require(path.resolve(clusterPath));
+ client=new ClusterRender('tubehaus_browser_test');client.connected=true;
+ client.sock={write(data){let b=data;while(b.length>=5){
+  const n=b.readUInt32LE(),type=b[4],body=b.subarray(5,n+4);b=b.subarray(n+4);
+  if(type===74){const m=JSON.parse(body);clusterWire.push(m);if(m.op==='layer')latest.set(m.ref,m.target);if(m.op==='drop'){painted.delete(latest.get(m.ref));latest.delete(m.ref);}}
+  else if(type===70){const id=body.readUInt32LE(0);painted.set(latest.get(id),Buffer.from(body.subarray(14)));}
+ }return true;},destroy(){}};
+ const output=require(appPath+'cluster-media-output').create(client,(t,r)=>t==='panel'||hudAllowed);
+ cluster=require(appPath+'cluster-media-controller').create({Canvas,output});
+ send({ev:'hello',backend:'id7',targets:'panel:1920x720,hud:800x480'});
+ cluster.closeAll=()=>{cluster.close();output.close();client.close();};
+}
 const session=createSession({nativePresentation:native,openAudio:()=>{throw Error('audio must not restart');}});
+function refresh(){if(cluster)cluster.update(prefs,session.snapshot(),art);}
+function assertCards(){const snap=session.snapshot();assert(snap.duration>15);
+ for(const t of ['hud','panel']){
+  const rect=mediaModel.box(t,t==='hud'?{w:800,h:480}:{w:1920,h:720},prefs);
+  const c=mediaModel.content(prefs,t,snap);
+  assert(c.duration>15&&c.title==='Faixa');
+  const expected=Buffer.from(card.render(Canvas,rect.w,rect.h,c,art.image).d);
+  assert(painted.get(t)&&painted.get(t).equals(expected),t+' actual wire frame matches playback state');
+ }
+}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){if(fn())return;if(session.snapshot().state==='error')throw Error('session: '+session.snapshot().error);await wait(100);}throw Error(label);}
 (async()=>{
  try{
-  const item={id:'DemoVideo01',title:'Faixa',author:'Artista'};assert(await session.play([item],item.id,'video'));
+  const item={id:'DemoVideo01',title:'Faixa',author:'Artista',seconds:99};assert(await session.play([item],item.id,'video'));
   const cv={video(){draws++;}},rect={x:0,y:0,w:640,h:360};
   await until(()=>session.drawVideo(cv,rect)&&pcm>32000&&nonzero&&session.snapshot().position>.25,'progressive picture + nonzero PCM');
   assert(served<totalBytes,'playback begins before media is fully received: '+served+'/'+totalBytes);console.log((adaptive?'Adaptive '+codec:'Muxed')+' first picture and sound at '+served+'/'+totalBytes+' unique media bytes');
@@ -56,11 +86,15 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   const y=buf.slice(64+buf.readUInt32LE(20)*480*270*3/2,64+buf.readUInt32LE(20)*480*270*3/2+480*270);
   assert(y.some(x=>x!==16),'shared picture is not black');
   assert(session.drawVideo(cv,{x:0,y:0,w:1280,h:720}));assert.equal(opens,1);assert.equal(resolveCalls,1);
+  if(cluster){refresh();await until(()=>painted.has('hud')&&painted.has('panel'),'both cluster targets');assertCards();
+   send({ev:'target',target:'hud',state:'parked',holder:'stock',reason:'native notification'});assert(!painted.has('hud'));assert(painted.has('panel'));
+   send({ev:'target',target:'hud',state:'idle',holder:'none'});refresh();await until(()=>painted.has('hud'),'HUD resumes after release');assertCards();}
   const before=pcm,position=session.snapshot().position;perm=false;await session.hide();
   assert.equal(session.snapshot().kind,'audio');assert.equal(record.videoById.size,0);assert(!session.drawVideo(cv,rect));
   await until(()=>pcm>before+16000&&session.snapshot().position>position,'same session audio continues without video');
   assert.equal(opens,1);assert.equal(resolveCalls,1);
-  await session.shutdown();assert.equal(routeStops,1);assert.deepStrictEqual(fs.readdirSync(root).sort(),adaptive?['audio.m4a','media.mp4','picture.'+container]:['media.mp4']);
+  if(cluster){refresh();await wait(100);assertCards();}
+  await session.shutdown();if(cluster){refresh();assert.equal(painted.size,0);}assert.equal(routeStops,1);assert.deepStrictEqual(fs.readdirSync(root).sort(),adaptive?['audio.m4a','media.mp4','picture.'+container]:['media.mp4']);
   console.log('Real Chromium + TubeHaus session: progressive non-black I420, '+pcm+' PCM bytes including nonzero samples, one session across fullscreen and hide, audio continued, cleanup passed.');
- }finally{await session.shutdown();fs.rmSync(root,{recursive:true,force:true});}
+ }finally{await session.shutdown();if(cluster)cluster.closeAll();fs.rmSync(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

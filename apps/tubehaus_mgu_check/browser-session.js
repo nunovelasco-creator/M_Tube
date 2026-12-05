@@ -8,7 +8,7 @@ function start(o){
     typeof o.source!=='function'||typeof o.redraw!=='function')throw Error('browser-native-ports-unavailable');
  const w=o.width,h=o.height;
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<16||h<16||w>1280||h>720||w%2||h%2)throw Error('browser-frame-size');
- let stopped=false,retired=false,why='stopped',request=null,media=null,browser=null,surface=null,route=null,position=null,started=false,timer=null,wake;
+ let stopped=false,retired=false,why='stopped',request=null,media=null,browser=null,surface=null,route=null,position=null,duration=null,started=false,timer=null,wake;
  const cancelled=new Promise(r=>{wake=r;});
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const pictureAllowed=()=>{try{return audioAllowed()&&!retired&&o.allowed()===true;}catch(e){return false;}};
@@ -62,6 +62,7 @@ function start(o){
     if(p.dropped)throw Error('browser-audio-buffer-overrun');
     if(p.pcm.length&&route.write(p.pcm)!==true)throw Error('browser-audio-write-failed');
     position=p.position;
+    if(Number.isFinite(p.duration)&&p.duration>0)duration=p.duration;
     if(p.frame&&surface&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');o.redraw();}
     if(p.ended){stop('ended');break;}
     await tick();
@@ -75,7 +76,7 @@ function start(o){
   }
   return {reason:why};
  })();
- return {done:done,stop:stop,position:()=>position,ownsAudioFocus:()=>started&&owns(),
+ return {done:done,stop:stop,position:()=>position,duration:()=>duration,ownsAudioFocus:()=>started&&owns(),
   retainAudio:retainAudio,unpresent:()=>{if(surface)surface.unpresent();},
   draw:(cv,r)=>!!(surface&&pictureAllowed()&&owns()&&surface.draw(cv,r.x,r.y,r.w,r.h))};
 }

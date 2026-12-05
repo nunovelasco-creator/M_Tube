@@ -6,6 +6,12 @@ let prefs=m.values({clusterMediaDestination:'both',kombiShade:'on',hudProgress:'
 assert.deepEqual([c.content(prefs,'panel',session).ratio,c.content(prefs,'panel',session).shadow],[.25,true]);
 assert.deepEqual([c.content(prefs,'hud',session).progress,c.content(prefs,'hud',session).cover],[false,true]);
 assert.equal(c.content(prefs,'hud',{...session,position:null}),null);
+assert.equal(c.content(prefs,'panel',{...session,duration:60}).ratio,.5);
+assert.equal(c.content(prefs,'hud',{...session,duration:60}).duration,60);
+for(const x of [-120,0,120])for(const y of [-120,0,120])for(const size of ['40%','60%','120%']){
+ const r=c.box('hud',{w:800,h:480},{...prefs,hudMediaX:String(x),hudMediaY:String(y),hudMediaSize:size});
+ assert(r.x>=120&&r.y>=100&&r.x+r.w<=605&&r.y+r.h<=310,'HUD physical safe area');
+}
 assert.equal(c.content(prefs,'panel',{...session,item:{...session.item,localProbe:true}}),null);
 assert.equal(c.content(prefs,'panel',{...session,state:'idle'}),null);
 assert.equal(c.content(m.values({clusterMediaDestination:'hud'}),'panel',session),null);

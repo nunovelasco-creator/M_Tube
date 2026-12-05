@@ -48,3 +48,9 @@ O motor de browser integrado suporta nesta fase MP4 A/V muxado fornecido por um 
 adaptive-browser-relay recebe duas pistas diretas autorizadas, mantém os dois relays HTTPS independentes e faz remux progressivo com FFmpeg para MP4 fragmentado. Chromium descodifica a saída; a sessão, o renderer I420 e o PCM são os mesmos da fonte combinada. O transporte é local, limitado a uma leitura da saída e com cancelamento dos dois inputs. Não implementa seek no MP4 fragmentado, ABR dinâmico nem SABR.
 
 A seleção de qualidade continua a preferir a maior variante compatível e respeita a escolha manual. browser-direct-source aceita apenas metadados diretos e usa o resolver existente. Recusas, metadados segmentados ou desconhecidos não provocam tentativa de outro caminho. Os ensaios usam fixtures geradas e transporte simulado, não streams reais de YouTube. Os testes H.264/AAC em pistas distintas e combinadas passaram no run 47552270457; cobertura VP9/AV1 adicionada nesta revisão. Nenhuma ativação de produção ou contrato físico foi presumido.
+
+## Projeção e relógio comum
+
+HUD 800x480: o cartão fica contido na janela superior de projeção documentada pelo Redline (x 120–605, y 100–310), fora da área de velocidade documentada a partir de y 320. O tamanho e a posição continuam ajustáveis dentro destes limites; a geometria real do G31 ainda não foi medida. DKOMBI usa o cartão na zona direita da cena panel, de acordo com a referência Music Assistant. O estado inclui a duração efetiva reportada pelo browser quando disponível; caso contrário usa os metadados. O relógio de ambos os cartões usa a mesma sessão e atualiza em segundos.
+
+A validação combinada usa o cliente original cluster-render fixado à revisão ac2f081406b5b23180cb8913b15a16a115306643 e um socket de serviço simulado. Não substitui os contratos de apresentação, instalação ou arbitragem reais e não implica que o HUD ou DKOMBI físicos tenham mostrado a imagem.

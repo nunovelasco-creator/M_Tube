@@ -19,7 +19,10 @@ function create(signals,clock){
   const now=timers.now(),out={fresh:true};
   for(let i=0;i<watches.length;i++){
    const {handle,values}=watches[i];
-   if(!handle||handle.available!==true||handle.error){values.clear();out.fresh=false;continue;}
+   // A watch may emit its initial value before resolving its handle. Keep
+   // that value while setup is pending; it is not eligible until available.
+   if(!handle){out.fresh=false;continue;}
+   if(handle.available!==true||handle.error){values.clear();out.fresh=false;continue;}
    for(const name of Object.values(SOURCES[i][2])){
     const entry=values.get(name);
     if(!entry||now-entry.at<0||now-entry.at>4000){out.fresh=false;continue;}

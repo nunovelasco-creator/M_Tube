@@ -9,7 +9,7 @@ function create(ports,Canvas,load){
  function wantsBoth(){
   try {return app&&app.data().prefs.clusterMediaDestination==='both';}catch(e){return false;}
  }
- function refresh(){if(app&&!closed&&wantsBoth())try{app.refreshCluster();}catch(e){}}
+ function refresh(){if(app&&!closed)try{app.refreshCluster();}catch(e){}}
  function start(next){
   if(!host.start(next))return false;
   app=next;

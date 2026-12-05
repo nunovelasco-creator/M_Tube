@@ -25,10 +25,11 @@ const ctx={signals:{watch:async(iface,instance,handlers)=>{for(const k of Object
  const tick=()=>host.controller.update(prefs,snap);
  host.start({data:()=>({prefs}),refreshCluster:tick});
  for(let i=0;i<20;i++)await Promise.resolve();
- tick();assert.equal(layers.size,2);assert.equal(painted.size,2);
+ tick();assert.deepStrictEqual(Array.from(layers.values()).map(l=>l.target).sort(),['hud','panel']);assert.equal(painted.size,2);
  const hud=Array.from(layers).find(([id,o])=>o.target==='hud')[0];
  client.emit('target','hud','parked','stock','stock popup',false,false);assert(!layers.has(hud));assert.equal(layers.size,1);
  tick();assert.equal(layers.size,1);
+ client.emit('target','hud','idle','none','',false,false);tick();assert.equal(layers.size,2);
  host.close();assert.equal(layers.size,0);
  console.log('Production cluster service request: both real protocol targets requested using documented dimensions, stock yield and cleanup verified against mock service.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

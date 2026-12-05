@@ -4,7 +4,8 @@
 const USE_CASE='02076b22-d19b-4aef-9e8c-0d7305d8b88c';
 function spell(app,title){
  if(!app||typeof app.getUseCaseFactory!=='function')return Promise.reject(Error('Native keyboard unavailable'));
- return new Promise((resolve,reject)=>{
+ let cancel=()=>{};
+ const promise=new Promise((resolve,reject)=>{
   let proxy=null,subscription=null,finished=false,value='',timer=null;
   function end(err,result){
    if(finished)return;
@@ -13,6 +14,7 @@ function spell(app,title){
    if(proxy&&id!==null)Promise.resolve().then(()=>proxy.notify.unsubscribe(id)).catch(()=>{});
    if(err)reject(err);else resolve(result);
   }
+  cancel=()=>end(null,null);
   timer=setTimeout(()=>end(Error('Native keyboard timeout')),180000);
   (async()=>{
    try{
@@ -39,5 +41,6 @@ function spell(app,title){
    }catch(e){end(e);}
   })();
  });
+ promise.cancel=()=>cancel();return promise;
 }
 module.exports={spell:spell};

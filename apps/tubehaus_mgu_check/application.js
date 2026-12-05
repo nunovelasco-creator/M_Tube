@@ -42,10 +42,10 @@ function createApplication(o){
   return [];
  }
  function data(){return Object.assign(lib.snapshot(),{prefs:prefs.snapshot(),capabilities:o.capabilities||{},query:query,hudAlignment:!!alignmentActive(),items:list(),media:media.snapshot(),searchState:searchState,error:error||media.snapshot().error});}
- function cancelSearch(){searchEpoch++;if(searchRequest&&typeof searchRequest.cancel==='function')try{searchRequest.cancel();}catch(e){}searchRequest=null;}
+ function cancelSearch(){searchEpoch++;if(spelling){spelling=false;if(typeof o.cancelSpell==='function')try{o.cancelSpell();}catch(e){}}if(searchRequest&&typeof searchRequest.cancel==='function')try{searchRequest.cancel();}catch(e){}searchRequest=null;}
  async function search(){
   if(closed||spelling||typeof o.spell!=='function')return false;
-  const spellEpoch=searchEpoch;spelling=true;let q;try{q=await o.spell('Pesquisar vídeos');}catch(e){error='keyboard-unavailable';change();return false;}finally{spelling=false;}
+  const spellEpoch=searchEpoch,token={};spelling=token;let q;try{q=await o.spell('Pesquisar vídeos');}catch(e){if(!closed&&spellEpoch===searchEpoch){error='keyboard-unavailable';change();}return false;}finally{if(spelling===token)spelling=false;}
   if(closed||!visible||spellEpoch!==searchEpoch||typeof q!=='string'||!q.trim())return false;
   return searchQuery(q);
  }

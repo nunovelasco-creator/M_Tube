@@ -5,7 +5,9 @@ const stream=require('stream'),EventEmitter=require('events');
 const av=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/av-session.js'));
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-av-desktop-')), file=path.join(root,'sample.mp4');
 async function run(){
- cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
+ const mode480=process.argv.includes('--480p');
+ const fixtureH=mode480?480:360,fixtureTag=mode480?19:18;
+ cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i',(mode480?'testsrc2=size=854x480:rate=25':'testsrc2=size=320x180:rate=25'),'-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','2','-c:v','libx264','-c:a','aac','-movflags','+faststart',file]);
  const fixture=fs.readFileSync(file);
  const combined=process.argv.includes('--youtube-combined');
  const direct=combined||process.argv.includes('--youtube-direct');
@@ -19,7 +21,7 @@ async function run(){
  function track(map,codec){
   return cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-i',file,'-map',map,'-c',codec,'-movflags','frag_keyframe+empty_moov','-f','mp4','-']);
  }
- const initial={sabrVideoId:'DemoVideo01',height:360,fps:25,container:'mp4',codec:'h264'};
+ const initial={sabrVideoId:'DemoVideo01',height:fixtureH,fps:25,container:'mp4',codec:'h264'};
  if(sabrMode){
   const v=track('0:v:0','copy'),a=track('0:a:0','copy');
   function varint(n){const b=[];while(n>=128){b.push((n%128)+128);n=Math.floor(n/128);}return [...b,n];}
@@ -31,29 +33,29 @@ async function run(){
     wrap(21,Buffer.concat([Buffer.from([header]),data])),wrap(22,[header])]);
   }
   const [vi,vm]=split(v),[ai,am]=split(a);
-  const input=Buffer.concat([segment(1,18,vi.length,vm,false),segment(2,140,ai.length,am,false),
-   segment(3,18,0,vi,true),segment(4,140,0,ai,true)]);
+  const input=Buffer.concat([segment(1,fixtureTag,vi.length,vm,false),segment(2,140,ai.length,am,false),
+   segment(3,fixtureTag,0,vi,true),segment(4,140,0,ai,true)]);
   const stage=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-input.js')).stage;
   for(const delta of [-1,1]){
-   const wrong=Buffer.concat([segment(1,18,vi.length+delta,vm,false),segment(2,140,ai.length,am,false),
-    segment(3,18,0,vi,true),segment(4,140,0,ai,true)]);
-   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),/discontinuity/);
+   const wrong=Buffer.concat([segment(1,fixtureTag,vi.length+delta,vm,false),segment(2,140,ai.length,am,false),
+    segment(3,fixtureTag,0,vi,true),segment(4,140,0,ai,true)]);
+   assert.throws(()=>stage({...initial,sabrTracks:{video:fixtureTag,audio:140},sabrResponse:[wrong]},root,()=>true),/discontinuity/);
   }
-  const wrongTrack=Buffer.concat([segment(1,18,0,a,false),segment(2,140,0,v,false)]);
-  const mediaBeforeInit=Buffer.concat([segment(1,18,0,Buffer.concat([vm,vi]),false),segment(2,140,0,a,false)]);
+  const wrongTrack=Buffer.concat([segment(1,fixtureTag,0,a,false),segment(2,140,0,v,false)]);
+  const mediaBeforeInit=Buffer.concat([segment(1,fixtureTag,0,Buffer.concat([vm,vi]),false),segment(2,140,0,a,false)]);
   for(const [wrong,error] of [[wrongTrack,/wrong track type/],[mediaBeforeInit,/fragment before initialization/]]){
-   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),error);
+   assert.throws(()=>stage({...initial,sabrTracks:{video:fixtureTag,audio:140},sabrResponse:[wrong]},root,()=>true),error);
   }
   for(const [segmentBytes,error] of [
-   [segment(1,18,0,v,false,v.length+1),/segment-length/],
-   [segment(1,18,0,v,false,v.length-1),/segment-length/],
-   [segment(1,18,0,v,false,v.length,'dQw4w9WgXcQ'),/video-id-mismatch/]
+   [segment(1,fixtureTag,0,v,false,v.length+1),/segment-length/],
+   [segment(1,fixtureTag,0,v,false,v.length-1),/segment-length/],
+   [segment(1,fixtureTag,0,v,false,v.length,'dQw4w9WgXcQ'),/video-id-mismatch/]
   ]){
-   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[Buffer.concat([segmentBytes,segment(2,140,0,a,false)])]},root,()=>true),error);
+   assert.throws(()=>stage({...initial,sabrTracks:{video:fixtureTag,audio:140},sabrResponse:[Buffer.concat([segmentBytes,segment(2,140,0,a,false)])]},root,()=>true),error);
   }
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   networkReply=input;
-  initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];
+  initial.sabrTracks={video:fixtureTag,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
  }
  const directTracks=combined?{combined:fixture}:direct?{picture:track('0:v:0','copy'),sound:track('0:a:0','copy')}:null;
@@ -80,7 +82,8 @@ async function run(){
   videoDetails:{videoId:id},playabilityStatus:{status:'OK'},
   playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},
   streamingData:{serverAbrStreamingUrl:'https://test.googlevideo.com/videoplayback',adaptiveFormats:[
-   {itag:18,height:360,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},
+   {itag:fixtureTag,height:fixtureH,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},
+   ...(mode480?[{itag:18,height:360,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'}]:[]),
    {itag:140,mimeType:'audio/mp4; codecs="mp4a.40.2"'}
   ]}
  }));
@@ -112,20 +115,20 @@ async function run(){
    resolverLaunches++;
    assert(args.includes('--no-cookies')&&args.includes('--no-cookies-from-browser'));
    assert(args.includes('https://www.youtube.com/watch?v='+id));
-   process.nextTick(()=>done(null,JSON.stringify({id,availability:'public',formats:combined?[{url:'https://test.googlevideo.com/videoplayback?track=combined',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'mp4a.40.2',height:360,fps:25}]:[
-    {url:'https://test.googlevideo.com/videoplayback?track=picture',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height:360,fps:25},
+   process.nextTick(()=>done(null,JSON.stringify({id,availability:'public',formats:combined?[{url:'https://test.googlevideo.com/videoplayback?track=combined',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'mp4a.40.2',height:fixtureH,fps:25}]:[
+    {url:'https://test.googlevideo.com/videoplayback?track=picture',protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height:fixtureH,fps:25},
     {url:'https://test.googlevideo.com/videoplayback?track=sound',protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2'}
    ]})));
    return {kill(){}};
   }
  };
  assert.throws(()=>directPlayer.start(id,{allowed:()=>true}),/video-native-unavailable/);
- const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,
+ const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,quality:fixtureH,
   dependencies:{qjs:path.resolve('native/tubehaus-player/tubehaus-qjs')}});
  const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/tubehaus-player/tubehaus-ffmpeg'),
   allowed:()=>gate,blockedReason:()=>gate?'':'display-no-longer-available',transport,
   resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
-  record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,640);assert.strictEqual(h,360);}},
+  record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,mode480?854:640);assert.strictEqual(h,fixtureH);}},
   redraw:()=>{
    session.draw({video(){}},{x:0,y:0,w:640,h:360});
    if(!registered.size)return;
@@ -139,7 +142,7 @@ async function run(){
  const gpu={ready:true,native:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
  const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
  const id7Opts=Object.assign({},opts,{oemSurface:{verified:true,canPresentVideo:()=>gate},
-  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
+  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,quality:()=>fixtureH,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
  const session=(direct||sabrQuick)?id7(id7Opts).open({id},{allowed:()=>gate}):av.start(opts);
  const start=Date.now();
  try {
@@ -171,10 +174,11 @@ async function run(){
    const hd='var ytInitialPlayerResponse='+JSON.stringify(hdData);
    assert.strictEqual(resolver.select(hd,id).source.height,720);
    assert.strictEqual(resolver.select(hd,id,360).source.height,360);
+   assert.strictEqual(resolver.select(hd,id,480).source.height,fixtureH);
    const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }
-  console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrQuick?'QuickJS and SABR startup over simulated HTTPS':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+': first picture, advancing frames, AAC handoff and cleanup passed.');
+  console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrQuick?'QuickJS and SABR startup over simulated HTTPS':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+' ('+fixtureH+'p): first picture, advancing frames, AAC handoff and cleanup passed.');
  }finally{session.stop('test-end');await session.done;}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>{

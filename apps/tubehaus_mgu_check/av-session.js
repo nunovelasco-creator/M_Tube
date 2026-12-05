@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path'),child=require('child_process');
 const relay=require('./media-relay'),aac=require('./aac-file'),output=require('./video-output'),frames=require('./frame-buffer'),sabr=require('./sabr-input');
 // The 4K source is decoded and fitted to the 720-line ID7 panel. Keep raw queues bounded.
-function profile(source){const h=source.height>=720?720:360,w=h*16/9,fps=Math.min(30,Math.max(1,Math.round(Number(source.fps)||30)));return {w:w,h:h,fps:fps};}
+function profile(source){const h=source.height>=720?720:source.height>=480?480:360,w=2*Math.round(h*8/9),fps=Math.min(30,Math.max(1,Math.round(Number(source.fps)||30)));return {w:w,h:h,fps:fps};}
 function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');

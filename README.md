@@ -6,6 +6,14 @@
 
 [User guide](docs/USER-GUIDE.md) · [Visual design & gallery](docs/GALLERY.md) · [Architecture](ARCHITECTURE.md) · [Validation status](VALIDATION.md) · [Credits and licenses](NOTICE.md)
 
+## Interface preview
+
+![M_Tube Home — software-rendered sample](docs/gallery/software/01-home.png)
+
+![Windowed player — offline sample artwork](docs/gallery/software/02-windowed.png)
+
+*Software-rendered previews using synthetic media fixtures. These are not live vehicle screenshots.* [See all screens and both media cards](docs/GALLERY.md).
+
 ## Experience
 
 | Area | V1 design |

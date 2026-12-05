@@ -150,8 +150,8 @@ function createScreen(o){
   function label(s,x,y,size,color){cv.text(String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' '),x,y,prefs.font==='large'?size+2:size,color,{literal:true,font:'tubehaus-latin'});}
   if(prefs.logo==='on'){
    theme.mBadge(cv,26,pageY(40)-11);
-   label('TubeHaus',93,pageY(49),30,'#f3f6fb');
-  }else label('TubeHaus',26,pageY(49),30,'#f3f6fb');
+   label('M_Tube',93,pageY(49),30,'#f3f6fb');
+  }else label('M_Tube',26,pageY(49),30,'#f3f6fb');
   const cur=n.current(),inSettings=cur.route==='settings',cat=inSettings&&model.categories.find(r=>r[0]===category);
   const titleY=pageY(126),clusterMenu=inSettings&&category==='clusterMedia',routeTitle=clusterMenu?clusterPages[settingsPage][pt()?0:1]:backgroundMenu&&inSettings?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route);
   label(routeTitle,246,titleY,34,ink);

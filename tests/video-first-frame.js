@@ -19,7 +19,7 @@ async function run(){
  function ump(n){if(n<128)return Buffer.from([n]);if(n<16384)return Buffer.from([128+(n&63),n>>6]);return Buffer.from([192+(n&31),(n>>5)&255,n>>13]);}
  function wrap(t,b){b=Buffer.from(b);return Buffer.concat([ump(t),ump(b.length),b]);}
  function track(map,codec){
-  return cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-i',file,'-map',map,'-c',codec,'-movflags','frag_keyframe+empty_moov','-f','mp4','-']);
+  return cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-i',file,'-map',map,'-c',codec,'-movflags','frag_keyframe+empty_moov','-frag_duration','1000000','-f','mp4','-']);
  }
  const initial={sabrVideoId:'DemoVideo01',height:fixtureH,fps:25,container:'mp4',codec:'h264'};
  if(sabrMode){
@@ -28,8 +28,8 @@ async function run(){
   function split(b){for(let i=0;i<b.length;i+=b.readUInt32BE(i)){
    if(b.toString('ascii',i+4,i+8)==='moof')return [b.slice(0,i),b.slice(i)];
   }throw Error('Missing fragmented MP4');}
-  function segment(header,tag,offset,data,init,declared=data.length,videoId=initial.sabrVideoId){
-   return Buffer.concat([wrap(20,[8,header,24,...varint(tag),48,...varint(offset),64,init?1:0,112,...varint(declared),18,11,...Buffer.from(videoId)]),
+  function segment(header,tag,offset,data,init,declared=data.length,videoId=initial.sabrVideoId,timing=[]){
+   return Buffer.concat([wrap(20,[8,header,24,...varint(tag),48,...varint(offset),64,init?1:0,112,...varint(declared),18,11,...Buffer.from(videoId),...timing]),
     wrap(21,Buffer.concat([Buffer.from([header]),data])),wrap(22,[header])]);
   }
   const [vi,vm]=split(v),[ai,am]=split(a);
@@ -66,7 +66,21 @@ async function run(){
   assert.throws(()=>stage({...selected,sabrWindows:[[first],[segment(1,fixtureTag,vi.length+1,vm,false),segment(2,140,ai.length,am,false)]]},root,()=>true),/discontinuity/);
   assert.throws(()=>stage({...selected,sabrWindows:[[first],[second]]},root,()=>false),/session closed/);
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
-  initial.windowsFixture=[[first],[second]];
+  function halfway(b){
+   const parts=[];
+   for(let at=0;at<b.length;at+=b.readUInt32BE(at))if(b.toString('ascii',at+4,at+8)==='moof')parts.push(at);
+   assert(parts.length>=2,'native fixture must include two actual MP4 fragments');
+   return [b.slice(0,parts[1]),b.slice(parts[1])];
+  }
+  function timed(h,tag,start,data,i){
+   return segment(h,tag,start,data,false,data.length,initial.sabrVideoId,
+    [72,i,88,...varint(i*1000),96,...varint(1000)]);
+  }
+  const [v1,v2]=halfway(vm),[a1,a2]=halfway(am);
+  initial.windowsFixture=[
+   [Buffer.concat([first,timed(3,fixtureTag,vi.length,v1,0),timed(4,140,ai.length,a1,0)])],
+   [Buffer.concat([timed(3,fixtureTag,vi.length+v1.length,v2,1),timed(4,140,ai.length+a1.length,a2,1)])]
+  ];
   networkReply=input;
   initial.sabrTracks={video:fixtureTag,audio:140};initial.sabrResponse=[];
   for(let i=0;i<input.length;i+=701)initial.sabrResponse.push(input.slice(i,i+701));
@@ -203,10 +217,20 @@ async function run(){
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
   }
   if(sabrMode){
-   let claimedAudio=false;
+   let claimedAudio=false,post=0;
+   const {collect}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-window-collector.js'));
+   const selection=resolver.select(mockPage.toString(),id,fixtureH);
+   const assembled=await collect({selection,first:initial.windowsFixture[0],allowed:()=>true,
+    request:async b=>{post++;assert(Buffer.isBuffer(b));return initial.windowsFixture[post];}});
+   assert.strictEqual(post,1);
    const chained=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
-    resolve:()=>({promise:Promise.resolve({...initial,sabrResponse:undefined,sabrWindows:initial.windowsFixture,sabrDuration:2}),cancel(){}}),
-    openAudio:()=>{claimedAudio=true;return {done:Promise.resolve({reason:'ended'}),stop(){}};}});
+    resolve:()=>({promise:Promise.resolve(assembled),cancel(){}}),
+    openAudio:x=>{
+     const seconds=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/aac-file.js')).infoFile(x.file).seconds;
+     assert(seconds>1.8&&seconds<2.2,'native handoff includes both media windows');
+     claimedAudio=true;
+     return {done:Promise.resolve({reason:'ended'}),stop(){}};
+    }});
    assert.deepStrictEqual(await chained.done,{reason:'ended'});
    assert.strictEqual(claimedAudio,true);
    claimedAudio=false;

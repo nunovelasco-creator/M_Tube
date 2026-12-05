@@ -23,6 +23,7 @@ async function run(){
   const until=Date.now()+4000;
   while(!audio.ownsAudioFocus()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));
   assert(audio.ownsAudioFocus(),'tone reached the simulated BMW route');
+  assert(Number.isFinite(audio.duration())&&audio.duration()>0,'validated audio duration is exported to the session');
   audio.stop('power');
   assert.deepStrictEqual(await audio.done,{reason:'power'});
   assert.strictEqual(connect,2);assert.strictEqual(played,1);assert.deepStrictEqual(disconnect,[41]);

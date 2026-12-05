@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('assert'),create=require('../apps/m_tube/bube-status-contract').create;
+const id='abcdefghijk',c=create(id);
+assert.equal(c.position(),null);
+assert(c.update({ok:true,id,state:'playing',pos:45,dur:180,audio:'playing',frames:1}).pictureReady);
+assert.equal(c.position(),45);assert.equal(c.duration(),180);assert(c.hasAudio());
+c.update({id,state:'playing',pos:60,dur:180,audio:'playing',frames:0});assert.equal(c.position(),60);assert(!c.update({id,state:'playing',pos:61,dur:180,audio:'playing',frames:0}).pictureReady);
+c.update({id:'bcdefghijkl',state:'playing',pos:99,dur:180,audio:'playing'});assert.equal(c.position(),null);assert(!c.hasAudio());
+c.update({id,state:'ended',pos:181,dur:180,audio:'off'});assert.equal(c.position(),180);assert(!c.hasAudio());
+c.update({id,state:'playing',pos:3,dur:0,audio:'playing'});assert.equal(c.duration(),null);
+c.clear();assert.equal(c.position(),null);
+console.log('Bube published status contract: position, duration, current track identity and audio state passed.');

@@ -7,7 +7,8 @@ function createApplication(o){
  const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});
  const journal=require('./technical-log').create({dir:o.dir});
  function log(stage,code,level){journal.add(stage,code,level);if(o.redraw)o.redraw();}
- log('APP','START','INFO');let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false,diagnostic='',diagnosticEpoch=0;
+ log('APP','START','INFO');
+ const musicFocus=require('./music-focus').create({port:o.musicFocusPort,log:log});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false,diagnostic='',diagnosticEpoch=0;
  const cluster=o.capabilities&&o.capabilities.clusterMedia===true&&o.clusterController||null;
  const clusterArt=cluster&&typeof cluster.wantsArtwork==='function'&&require('./cluster-artwork').create({fetch:o.fetchClusterArtwork,allowed:allowClusterArtwork,change:refreshCluster});
  let clusterSuspended=false,hudAlignment=false,kombiPreview=false,renderer;
@@ -101,7 +102,7 @@ function createApplication(o){
  function togglePlaylist(id,v){try{const b=lib.togglePlaylist(id,v);change();return b;}catch(e){error='library-save-error';change();return false;}}
  function stopHudAlignment(){if(hudAlignment||kombiPreview){hudAlignment=false;kombiPreview=false;change();}}
  function hide(){hudAlignment=false;kombiPreview=false;visible=false;return media.hide();}
- function show(){if(!closed){clusterSuspended=false;visible=true;media.show();change();}}
+ function show(){if(!closed&&!closingPage){musicFocus.activate();clusterSuspended=false;visible=true;media.show();change();}}
  // OAP keeps the JS instance when only the RHMI page is closed.
  let closingPage;
  function powerOff(){
@@ -113,14 +114,14 @@ function createApplication(o){
   const stopped=media.stop('power');
   function closePage(){if(o.closePage)return o.closePage();}
   const page=Promise.resolve().then(closePage);
-  const completion=Promise.all([page,stopped]).then(()=>true);
+  const completion=Promise.all([page,stopped]).then(()=>musicFocus.release()).then(()=>true);
   closingPage=completion.then(v=>{closingPage=null;return v;},e=>{closingPage=null;if(!closed){error='close-page-error';show();}if(o.logError)o.logError(e);return false;});
   return closingPage;
  }
  let shuttingDown;
  async function finishShutdown(){
   try{renderer.close();await media.shutdown();}
-  finally{if(o.close)await o.close();}
+  finally{try{await musicFocus.release();}finally{if(o.close)await o.close();}}
  }
  function shutdown(){
   if(shuttingDown)return shuttingDown;

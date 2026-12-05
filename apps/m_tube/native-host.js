@@ -4,7 +4,7 @@
 const appModel=require('./application'),metadata=require('./public-media'),speller=require('./native-speller'),thumb=require('./thumbnails'),nativeAudio=require('./native-audio'),aac=require('./aac-file'),resolver=require('./resolver'),uplink=require('./uplink');
 const screen=require('./screen'),id7Video=require('./id7-video'),wheelInput=require('./wheel-input'),audioSource=require('./audio-source-session');
 const os=require('os'),fs=require('fs'),playerSource=require('./player-source');
-function start(ctx,record,presentationPort,clusterPorts,browserPorts){
+function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusPort){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
  const dirty=()=>{revision++;};
  function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('M_Tube',e);}
@@ -53,7 +53,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts){
    const h=speller.spell(ctx.app,title);pendingSpell=h;return await h;
   }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();}}
  }
- const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
+ const app=appModel.createApplication({dir:ctx.dataDir,musicFocusPort:musicFocusPort,capabilities:{region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
  const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
  if(cluster)cluster.start(app);
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}

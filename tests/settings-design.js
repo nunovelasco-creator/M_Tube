@@ -54,7 +54,7 @@ function inspect(theme,style){
 const dark=inspect('dark'),light=inspect('light');
 assert.notDeepStrictEqual(dark.cards,light.cards);
 [inspect('carbon','hexa'),inspect('carbon','m-carbon')].forEach(view=>{
- assert.strictEqual(view.images.length,view.targets.length+1);
+ assert.strictEqual(view.images.length,view.targets.filter(t=>!t.id.startsWith('rail-')).length+1,'sidebar buttons have no wallpaper image of their own');
  assert.strictEqual(new Set(view.images.slice(1).map(img=>img.id)).size,1);
 });
 assert.notStrictEqual(inspect('carbon','hexa').images[1].id,inspect('carbon','m-carbon').images[1].id);

@@ -1,0 +1,46 @@
+name: TubeHaus V4 offline validation
+on:
+  push:
+    branches: [candidate/v4-session-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: SDK-free build (not for installation)
+        run: python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+      - name: Offline regression suite
+        run: |
+          set -eu
+          for test in tests/*.js; do
+            echo "=== $test ==="
+            node "$test"
+          done
+      - name: Check that the candidate remains excluded
+        run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('tubehaus_mgu_check'))"
+  node8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.16.2'
+      - run: |
+          set -eu
+          for f in apps/tubehaus_mgu_check/*.js; do node --check "$f"; done
+          node tests/session-regression.js

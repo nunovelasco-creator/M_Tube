@@ -823,8 +823,7 @@ rows.sidebar=[
  ['musicTab','Música','Music',['on','off'],'on'],
  ['railLibrary','Biblioteca','Library',['on','off'],'on'],
  ['railFavorites','Favoritos','Favorites',['on','off'],'on'],
- ['railResume','Retomar','Resume',['on','off'],'on'],
- ['railSettings','Definições','Settings',['on','off'],'on']
+ ['railResume','Retomar','Resume',['on','off'],'on']
 ];
 // One music switch, shown only in the sidebar editor.
 rows.display=rows.display.filter(r=>r[0]!=='musicTab');

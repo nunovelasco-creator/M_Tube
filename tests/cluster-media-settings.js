@@ -8,7 +8,7 @@ assert.deepEqual([c.content(prefs,'hud',session).progress,c.content(prefs,'hud',
 assert.equal(c.content(prefs,'hud',{...session,position:null}),null);
 assert.equal(c.content(prefs,'panel',{...session,duration:60}).ratio,.5);
 assert.equal(c.content(prefs,'hud',{...session,duration:60}).duration,60);
-for(const x of [-120,0,120])for(const y of [-120,0,120])for(const size of ['40%','60%','120%']){
+for(const x of [-250,-120,0,120,250])for(const y of [-250,-120,0,120,250])for(const size of ['20%','40%','60%','120%']){
  const r=c.box('hud',{w:800,h:480},{...prefs,hudMediaX:String(x),hudMediaY:String(y),hudMediaSize:size});
  assert(r.x>=120&&r.y>=100&&r.x+r.w<=605&&r.y+r.h<=310,'HUD physical safe area');
 }
@@ -26,6 +26,12 @@ for(const scene of [{w:800,h:480},{w:480,h:240},{w:353,h:203}]){
  assert(left.x<right.x&&left.y<right.y,'placement controls move the card even on a compact HUD');
  assert(small.w<right.w&&small.h<right.h,'scale control changes both dimensions');
 }
+assert(m.valid('hudMediaX','250')&&m.valid('hudMediaY','-250')&&m.valid('hudMediaSize','20%'));
+const far=m.values({hudMediaSize:'20%',hudMediaX:'250',hudMediaY:'250'});
+const old=c.box('hud',{w:800,h:480},{...far,hudMediaX:'120',hudMediaY:'120'}),next=c.box('hud',{w:800,h:480},far);
+assert(next.x>old.x&&next.y>old.y,'extended range produces actual diagonal movement at smaller sizes');
+assert.equal(next.y+next.h,310);assert.equal(next.x+next.w,605);
+assert(c.hudOffset(far,'hudMediaY')<250);
 assert(m.available('hudMediaSize',{clusterMedia:true}));
 assert(!m.available('hudMediaSize',{}));
 console.log('Cluster/HUD: independent destination and display options; playback-only, bounded placement.');

@@ -9,7 +9,7 @@ function stage(source,dir,allowed){
  const parser=reader.create();const check=()=>{if(!allowed())throw Error('SABR session closed');};
  source.sabrResponse.forEach(chunk=>{check();parser.push(chunk);});
  const chunks=parser.finish(),video=chunks.filter(x=>x.itag===tracks.video),audio=chunks.filter(x=>x.itag===tracks.audio);
- function mp4(parts){
+ function mp4(parts,handler){
   if(!parts.length)throw Error('SABR track missing');
   // Assemble by the declared byte range, not by the order fragments finish.
   if(parts.length>1||parts[0].offset!==null){
@@ -19,19 +19,42 @@ function stage(source,dir,allowed){
    for(const p of parts){if(p.offset!==next)throw Error('SABR MP4 discontinuity');next+=p.data.length;}
   }
   const data=Buffer.concat(parts.map(p=>p.data));
-  let at=0,init=false,media=false;
-  while(at<data.length){
-   if(data.length-at<8)throw Error('SABR MP4 boundary invalid');
-   const n=data.readUInt32BE(at),type=data.toString('ascii',at+4,at+8);
-   if(n<8||n>data.length-at)throw Error('SABR MP4 boundary invalid');
-   if(type==='moov')init=true;
-   if(type==='mdat')media=true;
-   at+=n;
+  // Check inner track declarations, not just the outer SABR track id.
+  // Buffers with no usable or mislabelled media must never reach the decoder.
+  function boxes(start,end,visit){
+   for(let at=start;at<end;){
+    if(end-at<8)throw Error('SABR MP4 boundary invalid');
+    const n=data.readUInt32BE(at);
+    if(n<8||n>end-at)throw Error('SABR MP4 boundary invalid');
+    visit(data.toString('ascii',at+4,at+8),at+8,at+n);
+    at+=n;
+   }
   }
+  let init=false,media=false,matching=0;
+  boxes(0,data.length,(type,start,end)=>{
+   if(type==='moov'){
+    if(init)throw Error('SABR MP4 duplicate initialization');
+    init=true;
+    boxes(start,end,(outer,lo,hi)=>{
+     if(outer!=='trak')return;
+     boxes(lo,hi,(inner,from,to)=>{
+      if(inner!=='mdia')return;
+      boxes(from,to,(kind,x,y)=>{
+       if(kind!=='hdlr')return;
+       if(y-x<12||data.toString('ascii',x+8,x+12)!==handler)throw Error('SABR MP4 wrong track type');
+       matching++;
+      });
+     });
+    });
+   }
+   if(type==='moof'&&!init)throw Error('SABR MP4 fragment before initialization');
+   if(type==='mdat'&&end>start)media=true;
+  });
   if(!init||!media)throw Error('SABR MP4 initialization or media missing');
+  if(matching!==1)throw Error('SABR MP4 track declaration invalid');
   return data;
  }
- const paths=[path.join(dir,'source-picture.mp4'),path.join(dir,'source-sound.mp4')],payload=[mp4(video),mp4(audio)],created=[];
+ const paths=[path.join(dir,'source-picture.mp4'),path.join(dir,'source-sound.mp4')],payload=[mp4(video,'vide'),mp4(audio,'soun')],created=[];
  function stop(){created.forEach(f=>{try{fs.unlinkSync(f);}catch(e){}});}
  try{for(let i=0;i<paths.length;i++){check();const fd=fs.openSync(paths[i],'wx',0o600);created.push(paths[i]);try{fs.writeFileSync(fd,payload[i]);}finally{fs.closeSync(fd);}}}
  catch(e){stop();throw e;}

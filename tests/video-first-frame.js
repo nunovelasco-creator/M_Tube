@@ -39,6 +39,11 @@ async function run(){
     segment(3,18,0,vi,true),segment(4,140,0,ai,true)]);
    assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),/discontinuity/);
   }
+  const wrongTrack=Buffer.concat([segment(1,18,0,a,false),segment(2,140,0,v,false)]);
+  const mediaBeforeInit=Buffer.concat([segment(1,18,0,Buffer.concat([vm,vi]),false),segment(2,140,0,a,false)]);
+  for(const [wrong,error] of [[wrongTrack,/wrong track type/],[mediaBeforeInit,/fragment before initialization/]]){
+   assert.throws(()=>stage({...initial,sabrTracks:{video:18,audio:140},sabrResponse:[wrong]},root,()=>true),error);
+  }
   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   networkReply=input;
   initial.sabrTracks={video:18,audio:140};initial.sabrResponse=[];

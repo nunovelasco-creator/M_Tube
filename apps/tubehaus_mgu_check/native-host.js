@@ -7,7 +7,7 @@ const os=require('os'),fs=require('fs'),playerSource=require('./player-source');
 function start(ctx,record,presentationPort,clusterPorts,browserPorts){
  const ui=ctx.ui,sig=ctx.signals;let closed=false,panic=false,revision=1,drawn=-1,paintedAt=0,controllerOn=false,position=null,pressed=false,deflection=null,keyboard=false,visible=false,keyboardEpoch=0,pendingSpell=null;
  const dirty=()=>{revision++;};
- function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('TubeHaus',e);}
+ function logError(e){if(ctx.log&&ctx.log.error)ctx.log.error('M_Tube',e);}
  function isVisible(){try{return ui.isVisible('MAIN')===true;}catch(e){return false;}}
  function audioAllowed(){return !closed&&!panic&&sig&&typeof sig.proxy==='function'&&typeof sig.call==='function';}
  function dropImage(id){const g=ctx.display&&ctx.display.gpu;if(g&&typeof g.dropNativeImage==='function')g.dropNativeImage(id);}

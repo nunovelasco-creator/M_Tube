@@ -1,9 +1,9 @@
 'use strict';
-// Bridge between a BMW-controlled video surface and the TubeHaus player.
-// Focus and mgu-render capabilities do not imply factory video permission.
+// Bridge between native foreground display ownership and the TubeHaus player.
+// Display ownership is a graphics contract, not evidence of parked state.
 const yt=require('./youtube-av');
 function create(o){
- const policy=o.oemSurface;
+ const policy=o.displayPort||o.oemSurface;
  const verified=!!(policy&&policy.verified===true&&typeof policy.canPresentVideo==='function');
  function reason(expected){
   if(!verified)return 'video-native-unavailable';

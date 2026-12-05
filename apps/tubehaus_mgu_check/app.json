@@ -1,8 +1,8 @@
 {
   "id": "tubehaus_mgu_check",
-  "title": "TubeHaus MGU V4.0 Validação",
-  "description": "Validação DKOMBI/HUD com corredor lateral direito para alinhamento junto da velocidade original. Vídeo central ainda não ativado.",
-  "version": "4.0.4",
+  "title": "TubeHaus MGU V5 Validação",
+  "description": "Validação do leitor audiovisual no ID7 através do renderer nativo. Apenas com o veículo estacionado. HUD e DKOMBI mantidos.",
+  "version": "5.0.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "TH",
@@ -16,7 +16,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "TubeHaus MGU V4.0 Validação",
+      "title": "TubeHaus MGU V5 Validação",
       "buttons": [],
       "bar": false,
       "chrome": true,

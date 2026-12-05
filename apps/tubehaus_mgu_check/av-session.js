@@ -9,11 +9,13 @@ function start(o){
  if(!o||typeof o.allowed!=='function'||o.allowed()!==true||typeof o.openAudio!=='function')throw Error('Parked video presentation unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'av-session-')),audio=path.join(dir,'track.m4a');
  let stopped=false,reason='stopped',request=null,proc=null,decoder=null,player=null,surface=null,timer=null,ready=false,lastPos=null,finished=false,failed=false,buf=null,previous=null,frameIndex=-1,shown=-1,decoderDone=Promise.resolve(),soundReady=Promise.resolve(),videoRelay=null,audioRelay=null,videoURL=null,staged=null;
- let videoRetired=false;
+ let videoRetired=false,duration=null;
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  const audioAllowed=()=>{try{return !stopped&&(videoRetired?typeof o.audioAllowed==='function'&&o.audioAllowed()===true:allowed());}catch(e){return false;}};
+ const playbackAllowed=()=>videoRetired?audioAllowed():allowed();
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
+ function makeSurface(){return output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});}
  function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';clearInterval(timer);timer=null;previous=null;
   function safely(fn){try{fn();}catch(e){}}
@@ -33,8 +35,7 @@ function start(o){
    decoder.on('close',code=>{finished=true;if(code!==0&&!stopped)failed=true;decoder=null;resolve();});
   });
   decoder.stdout.on('data',b=>{
-   if(videoRetired)return;
-   if(!allowed()){stop(blockReason());return;}
+   if(!playbackAllowed()){stop(videoRetired?'audio-authorization-lost':blockReason());return;}
    if(!buf.push(b)){stop('decoder-buffer-limit');return;}
    if(buf.size()>=SIZE*6)decoder.stdout.pause();
   });
@@ -53,24 +54,29 @@ function start(o){
   if(stopped||videoRetired||!player||typeof player.ownsAudioFocus!=='function'||typeof o.audioAllowed!=='function')return false;
   try{if(o.audioAllowed()!==true||player.ownsAudioFocus()!==true)return false;}catch(e){return false;}
   // Retire only the picture. The already owned BMW audio route and clock stay alive.
-  videoRetired=true;ready=false;previous=null;
+  videoRetired=true;ready=false;shown=-1;
   if(surface){try{surface.stop();}catch(e){}surface=null;}
-  if(videoRelay){try{videoRelay.stop();}catch(e){}videoRelay=null;}
-  if(decoder){try{decoder.stdout.resume();}catch(e){}try{decoder.kill('SIGKILL');}catch(e){}}
+  // Keep the bounded decoder aligned to the native audio clock, but do not
+  // allocate, register or draw a display surface while presentation is lost.
   return true;
  }
+ function resumeVideo(){
+  if(!videoRetired||stopped||failed||!player||!allowed()||!audioAllowed())return false;
+  try{if(player.ownsAudioFocus()!==true)return false;surface=makeSurface();videoRetired=false;ready=false;shown=-1;tick();return !stopped;}
+  catch(e){if(surface)surface.stop();surface=null;videoRetired=true;return false;}
+ }
  function tick(){
-  if(videoRetired){if(!audioAllowed())stop('audio-authorization-lost');return;}
-  if(!allowed()){stop(blockReason());return;}
-  if(failed){stop('video-decoder-error');return;}
+  if(!playbackAllowed()){stop(videoRetired?'audio-authorization-lost':blockReason());return;}
+  if(failed){if(!videoRetired)stop('video-decoder-error');return;}
   if(!player)return;
   const pos=player.position();
-  if(!Number.isFinite(pos)||pos<0){if(lastPos!==null)blank();o.redraw();return;}
+  if(!Number.isFinite(pos)||pos<0){if(!videoRetired){if(lastPos!==null)blank();o.redraw();}return;}
   lastPos=pos;const target=Math.floor(pos*FPS);
   let frame=null;
   while(frameIndex<target&&buf.size()>=SIZE){frame=buf.shift(SIZE);frameIndex++;}
   if(decoder&&buf.size()<SIZE*2)decoder.stdout.resume();
   if(frame)previous=frame;
+  if(videoRetired)return;
   // A fresh BMW audio clock sample may be a little behind its extrapolated
   // position. Do not remove a valid frame for this short correction.
   const backwardsGrace=Math.ceil(FPS*.12);
@@ -91,15 +97,16 @@ function start(o){
    if(source.sabrResponse||source.sabrWindows){
     staged=sabr.stage(source,dir,allowed);urls=[staged.video,staged.audio];
    }else{
-    videoRelay=relay.start({url:source.url,allowed:allowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
+    videoRelay=relay.start({url:source.url,allowed:playbackAllowed,transport:o.transport,userAgent:source.userAgent});audioRelay=relay.start({url:source.audioUrl,allowed:allowed,transport:o.transport,userAgent:source.audioUserAgent});
     urls=await Promise.all([videoRelay.ready,audioRelay.ready]);
    }
    check();videoURL=urls[0];
-   surface=output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});
+   surface=makeSurface();
    // Independent audio and video pipelines: begin decoding while the validated
    // audio file is prepared. The first frame holds still until the audio clock starts.
    decode();
    soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();if(fs.statSync(audio).size>=require('./audio-spool').MAX_BYTES)throw Error('audio-storage-limit');const info=aac.infoFile(audio);
+    if(Number.isFinite(info.seconds)&&info.seconds>0)duration=info.seconds;
     // The SABR prototype receives only its first window. Do not start a
     // short clip as if it were the full item when metadata says otherwise.
     const expected=source.sabrDuration;
@@ -131,6 +138,6 @@ function start(o){
   }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||String(e&&e.message||'av-error').slice(0,120)};}
   finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio,path.join(dir,'metadata.m4a')])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
- return {done:done,stop:stop,position:()=>{if(videoRetired&&player&&typeof player.position==='function')return player.position();return lastPos;},retainAudio:retainAudio,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>!videoRetired&&allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
+ return {done:done,stop:stop,position:()=>{if(videoRetired&&player&&typeof player.position==='function')return player.position();return lastPos;},duration:()=>duration,retainAudio:retainAudio,resumeVideo:resumeVideo,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>!videoRetired&&allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
 }
 module.exports={start:start,profile:profile};

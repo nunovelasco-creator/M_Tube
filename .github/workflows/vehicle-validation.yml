@@ -1,4 +1,4 @@
-name: V4 vehicle validation source
+name: V5 vehicle validation source
 on:
   push:
     branches: [store-check]
@@ -20,8 +20,12 @@ jobs:
           python-version: '3.12'
       - name: Validate source-only candidate and stable app exclusion
         run: |
-          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'4.0.4')"
+          node -e "const a=require('assert'),c=require('./mgu-repo.json');a.deepStrictEqual(c.apps.exclude,['tubehaus_mgu']);a.equal(c.apps.build.sdk,'oap-sdk');a.equal(require('./apps/tubehaus_mgu_check/app.json').version,'5.0.0')"
           python3 kit/tools/build.py --sdk-free tubehaus_mgu_check
+          node tests/native-display-port.js
+          node tests/display-priority.js
+          node tests/id7-video-surface.js
+          node tests/packaged-video-entry.js
           node tests/mgu-readiness.js
           node tests/hud-visibility.js
           node tests/cluster-service-ports.js

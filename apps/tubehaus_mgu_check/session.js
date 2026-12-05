@@ -1,6 +1,6 @@
 'use strict';
 // A single owner serializes media requests. Navigation never owns or cancels an audio session.
-// A native presentation adapter must independently verify factory video restrictions.
+// A native presentation adapter must confirm display ownership for the view.
 const queues=require('./play-queue');
 function createSession(o){
  if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');

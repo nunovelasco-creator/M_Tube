@@ -1,7 +1,7 @@
 'use strict';
 // Choose a public media route only after the native adapter allows playback.
 // QuickJS classifies the metadata; HTTP denials and other errors never cause a retry.
-const resolver=require('./resolver'),av=require('./av-session'),segmented=require('./sabr-network');
+const resolver=require('./resolver'),av=require('./av-session'),segmented=require('./sabr-network'),playerSource=require('./player-source');
 function selectSource(mode,allowed,direct,sabr){
  if(mode!=='auto-quickjs')return mode==='sabr-quickjs'?sabr(allowed):direct(allowed);
  let closed=false,current=null;
@@ -26,7 +26,7 @@ function start(id,o){
   throw Error('video-native-unavailable');
  const deps=resolver.dependencies(o.resolverOptions);
  return av.start(Object.assign({},o,{ffmpeg:deps.ffmpeg,resolve:allowed=>selectSource(o.source,allowed,
-  permit=>resolver.resolve(id,Object.assign({},o.resolverOptions,{allowed:permit,kind:'av',quality:o.quality})),
+  permit=>playerSource.start(id,'av',Object.assign({},o.resolverOptions,{allowed:permit,quality:o.quality})),
   permit=>segmented.startup(id,{allowed:permit,quickjs:true,quality:resolver.qualityLimit(o.quality),dependencies:o.resolverOptions,transport:o.segmentTransport||o.transport}))
  }));
 }

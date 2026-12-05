@@ -26,3 +26,19 @@ host.controller.update(prefs,play);assert.equal(id,0);
 allow=true;host.controller.update(prefs,play);assert.equal(id,2);
 host.controller.close();host.close();assert.equal(closes,1);assert.deepEqual(dropped,[1,2]);
 console.log('Installed renderer lifecycle: refused without verified grant, both layers cleaned at shutdown.');
+let renderer,report='target panel: slot 0x203 scene 0x10004f8 1920x720: idle\ntarget hud: slot 0x323 scene 0x1000400 800x480: idle';
+class StatusClient extends Client{
+ constructor(name){super(name);renderer=this;}
+ status(){this.emit('status',report);}
+}
+const verified=create(p,Canvas,()=>({ClusterRender:StatusClient}));
+const refreshCluster=()=>verified.controller.update(prefs,play);
+verified.start({data:()=>({prefs}),refreshCluster});
+refreshCluster();assert.equal(id,4);
+report=report.replace('0x10004f8','0x1000400');
+renderer.status();assert.deepEqual(dropped,[1,2,3],'panel yields on shared scene; HUD stays');
+allow=false;
+report=report.replace('slot 0x203 scene 0x1000400','slot 0x203 scene 0x10004f8');
+renderer.status();assert.equal(id,4,'a separated scene cannot authorize either screen');
+assert.deepEqual(dropped,[1,2,3,4]);
+verified.close();

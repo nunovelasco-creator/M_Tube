@@ -5,12 +5,12 @@ const yt=require('./youtube-av');
 function create(o){
  const policy=o.oemSurface;
  const verified=!!(policy&&policy.verified===true&&typeof policy.canPresentVideo==='function');
- function reason(){
+ function reason(expected){
   if(!verified)return 'video-native-unavailable';
   try{
    if(o.visible()!==true||policy.canPresentVideo()!==true)return 'video-display-revoked';
    const g=o.renderer();
-   if(!g||g.ready!==true||g.native!==true||g.onScreen!==true||g.front!==true||!g.info||
+   if((expected&&g!==expected)||!g||g.ready!==true||g.native!==true||g.onScreen!==true||g.front!==true||!g.info||
       g.info.frontGate!==true||g.info.video!==true||typeof g.dropVideo!=='function')return 'video-renderer-unavailable';
    if(o.audioAllowed()!==true)return 'audio-route-unavailable';
    return '';
@@ -18,10 +18,16 @@ function create(o){
  }
  function allowed(){return reason()==='';}
  function open(item,opts){
-  if(!allowed()||opts.allowed()!==true)throw Error(reason()||'video-display-revoked');
   const g=o.renderer();
-  function active(){return allowed()&&o.renderer()===g&&opts.allowed()===true;}
-  return yt.start(item.id,{presentationVerified:verified,allowed:active,blockedReason:reason,
+  function sessionReason(){
+   try{
+    if(opts.allowed()!==true)return 'video-display-revoked';
+    return reason(g);
+   }catch(e){return 'video-display-revoked';}
+  }
+  const blocked=g?sessionReason():reason()||'video-renderer-unavailable';
+  if(blocked)throw Error(blocked);
+  return yt.start(item.id,{presentationVerified:verified,allowed:()=>sessionReason()==='',blockedReason:sessionReason,
    root:o.root(),source:o.source,shmRoot:o.shmRoot,resolverOptions:o.resolverOptions,transport:o.transport,
    record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),quality:opts.quality!==undefined?opts.quality:o.quality&&o.quality(),
    openAudio:q=>o.openAudio(q)});

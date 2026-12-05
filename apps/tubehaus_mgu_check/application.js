@@ -4,7 +4,7 @@
 const navigation=require('./navigation'),settings=require('./settings-store'),library=require('./library'),session=require('./session'),screen=require('./screen'),wheel=require('./media-wheel');
 function createApplication(o){
  if(!o||!o.dir||typeof o.openAudio!=='function')throw Error('Host audio adapter required');
- const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false;
+ const nav=navigation.createNavigation(),lib=library.createLibrary({dir:o.dir});let closed=false,visible=true,query='',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false,diagnostic='',diagnosticEpoch=0;
  const cluster=o.capabilities&&o.capabilities.clusterMedia===true&&o.clusterController||null;
  const clusterArt=cluster&&typeof cluster.wantsArtwork==='function'&&require('./cluster-artwork').create({fetch:o.fetchClusterArtwork,allowed:allowClusterArtwork,change:refreshCluster});
  let clusterSuspended=false,hudAlignment=false,renderer;
@@ -41,7 +41,7 @@ function createApplication(o){
   if(r.route==='subscriptions')return d.subscriptions.map(v=>Object.assign({channel:true},v));
   return [];
  }
- function data(){return Object.assign(lib.snapshot(),{prefs:prefs.snapshot(),capabilities:o.capabilities||{},query:query,hudAlignment:!!alignmentActive(),items:list(),media:media.snapshot(),searchState:searchState,error:error||media.snapshot().error});}
+ function data(){return Object.assign(lib.snapshot(),{prefs:prefs.snapshot(),capabilities:o.capabilities||{},query:query,hudAlignment:!!alignmentActive(),items:list(),media:media.snapshot(),searchState:searchState,diagnostic:diagnostic,error:error||media.snapshot().error});}
  function cancelSearch(){searchEpoch++;if(spelling){spelling=false;if(typeof o.cancelSpell==='function')try{o.cancelSpell();}catch(e){}}if(searchRequest&&typeof searchRequest.cancel==='function')try{searchRequest.cancel();}catch(e){}searchRequest=null;}
  async function search(){
   if(closed||spelling||typeof o.spell!=='function')return false;
@@ -62,6 +62,9 @@ function createApplication(o){
  }
  function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
  function option(k){
+  if(k==='mguDiagnostics'&&typeof o.diagnostics==='function'&&!closed){const token=++diagnosticEpoch;diagnostic=prefs.get('language')==='pt-PT'?'A verificar':'Checking';change();
+   return Promise.resolve().then(()=>o.diagnostics()).then(v=>{if(!closed&&token===diagnosticEpoch){diagnostic=String(v).slice(0,72);change();}return true;},()=>{if(!closed&&token===diagnosticEpoch){diagnostic='?';change();}return false;});}
+
   if(k==='hudAlignment'){
    if(!cluster||closed||!visible||!renderer.isHudAlignmentPage())return false;
    hudAlignment=!hudAlignment;change();return true;
@@ -93,7 +96,7 @@ function createApplication(o){
   if(closed)return Promise.resolve();
   if(closingPage)return closingPage;
   hudAlignment=false;clusterSuspended=true;if(clusterArt)clusterArt.clear();if(cluster)try{cluster.clear();}catch(e){}
-  visible=false;cancelSearch();controls.reset();error=null;searchState='idle';query='';results=[];
+  visible=false;diagnosticEpoch++;diagnostic='';cancelSearch();controls.reset();error=null;searchState='idle';query='';results=[];
   media.hideForClose();nav.reset();change();
   const stopped=media.stop('power');
   function closePage(){if(o.closePage)return o.closePage();}

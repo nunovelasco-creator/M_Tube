@@ -16,7 +16,7 @@ const descriptions={
  clusterMedia:['Escolhe as informações em cada ecrã','Choose what appears on each display'],
  about:['Consulta a versão e testa o som','Check the version and test sound']
 };
-const settingsKeys=new Set(['theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','historyOff','audioProbe']);
+const settingsKeys=new Set(['theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','historyOff','audioProbe','mguDiagnostics']);
 model.rows.clusterMedia.forEach(r=>settingsKeys.add(r[0]));
 const valueLabels={
  kombi:['Só DKOMBI','Cluster only'],hud:['Só HUD','HUD only'],both:['DKOMBI e HUD','Cluster and HUD'],
@@ -74,7 +74,7 @@ function createScreen(o){
     settingsPage=Math.min(settingsPage,pages-1);
     const pageRows=cluster?clusterPages[settingsPage][2].map(key=>rows.find(r=>r[0]===key)).filter(Boolean):rows.slice(settingsPage*5,settingsPage*5+5);
     pageRows.forEach((r,i)=>{
-     const value=r[0]==='audioProbe'?(pt()?'Reproduzir':'Play'):r[0]==='hudAlignment'?(data.hudAlignment?(pt()?'Desligar imagem':'Turn image off'):(pt()?'Mostrar (carro parado)':'Show (parked)')):optionValue(r[0],prefs);
+     const value=r[0]==='mguDiagnostics'?(data.diagnostic|| (pt()?'Verificar':'Check')):r[0]==='audioProbe'?(pt()?'Reproduzir':'Play'):r[0]==='hudAlignment'?(data.hudAlignment?(pt()?'Desligar imagem':'Turn image off'):(pt()?'Mostrar (carro parado)':'Show (parked)')):optionValue(r[0],prefs);
      add('option-'+r[0],246,(category==='about'?242:154)+i*73,1320,62,pt()?r[1]:r[2],r[0]==='audioProbe'?'music':'',()=>{if(r[0]==='backgroundStyle'){backgroundMenu=true;focusId='background-'+prefs.backgroundStyle;}else if(o.option)o.option(r[0]);},false,value);
     });
     if(settingsPage>0)add('settings-prev',246,530,320,48,t('previous'),'back',()=>{if(cluster)moveClusterPage(settingsPage-1);else settingsPage--;});
@@ -179,7 +179,7 @@ function createScreen(o){
     theme.icon(cv,'next',b.x+b.w-22,b.y+b.h*.42,quiet);return;
    }
    if(optionCard){
-    mark();    const valueW=Math.min(355,Math.max(100,b.detail.length*11+45)),at=b.x+b.w-valueW-28;
+    mark();    const valueW=Math.min(b.id==='option-mguDiagnostics'?790:355,Math.max(100,b.detail.length*11+45)),at=b.x+b.w-valueW-28;
     if(b.icon)theme.icon(cv,b.icon,b.x+24,b.y+b.h/2,quiet);
     label(b.label,b.x+(b.icon?46:20),b.y+b.h/2+8,23,ink);
     theme.round(cv,at,b.y+7,valueW,b.h-14,6,light?'#e5edf5':'#253951');

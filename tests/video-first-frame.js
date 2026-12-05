@@ -198,6 +198,12 @@ async function run(){
    assert(session.retainAudio(),'established audio route must survive loss of picture permission');
    assert(!registered.size);assert(!session.draw(cv,rect));assert(playerAllowed());
    pos=.75;await settle();assert.equal(session.position(),.75);assert.equal(opens,1);assert.equal(playerStops,0);
+   assert.equal(session.resumeVideo(),false,'no new surface without actual presentation grant');
+   gate=true;assert(session.resumeVideo(),'resume picture using existing native audio session');
+   const resumeDeadline=Date.now()+3000;
+   while(!session.draw(cv,rect)&&Date.now()<resumeDeadline)await settle();
+   assert(session.draw(cv,rect));assert.equal(opens,1);assert.equal(playerStops,0);assert(session.duration()>1.8);
+   gate=false;assert(session.retainAudio());assert.equal(registered.size,0);
    audioPermit=false;assert.deepStrictEqual(await session.done,{reason:'audio-authorization-lost'});assert.equal(playerStops,1);
   }else assert.deepStrictEqual(await session.done,{reason:(direct||sabrQuick)?'video-display-revoked':'display-no-longer-available'});
   assert.strictEqual(registered.size,0);

@@ -22,7 +22,7 @@ function create(client,grant){
  // These renderer events can only deny an existing host grant, never issue one.
  function onTarget(target,state,holder,reason,guideDisabled,disabled){
   if(target!=='panel'&&target!=='hud')return;
-  if(disabled||guideDisabled||state==='unavailable'||holder==='stock'||holder==='foreign'){
+  if(disabled||guideDisabled||['parked','waiting','unavailable'].includes(state)||holder==='stock'||holder==='foreign'){
    yielded.add(target);
    for(const [id,l] of refs)if(l.target===target)discard(id);
   }else if(state==='idle'||state==='shown')yielded.delete(target);

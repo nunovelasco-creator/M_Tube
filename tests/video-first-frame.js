@@ -9,7 +9,8 @@ async function run(){
  const fixture=fs.readFileSync(file);
  const combined=process.argv.includes('--youtube-combined');
  const direct=combined||process.argv.includes('--youtube-direct');
- const sabrQuick=process.argv.includes('--sabr-quickjs');
+ const autoQuick=process.argv.includes('--auto-quickjs');
+ const sabrQuick=autoQuick||process.argv.includes('--sabr-quickjs');
  const sabrNet=sabrQuick||process.argv.includes('--sabr-network');
  const sabrMode=sabrNet||process.argv.includes('--sabr');
  let networkReply;
@@ -126,7 +127,7 @@ async function run(){
  const gpu={ready:true,native:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
  const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
  const id7Opts=Object.assign({},opts,{oemSurface:{verified:true,canPresentVideo:()=>gate},
-  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,source:sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
+  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
  const session=(direct||sabrQuick)?id7(id7Opts).open({id},{allowed:()=>gate}):av.start(opts);
  const start=Date.now();
  try {

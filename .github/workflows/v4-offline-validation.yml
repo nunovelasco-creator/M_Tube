@@ -87,6 +87,7 @@ jobs:
           test -x "$TUBEHAUS_CHROMIUM"
           node tests/browser/progressive.js
           TUBEHAUS_CLUSTER_CLIENT="$PWD/upstream-cluster/native/cluster-render/js/cluster_render_client.js" node tests/browser/session.js
+          export TUBEHAUS_FFMPEG="$PWD/native/tubehaus-player/tubehaus-ffmpeg"
           node tests/browser/session.js --adaptive
           node tests/browser/session.js --adaptive --vp9
           node tests/browser/session.js --adaptive --av1

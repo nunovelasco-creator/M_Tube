@@ -38,7 +38,7 @@ function start(ctx,record,clusterPorts){
   if(!allowed())throw Error('audio-lifecycle');
   return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:{title:item.title,artist:item.author},ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
- const cluster=clusterPorts?require('./cluster-media-host').create(clusterPorts,require('./kit/canvas').Canvas):null;
+ const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
  const app=appModel.createApplication({dir:ctx.dataDir,capabilities:{region:true,audioProbe:true,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:{verified:false,reason:()=> 'video-native-unavailable'},search:searchSource,spell:async title=>{keyboard=true;release();try{return await speller.spell(ctx.app,title);}finally{keyboard=false;dirty();}},loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return ui.close&&ui.close('MAIN');},close:()=>{closed=true;images.close();release();if(ui.close)return ui.close('MAIN');}});
  if(cluster)cluster.start(app);
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}

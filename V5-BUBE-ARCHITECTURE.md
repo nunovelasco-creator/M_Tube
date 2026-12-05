@@ -1,4 +1,4 @@
-# TubeHaus — candidata de arquitetura Bube (V5)
+# M_Tube — candidata de arquitetura Bube (V5)
 
 Base: candidate/v5-streaming-errors. Referência pública: https://github.com/Drake1804/bube-releases/releases/tag/catalog (GPL-3.0-or-later; não foi importado código Bube nesta alteração).
 
@@ -11,3 +11,7 @@ Não há nova dependência de Bube, YouTube Checks ou serviço de contas do Bube
 - Novo teste tests/bube-source-contract.js: fonte comum, qualidade, cancelamento e ausência de retentativa SABR em HTTP 403.
 - Teste físico estacionado: vídeo e áudio autorizados reais; tempo até primeiro frame, sincronização, áudio em segundo plano, autoplay, shutdown e coexistência com indicações originais. A recusa HTTP 403 deve ser reportada como tal, não como erro genérico.
 - Não publicar na Store nem considerar a V5.2 concluída sem validação do hardware e aquisição real.
+
+## Identidade
+
+Nome público: M_Tube. O ID interno, pastas de dados, componentes e versões técnicas mantêm os nomes existentes por compatibilidade. O ícone gráfico original é preservado.

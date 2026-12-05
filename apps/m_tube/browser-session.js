@@ -32,6 +32,8 @@ function start(o){
  function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');const err=media&&media.failure&&media.failure();if(err)throw Error(err);}
  const now=()=>{const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
  function tick(ms){return Promise.race([new Promise(r=>setTimeout(r,Math.max(0,ms===undefined?70:ms))),cancelled]);}
+ function trace(stage,code,level){if(typeof o.log==='function')try{o.log(stage,code,level);}catch(e){}}
+ let firstPicture=false,firstSound=false;
  const done=(async()=>{
   try{
    // Open exactly the port that belongs to this application. Never acquire a
@@ -42,7 +44,7 @@ function start(o){
    ensure();
    request=o.source(permitted);
    if(!request||!request.promise||typeof request.cancel!=='function')throw Error('browser-source-unavailable');
-   const source=await Promise.race([request.promise,cancelled]);request=null;ensure();
+   const source=await Promise.race([request.promise,cancelled]);request=null;ensure();trace('VIDEO','SOURCE_READY','INFO');
    // A selected ordinary direct source, either muxed or an independent pair.
    // No fallback on a provider refusal and no claim that SABR is direct.
    if(!source||typeof source.url!=='string')throw Error('browser-source-unavailable');
@@ -62,16 +64,17 @@ function start(o){
    const deadline=Date.now()+15000;
    for(;;){ensure();const s=await browser.snapshot();if(s&&s.width>0)break;if(Date.now()>deadline)throw Error('browser-media-start-timeout');await tick();}
    if(!await browser.play())throw Error('browser-media-start-failed');
-   started=true;
+   started=true;trace('BROWSER','START','INFO');
    for(;;){
     const begin=now(),picture=pictureAllowed(),epoch=pictureEpoch;
     ensure();const p=await browser.packet(w,h,picture);ensure();
     if(p.error!==null&&p.error!==undefined)throw Error('browser-media-error');
     if(p.dropped)throw Error('browser-audio-buffer-overrun');
     if(p.pcm.length&&route.write(p.pcm)!==true)throw Error('browser-audio-write-failed');
+    if(p.pcm.length&&!firstSound){firstSound=true;trace('AUDIO','PCM_READY','INFO');}
     position=p.position;
     if(Number.isFinite(p.duration)&&p.duration>0)duration=p.duration;
-    if(p.frame&&surface&&epoch===pictureEpoch&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');o.redraw();}
+    if(p.frame&&surface&&epoch===pictureEpoch&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');if(!firstPicture){firstPicture=true;trace('VIDEO','FIRST_FRAME','INFO');}o.redraw();}
     if(p.ended){stop('ended');break;}
     // Target 25 updates/sec, including conversion and IPC time, rather
     // than adding a fixed 70ms delay after each frame. Keep one request in

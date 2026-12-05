@@ -9,16 +9,17 @@ function createSession(o){
   if(active&&state==='playing')s.playbackId=active.token;
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }
+ function log(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}
  function position(a){try{const n=a.handle.position&&a.handle.position();return Number.isFinite(n)&&n>=0?n:null;}catch(e){return null;}}
  function record(a){const p=position(a);if(p!==null&&o.record)try{o.record(a.item,p);}catch(e){}}
  function chain(fn){const next=serial.then(fn,fn);serial=next.catch(()=>{});return next;}
  function retire(reason){const a=active;active=null;if(!a)return Promise.resolve();record(a);try{a.handle.stop(reason);}catch(e){}return Promise.resolve(a.handle.done).catch(()=>{});}
  function permitted(kind){if(closed)return false;if(kind==='audio')return true;try{return visible&&o.nativePresentation&&o.nativePresentation.verified===true&&o.nativePresentation.allowed()===true&&typeof o.nativePresentation.open==='function';}catch(e){return false;}}
- function failOpening(token){if(token!==revision||closed)return false;let detail;try{detail=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}desired=null;state='error';lastError=detail||'video-presentation-unavailable';notify();return false;}
+ function failOpening(token){if(token!==revision||closed)return false;let detail;try{detail=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}desired=null;state='error';lastError=detail||'video-presentation-unavailable';log('VIDEO',lastError,'ERROR');notify();return false;}
  function request(item,kind,resume){
   if(closed||!item||!permitted(kind))return Promise.resolve(false);
-  const token=++revision;desired={item:item,kind:kind};state='opening';lastError=null;notify();
+  const token=++revision;desired={item:item,kind:kind};state='opening';lastError=null;log(kind==='video'?'VIDEO':'AUDIO','OPEN','INFO');notify();
   return chain(async()=>{
    await retire('replace');if(closed||token!==revision)return false;if(!permitted(kind))return failOpening(token);
    let h;try{
@@ -28,13 +29,13 @@ function createSession(o){
     h=await opener(item,openOptions);
     if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid media handle');
     if(closed||token!==revision||!permitted(kind)){h.stop('cancelled');await Promise.resolve(h.done).catch(()=>{});return failOpening(token);}
-    const a={item:item,kind:kind,handle:h,token:token};active=a;state='playing';notify();
+    const a={item:item,kind:kind,handle:h,token:token};active=a;state='playing';log(kind==='video'?'VIDEO':'AUDIO','HANDLE_OPEN','INFO');notify();
     Promise.resolve(h.done).then(r=>ended(a,r),()=>ended(a,{reason:'playback-error'}));return true;
-   }catch(e){if(token===revision&&!closed){state='error';lastError=String(e&&e.message||'media-error').slice(0,120);desired=null;notify();}return false;}
+   }catch(e){if(token===revision&&!closed){state='error';lastError=String(e&&e.message||'media-error').slice(0,120);desired=null;log(kind==='video'?'VIDEO':'AUDIO',lastError,'ERROR');notify();}return false;}
   });
  }
  function ended(a,r){
-  if(active!==a||closed||a.token!==revision)return;record(a);active=null;desired=null;state=r&&r.reason==='ended'?'idle':'error';lastError=state==='error'?String(r&&r.reason||'media-error'):null;notify();
+  if(active!==a||closed||a.token!==revision)return;record(a);active=null;desired=null;state=r&&r.reason==='ended'?'idle':'error';lastError=state==='error'?String(r&&r.reason||'media-error'):null;log(a.kind==='video'?'VIDEO':'AUDIO',lastError||'ENDED',state==='error'?'ERROR':'INFO');notify();
   if(r&&r.reason==='ended'&&(!o.autoplay||o.autoplay()===true)&&permitted(a.kind)){const next=queue.step(1);if(next)request(next,a.kind,0);}
  }
  function play(items,id,kind,resume){
@@ -42,7 +43,7 @@ function createSession(o){
   if(!permitted(kind||'audio')){
    let reason;
    try{reason=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}
-   lastError=reason||'video-presentation-unavailable';
+   lastError=reason||'video-presentation-unavailable';log('VIDEO',lastError,'ERROR');
    // A rejected attempt isn't a change to an already playing audio route.
    // Preserve the actual track, queue and playback state for views/controls.
    if(!(active&&active.kind==='audio'&&state==='playing')&&!(desired&&desired.kind==='audio'&&state==='opening'))state='error';

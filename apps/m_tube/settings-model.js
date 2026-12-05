@@ -6,7 +6,7 @@ const categories=[
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
  ['music','Música','Music'],['focus','Feeds e concentração','Feeds & focus'],
  ['home','Página inicial','Home page'],['integrations','Integrações','Integrations'],
- ['clusterMedia','DKOMBI e HUD','Cluster & HUD'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
+ ['sidebar','Botões laterais','Sidebar buttons'],['logs','Logs técnicos','Technical logs'],['clusterMedia','DKOMBI e HUD','Cluster & HUD'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
 ];
 
 const rows={
@@ -817,6 +817,18 @@ rows.clusterMedia=[
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
  ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
 ];
+rows.sidebar=[
+ ['railHome','Página inicial','Home',['on','off'],'on'],
+ ['railSubscriptions','Subscrições','Subscriptions',['on','off'],'on'],
+ ['musicTab','Música','Music',['on','off'],'on'],
+ ['railLibrary','Biblioteca','Library',['on','off'],'on'],
+ ['railFavorites','Favoritos','Favorites',['on','off'],'on'],
+ ['railResume','Retomar','Resume',['on','off'],'on'],
+ ['railSettings','Definições','Settings',['on','off'],'on']
+];
+// One music switch, shown only in the sidebar editor.
+rows.display=rows.display.filter(r=>r[0]!=='musicTab');
+rows.logs=[];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}

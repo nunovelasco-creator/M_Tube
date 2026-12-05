@@ -89,10 +89,11 @@ function start(o){
   if(finished&&buf.size()<SIZE&&target>frameIndex)blank();
   o.redraw();
  }
+ function trace(stage,code,level){if(typeof o.log==='function')try{o.log(stage,code,level);}catch(e){}}
  const done=(async()=>{
   try{
    timer=setInterval(()=>{if(!allowed())stop(blockReason());else if(transferFailure())stop(transferFailure());},50);
-   request=o.resolve(allowed);const source=await request.promise;request=null;check();
+   request=o.resolve(allowed);const source=await request.promise;request=null;check();trace('VIDEO','SOURCE_READY','INFO');
    const p=profile(source);W=p.w;H=p.h;FPS=p.fps;SIZE=W*H*3/2;buf=frames.createFrameBuffer(SIZE*12);black=Buffer.alloc(SIZE,128);black.fill(16,0,W*H);format=source.container==='webm'?'matroska':'mov';if(o.report)o.report({sourceHeight:source.height,codec:source.codec,outputWidth:W,outputHeight:H,fps:FPS});
    let urls;
    if(source.sabrResponse||source.sabrWindows){
@@ -105,7 +106,7 @@ function start(o){
    surface=makeSurface();
    // Independent audio and video pipelines: begin decoding while the validated
    // audio file is prepared. The first frame holds still until the audio clock starts.
-   decode();
+   decode();trace('DECODER','START','INFO');
    soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();if(fs.statSync(audio).size>=require('./audio-spool').MAX_BYTES)throw Error('audio-storage-limit');const info=aac.infoFile(audio);
     if(Number.isFinite(info.seconds)&&info.seconds>0)duration=info.seconds;
     // The SABR prototype receives only its first window. Do not start a
@@ -128,10 +129,10 @@ function start(o){
     }
     check();if(failed||buf.size()<SIZE)throw Error('Video decoder unavailable');
    })();
-   await Promise.all([soundReady,picture]);check();
+   await Promise.all([soundReady,picture]);check();trace('AUDIO','AAC_READY','INFO');
    // Publish a first frame only once the preflight picture and audio passed.
    previous=buf.shift(SIZE);frameIndex=0;
-   ready=surface.frame(previous);shown=ready?0:-1;o.redraw();
+   ready=surface.frame(previous);shown=ready?0:-1;if(ready)trace('VIDEO','FIRST_FRAME','INFO');o.redraw();
    check();
    player=o.openAudio({root:dir,file:audio,allowed:audioAllowed,audioOnly:f=>f===audio&&audioAllowed(),position:0});
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));

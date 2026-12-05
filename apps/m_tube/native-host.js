@@ -24,23 +24,24 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts){
   })};
  }
  uplink.configure(ctx.dataDir);
+ function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
   if(!allowed())throw Error('audio-route-unavailable');
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
-  const primary=resolver.ready();
-  return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir}):direct,
+  const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
+  return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace}):direct,
    fallback:primary?direct:null,
-   open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
+   open:(source,permit)=>{trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never
  // auto-discover a privileged audio device or consider installed binaries a grant.
  const installedEngine=browserPorts&&browserPorts.verified===true&&!browserPorts.binary?require('./mgu-engine-runtime').locate():null;
  if(installedEngine)browserPorts=Object.assign({},browserPorts,{binary:installedEngine.binary,installedRuntime:true,width:browserPorts.width||480,height:browserPorts.height||270});
  const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
- const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>playerSource.start(item.id,'av',{allowed:permit,quality:quality,root:ctx.dataDir})}):browser;
- const nativePresentation=id7Video.create({displayPort:presentationPort,browser:browserConfig,record:record,redraw:dirty,source:playerSource.DIRECT_MODE,resolverOptions:{root:ctx.dataDir},
+ const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>playerSource.start(item.id,'av',{allowed:permit,quality:quality,root:ctx.dataDir,log:trace})}):browser;
+ const nativePresentation=id7Video.create({displayPort:presentationPort,browser:browserConfig,record:record,redraw:dirty,source:playerSource.DIRECT_MODE,resolverOptions:{root:ctx.dataDir,log:trace},log:trace,
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),shmRoot:'/dev/shm',
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

@@ -2,7 +2,7 @@
 // Adapter for the installed cluster-render client, not a bypass.
 // A per-target grant from the host is mandatory before creating a layer.
 function create(client,grant){
- const refs=new Map();
+ const refs=new Map(),yielded=new Set();
  let closed=false;
  function scene(target){
   if(closed||!client.ready||client.backend!=='id7'||!['panel','hud'].includes(target))return null;
@@ -12,13 +12,25 @@ function create(client,grant){
  }
  function canShow(target,rect){
   const s=scene(target);
-  if(!s||!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isInteger)||
+  if(yielded.has(target)||!s||!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isInteger)||
      rect.x<0||rect.y<0||rect.w<1||rect.h<1||rect.x+rect.w>s.w||rect.y+rect.h>s.h)return false;
   try{return typeof grant==='function'&&grant(target,rect)===true;}catch(e){return false;}
  }
  function drop(id){if(!refs.delete(id))return;client.drop(id);}
- function disconnect(){for(const id of refs.keys())try{drop(id);}catch(e){}}
- if(typeof client.on==='function')client.on('disconnected',disconnect);
+ function discard(id){try{drop(id);}catch(e){}}
+ function disconnect(){yielded.clear();for(const id of refs.keys())discard(id);}
+ // These renderer events can only deny an existing host grant, never issue one.
+ function onTarget(target,state,holder,reason,guideDisabled,disabled){
+  if(target!=='panel'&&target!=='hud')return;
+  if(disabled||guideDisabled||state==='unavailable'||holder==='stock'||holder==='foreign'){
+   yielded.add(target);
+   for(const [id,l] of refs)if(l.target===target)discard(id);
+  }else if(state==='idle'||state==='shown')yielded.delete(target);
+ }
+ function onLayer(id,state){if(state==='suspended'||state==='error')discard(id);}
+ function onRefused(op,id){if(op==='layer'||op==='set'||op==='frame')discard(id);}
+ const events={disconnected:disconnect,target:onTarget,layer:onLayer,refused:onRefused};
+ if(typeof client.on==='function')Object.keys(events).forEach(name=>client.on(name,events[name]));
  function add(target,rect){
   if(!canShow(target,rect))return 0;
   const r={...rect};
@@ -40,7 +52,7 @@ function create(client,grant){
    return true;
   }catch(e){return retire();}
  }
- function close(){closed=true;disconnect();if(typeof client.removeListener==='function')client.removeListener('disconnected',disconnect);}
+ function close(){closed=true;disconnect();if(typeof client.removeListener==='function')Object.keys(events).forEach(name=>client.removeListener(name,events[name]));}
  return {scene:scene,canShow:canShow,create:add,draw:draw,drop:drop,exists:id=>refs.has(id),close:close};
 }
 module.exports={create:create};

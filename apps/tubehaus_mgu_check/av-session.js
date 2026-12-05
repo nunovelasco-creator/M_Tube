@@ -76,8 +76,13 @@ function start(o){
     // The SABR prototype receives only its first window. Do not start a
     // short clip as if it were the full item when metadata says otherwise.
     const expected=source.sabrDuration;
-    if(staged&&expected&&(!info.seconds||info.seconds+Math.min(3,Math.max(1.5,expected*.01))<expected))
-     throw Error('sabr-incomplete-media');
+    if(staged){
+     // Missing duration is not proof that the first window is the whole item.
+     if(!Number.isSafeInteger(expected)||expected<1)throw Error('sabr-duration-unverified');
+     const tolerance=Math.min(2,Math.max(.25,expected*.01));
+     if(!Number.isFinite(info.seconds)||info.seconds<=0||Math.abs(info.seconds-expected)>tolerance)
+      throw Error('sabr-incomplete-media');
+    }
     fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);})();
    const picture=(async()=>{
     const deadline=Date.now()+15000;

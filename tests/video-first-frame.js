@@ -21,7 +21,7 @@ async function run(){
  function track(map,codec){
   return cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-i',file,'-map',map,'-c',codec,'-movflags','frag_keyframe+empty_moov','-frag_duration','1000000','-f','mp4','-']);
  }
- const initial={sabrVideoId:'DemoVideo01',height:fixtureH,fps:25,container:'mp4',codec:'h264'};
+ const initial={sabrVideoId:'DemoVideo01',sabrDuration:2,height:fixtureH,fps:25,container:'mp4',codec:'h264'};
  if(sabrMode){
   const v=track('0:v:0','copy'),a=track('0:a:0','copy');
   function varint(n){const b=[];while(n>=128){b.push((n%128)+128);n=Math.floor(n/128);}return [...b,n];}
@@ -257,11 +257,13 @@ async function run(){
    assert.deepStrictEqual(await chained.done,{reason:'ended'});
    assert.strictEqual(claimedAudio,true);
    claimedAudio=false;
-   const incomplete=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
-    resolve:()=>({promise:Promise.resolve({...initial,sabrDuration:120}),cancel(){}}),
-    openAudio:()=>{claimedAudio=true;throw Error('short audio must not start');}});
-   assert.deepStrictEqual(await incomplete.done,{reason:'sabr-incomplete-media'});
-   assert.strictEqual(claimedAudio,false);
+   for(const [duration,reason] of [[undefined,'sabr-duration-unverified'],[120,'sabr-incomplete-media'],[3,'sabr-incomplete-media']]){
+    const incomplete=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
+     resolve:()=>({promise:Promise.resolve({...initial,sabrDuration:duration}),cancel(){}}),
+     openAudio:()=>{claimedAudio=true;throw Error('incomplete media must not start');}});
+    assert.deepStrictEqual(await incomplete.done,{reason});
+    assert.strictEqual(claimedAudio,false);
+   }
    assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   }
   console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrQuick?'QuickJS and SABR startup over simulated HTTPS':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+' ('+fixtureH+'p): first picture, advancing frames, AAC handoff and cleanup passed.');

@@ -37,10 +37,25 @@ const audioPort={verified:true,open(){opens++;owned=true;let done;return {done:n
    return {promise:Promise.resolve(src),cancel:()=>src.stop()};
   }});
   let end;session.done.then(x=>end=x);
-  const deadline=Date.now()+25000;while(Date.now()<deadline&&!end&&!(session.position()>.15&&nonzero&&record.videoById.size))await delay(30);
-  assert(!end,'session ended before picture: '+JSON.stringify(end));assert(session.position()>.15&&nonzero&&record.videoById.size,'first picture and PCM');assert.equal(received,1);
+  // Match the native renderer's draw lifecycle: setVideo is called on draw,
+  // not frame write. Verify the actual frame file and actual PCM.
+  let draws=0;
+  const cv={video(){draws++;}},rect={x:0,y:0,w:640,h:360};
+  function firstPicture(){return session.draw(cv,rect)&&session.position()>.15&&nonzero&&record.videoById.size>0;}
+  const deadline=Date.now()+25000;while(Date.now()<deadline&&!end&&!firstPicture())await delay(30);
+  assert(!end,'session ended before picture: '+JSON.stringify(end));
+  assert(firstPicture(),'first picture and PCM: '+JSON.stringify({position:session.position(),pcm,nonzero,registered:record.videoById.size,draws,received}));
+  assert.equal(received,1);
+  const f=Array.from(record.videoById.values())[0],b=fs.readFileSync(f),slot=b.readUInt32LE(20),frameBytes=480*270*3/2;
+  assert(b.readUInt32LE(16)>0&&b.slice(64+slot*frameBytes,64+slot*frameBytes+480*270).some(x=>x!==16),'registered picture must not be black');
+  assert(session.draw(cv,{x:0,y:0,w:1280,h:720}));assert.equal(opens,1);
   console.log('Candidate SABR-MSE path: first picture and PCM at '+session.position().toFixed(2)+'s, before other '+(windows.length-1)+' windows.');
   release=true;
+  const before=pcm,pos=session.position();assert(session.retainAudio());assert.equal(record.videoById.size,0);assert(!fs.existsSync(f));assert(!session.draw(cv,rect));
+  const audioDeadline=Date.now()+15000;while(Date.now()<audioDeadline&&!end&&!(pcm>before+16000&&session.position()>pos))await delay(30);
+  assert(!end&&pcm>before+16000&&session.position()>pos,'audio-only continuity');
+  assert(session.resumeVideo());const resumeDeadline=Date.now()+15000;while(Date.now()<resumeDeadline&&!end&&!session.draw(cv,rect))await delay(30);
+  assert(!end&&session.draw(cv,rect));assert.equal(opens,1);console.log('PASS same-session SABR background audio, fullscreen and resumed nonempty renderer.');
   const finish=Date.now()+25000;while(Date.now()<finish&&!end)await delay(100);
   assert.deepStrictEqual(end,{reason:'ended'});assert.equal(received,windows.length);assert.equal(opens,1);assert.equal(stops,1);assert.equal(requestStop,1);assert(pcm>192000);assert.equal(record.videoById.size,0);
   console.log('PASS candidate full generated SABR media through MSE, '+windows.length+' windows, '+pcm+' PCM bytes, single session and cleanup.');

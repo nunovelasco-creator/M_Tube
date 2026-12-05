@@ -28,10 +28,17 @@ function create(client,grant){
  }
  function draw(id,bytes){
   const l=refs.get(id);
-  if(!l||!canShow(l.target,l.rect)||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return false;
-  if(client.pixels(id,null,Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength))!==true)return false;
-  if(!canShow(l.target,l.rect)){drop(id);return false;}
-  client.set(id,{visible:1});return true;
+  if(!l)return false;
+  // A denial retires our layer, including one painted in a previous frame.
+  // Never leave it on-screen until a separate controller polling cycle.
+  function retire(){try{drop(id);}catch(e){}return false;}
+  if(!canShow(l.target,l.rect)||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return retire();
+  try{
+   if(client.pixels(id,null,Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength))!==true)return retire();
+   if(!canShow(l.target,l.rect))return retire();
+   if(client.set(id,{visible:1})===false)return retire();
+   return true;
+  }catch(e){return retire();}
  }
  function close(){closed=true;disconnect();if(typeof client.removeListener==='function')client.removeListener('disconnected',disconnect);}
  return {scene:scene,canShow:canShow,create:add,draw:draw,drop:drop,exists:id=>refs.has(id),close:close};

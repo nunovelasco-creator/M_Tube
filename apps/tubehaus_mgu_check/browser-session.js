@@ -36,10 +36,15 @@ function start(o){
    request=o.source(permitted);
    if(!request||!request.promise||typeof request.cancel!=='function')throw Error('browser-source-unavailable');
    const source=await Promise.race([request.promise,cancelled]);request=null;ensure();
-   // Only an explicitly provided ordinary single MP4 A/V stream. This is
-   // not a fallback for provider refusals or a segmented/DRM route.
-   if(!source||source.muxed!==true||typeof source.url!=='string')throw Error('browser-source-not-muxed');
-   media=relay.start({url:source.url,allowed:permitted,transport:o.transport,userAgent:source.userAgent,browserPage:true});
+   // A selected ordinary direct source, either muxed or an independent pair.
+   // No fallback on a provider refusal and no claim that SABR is direct.
+   if(!source||typeof source.url!=='string')throw Error('browser-source-unavailable');
+   if(source.muxed===true||source.url===source.audioUrl){
+    media=relay.start({url:source.url,allowed:permitted,transport:o.transport,userAgent:source.userAgent,browserPage:true});
+   }else{
+    media=require('./adaptive-browser-relay').start({source:source,allowed:permitted,transport:o.transport,ffmpeg:o.ffmpeg});
+    media.done.then(r=>{if(!stopped)stop(r.reason);});
+   }
    const url=await media.ready;ensure();
    browser=engine.start({binary:o.binary,root:o.root,url:url,width:w,height:h,allowed:permitted,diagnostic:o.diagnostic});
    browser.done.then(r=>{if(!stopped)stop(r.reason);});
@@ -65,6 +70,7 @@ function start(o){
   finally{
    if(!stopped)stop('stopped');
    if(browser)await browser.done.catch(()=>{});
+   if(media&&media.done)await media.done.catch(()=>{});
    if(route){try{route.stop(why);}catch(e){}if(route.done)await Promise.resolve(route.done).catch(()=>{});}
   }
   return {reason:why};

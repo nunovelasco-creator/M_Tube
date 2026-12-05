@@ -63,7 +63,7 @@ function chooseAV(v,id,quality){
    for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
   }else{
    try{const url=streamURL(video.url),ua=agent(v,video);
-    return {id:id,url:url,audioUrl:url,userAgent:ua,audioUserAgent:ua,height:video.height,fps:Number(video.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0};
+    return {id:id,url:url,audioUrl:url,muxed:true,userAgent:ua,audioUserAgent:ua,height:video.height,fps:Number(video.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0};
    }catch(e){}
   }
  }

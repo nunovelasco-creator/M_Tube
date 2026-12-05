@@ -6,8 +6,11 @@ const SOURCES=[
  ['de.bmw.infotainment.a4a.carplay.CarPlayManager','CarPlayManagerInst1',{projectedGuidanceActive:'carPlay'}],
  ['de.bmw.infotainment.sdi.aap.androidautoprojectedmanager.AndroidAutoProjectedManager','AndroidAutoProjectedManagerInst1',{projectedGuidanceActive:'androidAuto'}],
 ];
+function monotonicMs(){
+ const t=process.hrtime();return t[0]*1000+t[1]/1000000;
+}
 function create(signals,clock){
- const timers=clock||{now:()=>performance.now(),set:setInterval,clear:clearInterval};
+ const timers=clock||{now:monotonicMs,set:setInterval,clear:clearInterval};
  const watches=SOURCES.map(()=>({handle:null,values:new Map()}));
  const listeners=new Set();
  let closed=false,last='unknown';

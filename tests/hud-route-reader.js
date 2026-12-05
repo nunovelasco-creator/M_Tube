@@ -25,5 +25,13 @@ const {routeState}=require('../apps/tubehaus_mgu_check/hud-route-state');
  now=4001;tick();assert.equal(changes.at(-1),'unknown');
  reader.close();await Promise.resolve();assert.equal(stopped,3);assert.equal(stoppedClock,1);
  assert.equal(reader.snapshot(),null);
+ const saved=global.performance;
+ try{
+  global.performance=undefined;
+  const legacy=create(signals);
+  await legacy.ready;
+  assert.equal(routeState(legacy.snapshot()),'unknown','default clock supports the older BMW runtime');
+  legacy.close();
+ }finally{global.performance=saved;}
  console.log('Read-only AppKit route reader: no guidance means HUD free only with fresh readings from all three sources.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

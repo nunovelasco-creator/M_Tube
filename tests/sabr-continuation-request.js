@@ -21,7 +21,7 @@ const mock='var ytInitialPlayerResponse='+JSON.stringify({
   {itag:140,mimeType:'audio/mp4; codecs="mp4a.40.2"'}
  ]}
 });
-const s=select(mock,id,360),a={itag:140,start:0,end:4050,first:1,last:2},v={itag:18,start:0,end:4200,first:0,last:2};
+const s=select(mock,id,360),a={itag:140,start:0,end:4050,first:1,last:2},v={itag:18,start:0,end:4200,first:0,last:1};
 const r=decode(s.continuation([v,a]));
 assert.deepStrictEqual(r.map(e=>e[0]),[1,3,3,4,5,16,17]);
 assert.deepStrictEqual(decode(r[0][1]),[[28,4050]]);
@@ -36,5 +36,23 @@ assert.deepStrictEqual(decode(s.body).map(e=>e[0]),[4,5,16,17],'production initi
 assert.strictEqual(s.continuation([{...a,end:12000},{...v,end:12000}]),null);
 for(const invalid of [[a],[a,{...v,itag:140}],[a,{...v,start:1}],[a,{...v,last:-1}],[a,{...v,end:999999}]]){
  assert.throws(()=>s.continuation(invalid),/SABR.*range/);
+}
+const {rangesForWindow}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-timing.js'));
+function n(v){const b=[];while(v>=128){b.push((v%128)+128);v=Math.floor(v/128);}return [...b,v];}
+function wrap(part,bytes){assert(bytes.length<128);return Buffer.from([part,bytes.length,...bytes]);}
+function seg(p,tag,off,seq,time,ms){
+ const timing=seq===null?[]:[72,...n(seq),88,...n(time),96,...n(ms)];
+ return Buffer.concat([wrap(20,[8,p,24,...n(tag),48,...n(off),64,seq===null?1:0,112,2,...timing]),wrap(21,[p,1,2]),wrap(22,[p])]);
+}
+const videoHead=seg(1,18,0,null),audioHead=seg(2,140,0,null);
+const videoA=seg(3,18,2,0,0,2100),audioA=seg(4,140,2,1,0,2025);
+const videoB=seg(5,18,4,1,2100,2100),audioB=seg(6,140,4,2,2025,2025);
+const input=Buffer.concat([audioB,videoA,audioHead,videoB,videoHead,audioA]);
+const parsed=rangesForWindow([input.slice(0,43),input.slice(43)],s.source,()=>true);
+assert.deepStrictEqual(parsed,[a,v]);
+assert(s.continuation(parsed).equals(s.continuation([a,v])));
+assert.throws(()=>rangesForWindow([input],s.source,()=>false),/timing cancelled/);
+for(const invalid of [seg(6,140,4,3,2025,2025),seg(6,140,4,2,2026,2025),seg(6,140,5,2,2025,2025)]){
+ assert.throws(()=>rangesForWindow([Buffer.concat([invalid,videoA,audioHead,videoB,videoHead,audioA])],s.source,()=>true),/discontinuity/);
 }
 console.log('SABR continuation request uses only proven buffered A/V time spans; no production wire change.');

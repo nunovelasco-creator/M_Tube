@@ -13,8 +13,8 @@ function umpInt(buf,i){
  for(let j=1;j<n;j++){value+=buf[i+j]*scale;scale*=256;}
  return [value,i+n];
 }
-function header(buf,expectedVideoId){
- let i=0,id=null,itag=null,offset=null,init=null,videoId=null,length=null;
+function header(buf,expectedVideoId,captureTiming){
+ let i=0,id=null,itag=null,offset=null,init=null,videoId=null,length=null;const timing={seq:null,start:null,duration:null};
  function varint(){
   const start=i;let v=0;
   for(let n=0;n<10&&i<buf.length;n++){
@@ -33,6 +33,11 @@ function header(buf,expectedVideoId){
    if(n!==11||n>buf.length-i)throw Error('sabr-malformed-video-id');
    videoId=buf.toString('latin1',i,i+n);i+=n;
    if(!/^[A-Za-z0-9_-]{11}$/.test(videoId)||expectedVideoId&&videoId!==expectedVideoId)throw Error('sabr-video-id-mismatch');
+  }else if(captureTiming&&(field===9||field===11||field===12)){
+   if(wire!==0)throw Error('sabr-time-field');
+   const value=varint()[0],key=field===9?'seq':field===11?'start':'duration';
+   if(timing[key]!==null||!Number.isSafeInteger(value))throw Error('sabr-time-field');
+   timing[key]=value;
   }else if(field===1||field===3||field===6||field===8||field===14){
    if(wire!==0)throw Error('sabr-malformed-header');
    const value=varint()[0];
@@ -51,18 +56,18 @@ function header(buf,expectedVideoId){
  }
  if(id===null||id>255||itag===null||itag<1||itag>0x7fffffff)throw Error('sabr-invalid-track');
  if(init&&offset!==null&&offset!==0)throw Error('sabr-invalid-init');
- return {id:id,itag:itag,offset:init?0:offset,length:length};
+ return {id:id,itag:itag,offset:init?0:offset,length:length,timing:captureTiming?Object.assign(timing,{init:init===true}):null};
 }
-function create(expectedVideoId){
+function create(expectedVideoId,captureTiming){
  const input=queue.createFrameBuffer(MAX_PART+10), active=new Map(), ready=[];
  let count=0,pending=null,finished=false;
  function part(type,body){
   if(type===PART.ENCRYPTED||type===PART.PROTECTION||type===PART.REDIRECT||type===PART.ERROR)throw Error('sabr-server-control');
   if(type===PART.HEADER){
    if(body.length>4096||active.size>=32)throw Error('sabr-header-limit');
-   const h=header(body,expectedVideoId);
+   const h=header(body,expectedVideoId,captureTiming);
    if(active.has(h.id))throw Error('sabr-duplicate-header');
-   active.set(h.id,{itag:h.itag,offset:h.offset,length:h.length,chunks:[],bytes:0});return;
+   active.set(h.id,{itag:h.itag,offset:h.offset,length:h.length,timing:h.timing,chunks:[],bytes:0});return;
   }
   if(type!==PART.DATA&&type!==PART.END)return;
   const seg=active.get(body[0]);
@@ -107,7 +112,11 @@ function create(expectedVideoId){
    if(finished)throw Error('sabr-closed');
    finished=true;
    if(pending||input.size()||active.size||!ready.length)throw Error('sabr-incomplete-response');
-   return ready.map(s=>({itag:s.itag,offset:s.offset,data:Buffer.concat(s.chunks,s.bytes)}));
+   return ready.map(s=>{
+    const value={itag:s.itag,offset:s.offset,data:Buffer.concat(s.chunks,s.bytes)};
+    if(captureTiming)value.timing=s.timing;
+    return value;
+   });
   }
  };
 }

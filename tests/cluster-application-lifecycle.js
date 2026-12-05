@@ -6,20 +6,21 @@ const makeController=require(path.join(appPath,'cluster-media-controller')).crea
 const Canvas=require('../kit/runtime/canvas').Canvas;
 async function run(){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-cluster-'));
- let pos=0,logs=[],sequence=0,release,blockedClose;
+ let pos=0,logs=[],sequence=0,release,blockedClose,picture=true,videoOpens=0,audioOpens=0,stops=0,retirePicture;
  const controller=makeController({Canvas,output:{
   scene:t=>({w:800,h:480}),canShow:t=>true,
   create:t=>{logs.push(['create',t]);return ++sequence;},
   draw:id=>{logs.push(['draw',id]);return true;},drop:id=>logs.push(['drop',id])
  }});
- function open(){return {done:new Promise(r=>{release=r;}),stop:reason=>release({reason}),position:()=>pos,ownsAudioFocus:()=>true};}
+ function open(){audioOpens++;return {done:new Promise(r=>{release=r;}),stop:reason=>{stops++;release({reason});},position:()=>pos,ownsAudioFocus:()=>true};}
+ function openVideo(item,o){videoOpens++;let end;retirePicture=()=>o.onPictureRetired();return {done:new Promise(r=>{end=r;}),stop:r=>{stops++;end({reason:r});},position:()=>pos,duration:()=>120,ownsAudioFocus:()=>true,retainAudio:()=>true,resumeVideo:()=>picture,draw:()=>picture};}
  try{
   function opts(sub){const p=path.join(dir,sub);fs.mkdirSync(p);return {dir:p,openAudio:open};}
   const unverified=make({...opts('unverified'),clusterController:controller});
   assert.equal(unverified.setPreference('clusterMediaDestination','both'),false);
   unverified.refreshCluster();await unverified.shutdown();assert.deepEqual(logs,[]);
   const app=make({...opts('verified'),capabilities:{clusterMedia:true},clusterController:controller,
-   closePage:()=>new Promise(r=>{blockedClose=r;})});
+   nativePresentation:{verified:true,allowed:()=>picture,open:openVideo},closePage:()=>new Promise(r=>{blockedClose=r;})});
   assert(app.setPreference('clusterMediaDestination','both'));assert(app.setPreference('kombiCover','off'));
   const song={id:'abcdefghijk',title:'Música de teste',seconds:120};
   assert(await app.audio(song));
@@ -30,9 +31,14 @@ async function run(){
   const closing=app.powerOff();assert.deepEqual(logs,[['drop',1],['drop',2]],'drop synchronously before closing');
   app.refreshCluster();await Promise.resolve();blockedClose();await closing;
   assert.deepEqual(logs,[['drop',1],['drop',2]]);
-  app.show();assert(await app.audio(song));logs=[];
+  app.show();assert(await app.choose(song));const id=app.data().media.playbackId;logs=[];
+  picture=false;retirePicture();await app.videoFocusLost();await app.hide();
+  assert.equal(app.data().media.kind,'audio');assert.equal(app.data().media.playbackId,id);assert.equal(videoOpens,1);assert.equal(audioOpens,1);assert.equal(stops,1);
+  assert(!logs.some(x=>x[0]==='drop'||x[0]==='create'),'HUD/DKOMBI retained across focus loss and hide');
+  pos=15;logs=[];app.refreshCluster();assert.deepEqual(logs,[['draw',3],['draw',4]],'both cards progress while hidden');
+  picture=true;app.show();assert.equal(app.data().media.kind,'video');assert.equal(app.data().media.playbackId,id);assert.equal(videoOpens,1);assert.equal(stops,1);logs=[];
   const shut=app.shutdown();assert.deepEqual(logs,[['drop',3],['drop',4]],'shutdown removes active layers immediately');
-  await shut;app.refreshCluster();assert.deepEqual(logs,[['drop',3],['drop',4]]);
+  await shut;assert.equal(stops,2);app.refreshCluster();assert.deepEqual(logs,[['drop',3],['drop',4]]);
   console.log('Packaged app: verified opt-in cluster lifecycle, progress, background audio, immediate Power/Shutdown cleanup.');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }

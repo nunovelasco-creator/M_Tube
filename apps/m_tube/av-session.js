@@ -12,8 +12,15 @@ function start(o){
  let videoRetired=false,duration=null;
  let W=1280,H=720,FPS=30,SIZE=W*H*3/2,black=null,format='mov';
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
- const audioAllowed=()=>{try{return !stopped&&(videoRetired?typeof o.audioAllowed==='function'&&o.audioAllowed()===true:allowed());}catch(e){return false;}};
- const playbackAllowed=()=>videoRetired?audioAllowed():allowed();
+ const independentAudio=()=>{try{return !stopped&&typeof o.audioAllowed==='function'&&o.audioAllowed()===true;}catch(e){return false;}};
+ const audioAllowed=()=>videoRetired||o.continueAudioOnHide===true&&player?independentAudio():allowed();
+ function playbackAllowed(){
+  if(videoRetired)return independentAudio();
+  if(allowed())return true;
+  // Focus can disappear before RHMI delivers its callback. Retire only the
+  // picture if the session already owns an independent audio handoff.
+  return o.continueAudioOnHide===true&&retainAudio();
+ }
  function check(){if(!allowed())throw Error('Video presentation unavailable');}
  function makeSurface(){return output.createVideoOutput({width:W,height:H,allowed:allowed,record:o.record,redraw:o.redraw,drop:o.dropVideo,root:o.shmRoot});}
  function blockReason(){return o.blockedReason&&o.blockedReason()||'video-not-parked';}
@@ -52,13 +59,17 @@ function start(o){
   ready=false;shown=-1;
  }
  function retainAudio(){
-  if(stopped||videoRetired||!player||typeof player.ownsAudioFocus!=='function'||typeof o.audioAllowed!=='function')return false;
-  try{if(o.audioAllowed()!==true||player.ownsAudioFocus()!==true)return false;}catch(e){return false;}
+  if(stopped||!player||!independentAudio())return false;
+  if(videoRetired)return true;
+  // Production may be between playFile and the first native clock sample.
+  // The actual audio adapter continues to enforce its own route ownership.
+  if(o.continueAudioOnHide!==true){try{if(typeof player.ownsAudioFocus!=='function'||player.ownsAudioFocus()!==true)return false;}catch(e){return false;}}
   // Retire only the picture. The already owned BMW audio route and clock stay alive.
   videoRetired=true;ready=false;shown=-1;
   if(surface){try{surface.stop();}catch(e){}surface=null;}
   // Keep the bounded decoder aligned to the native audio clock, but do not
   // allocate, register or draw a display surface while presentation is lost.
+  if(typeof o.onPictureRetired==='function')try{o.onPictureRetired();}catch(e){}
   return true;
  }
  function resumeVideo(){

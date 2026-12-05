@@ -29,10 +29,10 @@ function create(o){
   if(blocked)throw Error(blocked);
   const browser=o.browser;
   if(browser&&browser.verified===true&&typeof browser.source==='function')return require('./browser-session').start({
-   presentationVerified:verified,allowed:()=>sessionReason()==='',audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
+   presentationVerified:verified,allowed:()=>sessionReason()==='',continueAudioOnHide:typeof opts.sessionAllowed==='function',onPictureRetired:opts.onPictureRetired,audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
    binary:browser.binary,installedRuntime:browser.installedRuntime===true,ffmpeg:browser.ffmpeg||require('./resolver').dependencies(o.resolverOptions).ffmpeg,audioPort:browser.audioPort,source:permit=>browser.source(item,permit,opts.quality),width:browser.width,height:browser.height,
    root:o.root(),shmRoot:o.shmRoot,record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),metadata:typeof o.nativeMetadata==='function'?o.nativeMetadata(item):{title:item.title,artist:item.author},diagnostic:browser.diagnostic,transport:browser.transport,log:o.log});
-  return yt.start(item.id,{presentationVerified:verified,allowed:()=>sessionReason()==='',blockedReason:sessionReason,
+  return yt.start(item.id,{presentationVerified:verified,allowed:()=>sessionReason()==='',blockedReason:sessionReason,continueAudioOnHide:typeof opts.sessionAllowed==='function',onPictureRetired:opts.onPictureRetired,
    audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
    root:o.root(),source:o.source,shmRoot:o.shmRoot,resolverOptions:o.resolverOptions,transport:o.transport,
    record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),log:o.log,quality:opts.quality!==undefined?opts.quality:o.quality&&o.quality(),

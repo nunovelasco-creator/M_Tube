@@ -96,7 +96,9 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   const seq1=fs.readFileSync(registered).readUInt32LE(16);
   console.log('Shared-memory video frames over '+(session.snapshot().position-clock0).toFixed(2)+'s: '+(seq1-seq0));
   assert(seq1-seq0>=8,'at least eight distinct frame updates per second of media time; observed '+(seq1-seq0));
-  const before=pcm,position=session.snapshot().position;perm=false;await session.hide();
+  const before=pcm,position=session.snapshot().position;perm=false;
+  // Renderer loses ownership before the HMI hide event is delivered.
+  await wait(250);assert.equal(session.snapshot().kind,'audio');assert.equal(routeStops,0);await session.hide();
   assert.equal(session.snapshot().kind,'audio');assert.equal(record.videoById.size,0);assert(!fs.existsSync(registered));assert(!session.drawVideo(cv,rect));
   await until(()=>pcm>before+16000&&session.snapshot().position>position,'same session audio continues without video');
   assert.equal(opens,1);assert.equal(resolveCalls,1);

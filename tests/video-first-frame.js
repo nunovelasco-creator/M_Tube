@@ -90,7 +90,7 @@ async function run(){
  let draws=0,opens=0,ready=0,gate=true,served=0,signalResolve;
  const firstAdvance=new Promise(r=>{signalResolve=r;});
  const registered=new Map();
- let pos=0,playerDone,playerAllowed,playerStops=0,audioPermit=true;
+ let pos=0,playerDone,playerAllowed,playerStops=0,audioPermit=true,autoRetired=0;
  const transport={get:(opts,receive)=>{
   assert(!sabrMode,'SABR paths must not use the HTTPS transport');
   const req=new EventEmitter();req.setTimeout=()=>{};req.destroy=()=>{};
@@ -154,7 +154,7 @@ async function run(){
  const requestSegment=allowed=>resolver.startup(id,{allowed,transport:testNetwork,quickjs:sabrQuick,quality:fixtureH,
   dependencies:{qjs:path.resolve('native/m-tube-player/m-tube-qjs')}});
  const opts={presentationVerified:true,resolverOptions:tooling,root,shmRoot:root,ffmpeg:path.resolve('native/m-tube-player/m-tube-ffmpeg'),
-  allowed:()=>gate,audioAllowed:()=>audioPermit,blockedReason:()=>gate?'':'display-no-longer-available',transport,
+  allowed:()=>gate,audioAllowed:()=>audioPermit,continueAudioOnHide:retain,onPictureRetired:()=>{autoRetired++;},blockedReason:()=>gate?'':'display-no-longer-available',transport,
   resolve:allowed=>sabrNet?requestSegment(allowed):({promise:Promise.resolve(Object.assign({url:'https://test.googlevideo.com/videoplayback?track=picture',audioUrl:'https://test.googlevideo.com/videoplayback?track=sound'},initial)),cancel:()=>{}}),
   record:{videoById:registered,setVideo(id,p,w,h){registered.set(id,p);ready++;assert.strictEqual(w,mode480?854:640);assert.strictEqual(h,fixtureH);}},
   redraw:()=>{
@@ -195,6 +195,7 @@ async function run(){
   assert(session.draw(cv,rect),'recovered clock at same position must restore the prior frame');
   gate=false;
   if(retain){
+   await settle();assert.equal(autoRetired,1,'decoder detects focus loss before RHMI callback');assert.equal(playerStops,0);assert(playerAllowed());
    assert(session.retainAudio(),'established audio route must survive loss of picture permission');
    assert(!registered.size);assert(!session.draw(cv,rect));assert(playerAllowed());
    pos=.75;await settle();assert.equal(session.position(),.75);assert.equal(opens,1);assert.equal(playerStops,0);

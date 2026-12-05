@@ -12,7 +12,12 @@ function start(o){
  const cancelled=new Promise(r=>{wake=r;});
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const pictureAllowed=()=>{try{return audioAllowed()&&!retired&&o.allowed()===true;}catch(e){return false;}};
- const permitted=()=>audioAllowed()&&(retired||pictureAllowed());
+ function permitted(){
+  if(!audioAllowed())return false;
+  if(retired||pictureAllowed())return true;
+  if(o.continueAudioOnHide===true&&started)return retainAudio();
+  return false;
+ }
  function owns(){try{return audioAllowed()&&!!route&&route.ownsAudioFocus()===true;}catch(e){return false;}}
  function retirePicture(){if(!retired)pictureEpoch++;retired=true;if(surface){surface.stop();surface=null;}try{o.redraw();}catch(e){}}
  function makeSurface(){return output.createVideoOutput({width:w,height:h,root:o.shmRoot,record:o.record,allowed:pictureAllowed,redraw:o.redraw,drop:o.dropVideo});}
@@ -28,7 +33,7 @@ function start(o){
   if(media)try{media.stop();}catch(e){}
   if(route)try{route.stop(why);}catch(e){}
  }
- function retainAudio(){if(stopped||!started||!owns())return false;if(!retired)retirePicture();return true;}
+ function retainAudio(){if(stopped||!started||!audioAllowed()||!owns())return false;if(!retired){retirePicture();if(typeof o.onPictureRetired==='function')try{o.onPictureRetired();}catch(e){}}return true;}
  function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');const err=media&&media.failure&&media.failure();if(err)throw Error(err);}
  const now=()=>{const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
  function tick(ms){return Promise.race([new Promise(r=>setTimeout(r,Math.max(0,ms===undefined?70:ms))),cancelled]);}

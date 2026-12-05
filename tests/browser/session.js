@@ -5,7 +5,7 @@ const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('p
 const appPath='../../apps/tubehaus_mgu_check/';
 const {createSession}=require(appPath+'session'),{create}=require(appPath+'id7-video');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'tubehaus-browser-session-')),file=path.join(root,'media.mp4');
-cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','16','-c:v','libx264','-preset','ultrafast','-g','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4',file]);
+cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=25','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','16','-c:v','libx264','-preset','ultrafast','-g','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','+faststart','-f','mp4',file]);
 const bytes=fs.readFileSync(file);const spans=[];function coverage(a,b){spans.push([a,b]);spans.sort((x,y)=>x[0]-y[0]);let end=0,total=0;for(const x of spans){if(x[1]>end){total+=x[1]-Math.max(x[0],end);end=x[1];}}return total;}
 let served=0,perm=true,routeOpen=false,routeStops=0,pcm=0,nonzero=false,opens=0,resolveCalls=0,draws=0,changed=0;
 const record={videoById:new Map(),setVideo(id,p,w,h){assert.equal(w,480);assert.equal(h,270);this.videoById.set(id,p);}};

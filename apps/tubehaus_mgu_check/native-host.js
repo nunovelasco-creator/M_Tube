@@ -34,7 +34,10 @@ function start(ctx,record,oemSurface,clusterPorts,browserPorts){
    fallback:primary?direct:null,
    open:(source,permit)=>aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})})});
  }
- const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browserPorts,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
+ // An explicit qualified runtime may use the documented ID7 PCM port. Never
+ // auto-discover a privileged audio device or consider installed binaries a grant.
+ const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
+ const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browser,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});

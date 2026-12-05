@@ -53,7 +53,7 @@ function start(o){
     media.done.then(r=>{if(!stopped)stop(r.reason);});
    }
    const url=await media.ready;ensure();
-   browser=engine.start({binary:o.binary,root:o.root,url:url,width:w,height:h,allowed:permitted,diagnostic:o.diagnostic});
+   browser=engine.start({binary:o.binary,installedRuntime:o.installedRuntime===true,root:o.root,url:url,width:w,height:h,allowed:permitted,diagnostic:o.diagnostic});
    browser.done.then(r=>{if(!stopped)stop(r.reason);});
    await browser.ready;ensure();
    surface=makeSurface();

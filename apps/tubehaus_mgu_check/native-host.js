@@ -36,6 +36,8 @@ function start(ctx,record,oemSurface,clusterPorts,browserPorts){
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never
  // auto-discover a privileged audio device or consider installed binaries a grant.
+ const installedEngine=browserPorts&&browserPorts.verified===true&&!browserPorts.binary?require('./mgu-engine-runtime').locate():null;
+ if(installedEngine)browserPorts=Object.assign({},browserPorts,{binary:installedEngine.binary,installedRuntime:true,width:browserPorts.width||480,height:browserPorts.height||270});
  const browser=browserPorts&&browserPorts.verified===true&&browserPorts.pcmRuntime&&browserPorts.pcmRuntime.verified===true&&!browserPorts.audioPort?Object.assign({},browserPorts,{audioPort:require('./native-pcm-port').create({verified:true,sig:sig,binary:browserPorts.pcmRuntime.binary,allowed:()=>audioAllowed()&&browserPorts.pcmRuntime.canPlayAudio()===true})}):browserPorts;
  const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>require('./browser-direct-source').start(item,permit,quality,{root:ctx.dataDir})}):browser;
  const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browserConfig,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},

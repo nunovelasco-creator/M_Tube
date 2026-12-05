@@ -9,6 +9,8 @@ function run(bin,args){
  return r.stdout;
 }
 assert(process.getuid()!==0);
+const runtime=require('../../apps/tubehaus_mgu_check/mgu-engine-runtime').locate();
+assert(runtime&&runtime.version==='0.1.0'&&runtime.binary===browser,'installed engine path and immutable sandbox must match the runtime selector');
 for(const p of [ffmpeg,browser]){assert(path.isAbsolute(p));fs.accessSync(p,fs.constants.X_OK);}
 assert(/Chromium|Chrome/.test(run(browser,['--version'])));
 assert(/ffmpeg version/.test(run(ffmpeg,['-version'])));

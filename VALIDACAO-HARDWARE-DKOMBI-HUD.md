@@ -21,3 +21,11 @@ Apenas num banco isolado com o mesmo firmware e configuração de ecrãs, ou num
 | Perda de transporte e encerramento | Desativar a opção, mudar de faixa, Desligar/reabrir e simular desconexão do cliente na bancada. Documentar quando sai a imagem e quando volta o estado original. | Camada antiga permanece, é reenviada sem nova autorização, ou a disposição original não regressa após limpeza. |
 
 **Decisão:** sem registo de aprovação por firmware, destino e área, nenhum destino é ativado no ponto de entrada normal. Uma aprovação DKOMBI não aprova HUD nem os dois em conjunto. Manter na candidata a pré-visualização/testes de software, sem a publicar na Store nem usar sinais do veículo como atalho.
+
+## Alternativa: metadados nativos, sem camada gráfica
+
+O [registo técnico do RideTube](https://github.com/JustAnotherPU/ridetube/blob/cad4a9b48996f5770949e2a9d8802cb42cea880a/native/jap-ridetube-d/README.md#playback) descreve título, artista e capa JPEG em metadados M4A (`moov/udta/meta/ilst`) apresentados pelo leitor BMW a partir de `playFile`. A leitura de `currentItemMetadata` em firmwares recentes não é uma API de escrita ou de posicionamento.
+
+O teste `node tests/aac-native-metadata.js`, após o build local, acrescenta esses metadados ao tom AAC gerado já incluído. O validador aceita a imagem como metadados e continua a rejeitar um verdadeiro handler de vídeo e referências externas aos bytes. Uma verificação adicional com FFprobe reconheceu o título, a identificação do artista e a imagem com `attached_pic`. Isto não prova que o G31 apresente qualquer desses campos no DKOMBI ou no HUD: só valida o formato do ficheiro no lado da aplicação.
+
+Esta alternativa poderia alimentar o widget multimédia original sem reservar uma camada, se o G31 mostrar estes metadados. O BMW continua a controlar o destino, o conteúdo visível e a posição. Não serve para oferecer modos independentes de HUD/DKOMBI, fundo sombreado, tamanho ou posicionamento, nem altera o estado de aprovação dos destinos personalizados. Não foi ligada à reprodução.

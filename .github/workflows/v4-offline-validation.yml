@@ -73,6 +73,10 @@ jobs:
       - name: Real browser progressive playback (sandbox retained)
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          if test -x /opt/google/chrome/chrome; then
+            export TUBEHAUS_CHROMIUM=/opt/google/chrome/chrome
+          else
+            export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          fi
           test -x "$TUBEHAUS_CHROMIUM"
           node tests/browser/progressive.js

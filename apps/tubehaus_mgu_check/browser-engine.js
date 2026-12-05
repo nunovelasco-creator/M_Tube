@@ -10,7 +10,7 @@ function createPipe(input,output){
   if(closed||pending.size>=16)return Promise.reject(Error('browser-pipe-unavailable'));
   const n=++id,packet={id:n,method:method,params:params||{}};if(sessionId)packet.sessionId=sessionId;
   return new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>{pending.delete(n);reject(Error('browser-command-timeout: '+method));},8000);
+   const timer=setTimeout(()=>{pending.delete(n);reject(Error('browser-command-timeout: '+method));},method==='Browser.getVersion'?20000:8000);
    pending.set(n,{timer:timer,resolve:resolve,reject:reject});
    try{input.write(JSON.stringify(packet)+'\0');}catch(e){close(e);}
   });
@@ -54,8 +54,9 @@ function start(o){
  }
  const ready=(async()=>{
   try{
-   proc=child.spawn(o.binary,['--headless=new','--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--disable-dev-shm-usage','--user-data-dir='+profile,'--window-size='+w+','+h,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
-   proc.stderr.on('data',()=>{});proc.once('error',()=>ended('browser-launch-failed'));proc.once('close',()=>ended(exitReason));
+   proc=child.spawn(o.binary,['--ozone-platform=headless','--ozone-override-screen-size='+w+','+h,'--disable-gpu','--use-gl=angle','--use-angle=swiftshader','--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--disable-dev-shm-usage','--user-data-dir='+profile,'--window-size='+w+','+h,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+   let diagnosticBytes=0;
+   proc.stderr.on('data',b=>{if(typeof o.diagnostic==='function'&&diagnosticBytes<4000){const line=b.toString('utf8').slice(0,4000-diagnosticBytes);diagnosticBytes+=line.length;try{o.diagnostic(line);}catch(e){}}});proc.once('error',()=>ended('browser-launch-failed'));proc.once('close',()=>ended(exitReason));
    pipe=createPipe(proc.stdio[3],proc.stdio[4]);
    guard=setInterval(()=>{if(!allowed())stop('browser-permission-revoked');},100);
    const v=await pipe.send('Browser.getVersion');if(!v.product||!/(Chrome|Chromium)/.test(v.product))throw Error('browser-engine-unverified');

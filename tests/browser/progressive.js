@@ -21,7 +21,7 @@ async function until(fn,label){const end=Date.now()+15000;while(Date.now()<end){
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const binary=process.env.TUBEHAUS_CHROMIUM||'/usr/bin/google-chrome';
-  const o={binary,root,url:'http://127.0.0.1:'+server.address().port+'/player',allowed:()=>permit};
+  const o={binary,root,url:'http://127.0.0.1:'+server.address().port+'/player',allowed:()=>permit,diagnostic:line=>process.stderr.write(line)};
   assert.throws(()=>engine.start({...o,url:'https://example.com/player'}),/not-owned/);
   session=engine.start(o);const ready=await session.ready;assert(/Chrome|Chromium/.test(ready.engine));
   await until(async()=>{const x=await session.snapshot();return x&&x.width===480;},'video metadata');

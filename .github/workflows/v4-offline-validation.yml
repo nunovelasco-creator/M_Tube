@@ -72,7 +72,7 @@ jobs:
           node-version: '22'
       - name: Real browser progressive playback (sandbox retained)
         run: |
-          command -v ffmpeg
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           export TUBEHAUS_CHROMIUM="$(command -v google-chrome || command -v chromium)"
           test -x "$TUBEHAUS_CHROMIUM"
           node tests/browser/progressive.js

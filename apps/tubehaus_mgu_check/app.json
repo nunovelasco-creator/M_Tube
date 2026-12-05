@@ -26,6 +26,22 @@
   ],
   "settings": [],
   "signals": {
+    "de.bmw.infotainment.navigation.guiding.Guidance": {
+      "_optional": "HUD media card yields to BMW navigation",
+      "_instances": "Main_Instance",
+      "guidanceState": "rs",
+      "guidingProvider": "rs"
+    },
+    "de.bmw.infotainment.a4a.carplay.CarPlayManager": {
+      "_optional": "HUD media card yields to CarPlay guidance",
+      "_instances": "CarPlayManagerInst1",
+      "projectedGuidanceActive": "rs"
+    },
+    "de.bmw.infotainment.sdi.aap.androidautoprojectedmanager.AndroidAutoProjectedManager": {
+      "_optional": "HUD media card yields to Android Auto guidance",
+      "_instances": "AndroidAutoProjectedManagerInst1",
+      "projectedGuidanceActive": "rs"
+    },
     "org.genivi.am.commandinterface.CommandControl": {
       "_instances": "1",
       "listOfMainConnections": "r",

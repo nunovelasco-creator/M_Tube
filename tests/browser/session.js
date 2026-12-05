@@ -39,7 +39,7 @@ const transport={get(opts,receive){
  });
  return req;
 }};
-const native=create({oemSurface:{verified:true,canPresentVideo:()=>perm},renderer:()=>gpu,visible:()=>perm,audioAllowed:()=>true,root:()=>root,shmRoot:root,record,redraw:()=>{changed++;},
+const native=create({oemSurface:{verified:true,canPresentVideo:()=>perm},renderer:()=>gpu,visible:()=>perm,audioAllowed:()=>true,root:()=>root,record,redraw:()=>{changed++;},
  browser:{verified:true,binary:process.env.TUBEHAUS_CHROMIUM||'/usr/bin/google-chrome',ffmpeg:process.env.TUBEHAUS_FFMPEG||'/usr/bin/ffmpeg',width:480,height:270,audioPort,transport,
   source:(item,allowed)=>{assert(allowed());resolveCalls++;return {promise:Promise.resolve(adaptive?{url:'https://fixture.googlevideo.com/videoplayback?video=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?audio=1',codec:codec,container:container}:{muxed:true,url:'https://fixture.googlevideo.com/videoplayback'}),cancel(){}};},
   diagnostic:line=>process.stderr.write(line)}});
@@ -84,14 +84,20 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   await until(()=>session.drawVideo(cv,rect)&&pcm>32000&&nonzero&&session.snapshot().position>.25,'progressive picture + nonzero PCM');
   assert(served<totalBytes,'playback begins before media is fully received: '+served+'/'+totalBytes);console.log((adaptive?'Adaptive '+codec:'Muxed')+' first picture and sound at '+served+'/'+totalBytes+' unique media bytes');
   const registered=Array.from(record.videoById.values())[0],buf=fs.readFileSync(registered);
+  assert(registered.startsWith('/dev/shm/mgu-video-tubehaus-'),'renderer requires the actual shared-memory directory');
   const y=buf.slice(64+buf.readUInt32LE(20)*480*270*3/2,64+buf.readUInt32LE(20)*480*270*3/2+480*270);
   assert(y.some(x=>x!==16),'shared picture is not black');
   assert(session.drawVideo(cv,{x:0,y:0,w:1280,h:720}));assert.equal(opens,1);assert.equal(resolveCalls,1);
   if(cluster){refresh();await until(()=>painted.has('hud')&&painted.has('panel'),'both cluster targets');assertCards();
    send({ev:'target',target:'hud',state:'parked',holder:'stock',reason:'native notification'});assert(!painted.has('hud'));assert(painted.has('panel'));
    send({ev:'target',target:'hud',state:'idle',holder:'none'});refresh();await until(()=>painted.has('hud'),'HUD resumes after release');assertCards();}
+  const seq0=fs.readFileSync(registered).readUInt32LE(16),clock0=session.snapshot().position;
+  await until(()=>session.snapshot().position>=clock0+1,'advancing picture clock');
+  const seq1=fs.readFileSync(registered).readUInt32LE(16);
+  assert(seq1-seq0>=8,'at least eight distinct frame updates per second of media time');
+  console.log('Shared-memory video frames over '+(session.snapshot().position-clock0).toFixed(2)+'s: '+(seq1-seq0));
   const before=pcm,position=session.snapshot().position;perm=false;await session.hide();
-  assert.equal(session.snapshot().kind,'audio');assert.equal(record.videoById.size,0);assert(!session.drawVideo(cv,rect));
+  assert.equal(session.snapshot().kind,'audio');assert.equal(record.videoById.size,0);assert(!fs.existsSync(registered));assert(!session.drawVideo(cv,rect));
   await until(()=>pcm>before+16000&&session.snapshot().position>position,'same session audio continues without video');
   assert.equal(opens,1);assert.equal(resolveCalls,1);
   if(cluster){refresh();await wait(100);assertCards();}

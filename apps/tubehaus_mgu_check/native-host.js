@@ -40,7 +40,7 @@ function start(ctx,record,oemSurface,clusterPorts,browserPorts){
  const browserConfig=browser&&browser.verified===true&&typeof browser.source!=='function'?Object.assign({},browser,{source:(item,permit,quality)=>require('./browser-direct-source').start(item,permit,quality,{root:ctx.dataDir})}):browser;
  const nativePresentation=id7Video.create({oemSurface:oemSurface,browser:browserConfig,record:record,redraw:dirty,source:'auto-quickjs',resolverOptions:{root:ctx.dataDir},
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
-  root:()=>fs.realpathSync(os.tmpdir()),
+  root:()=>fs.realpathSync(os.tmpdir()),shmRoot:'/dev/shm',
   openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
  function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}

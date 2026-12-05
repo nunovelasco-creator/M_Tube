@@ -10,7 +10,7 @@ const javascript=String.raw`
 (function(){
  'use strict';
  var v=document.getElementById('tubehaus-media'),ctx=null,processor=null,source=null,queue=[],bytes=0,dropped=0;
- var canvas=document.createElement('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),lastFrame=-1;
+ var canvas=document.createElement('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),lastFrame=-1,lastWidth=0,lastHeight=0,frameBuffer=null;
  function encode(b){var out='';for(var i=0;i<b.length;i+=8192)out+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(out);}
  window.__tubehausStartAudio=async function(){
   if(!ctx){
@@ -37,11 +37,14 @@ const javascript=String.raw`
  function frame(w,h){
   if(v.readyState<2||!v.videoWidth||!v.videoHeight)return null;
   var count=v.getVideoPlaybackQuality().totalVideoFrames;
-  if(count===lastFrame)return null;
-  canvas.width=w;canvas.height=h;c.fillStyle='#000';c.fillRect(0,0,w,h);
+  if(count===lastFrame&&lastWidth===w&&lastHeight===h)return null;
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  c.fillStyle='#000';c.fillRect(0,0,w,h);
   var scale=Math.min(w/v.videoWidth,h/v.videoHeight),dw=Math.round(v.videoWidth*scale),dh=Math.round(v.videoHeight*scale);
   c.drawImage(v,Math.floor((w-dw)/2),Math.floor((h-dh)/2),dw,dh);
-  var rgba=c.getImageData(0,0,w,h).data,n=w*h,b=new Uint8Array(n*3/2),u=n,z=n+n/4;
+  var rgba=c.getImageData(0,0,w,h).data,n=w*h;
+  if(!frameBuffer||frameBuffer.length!==n*3/2)frameBuffer=new Uint8Array(n*3/2);
+  var b=frameBuffer,u=n,z=n+n/4;
   for(var y=0;y<h;y+=2)for(var x=0;x<w;x+=2){
    var rs=0,gs=0,bs=0;
    for(var dy=0;dy<2;dy++)for(var dx=0;dx<2;dx++){
@@ -52,7 +55,7 @@ const javascript=String.raw`
    b[u++]=clamp(((-38*r0-74*g0+112*b0+128)>>8)+128);
    b[z++]=clamp(((112*r0-94*g0-18*b0+128)>>8)+128);
   }
-  lastFrame=count;return encode(b);
+  lastFrame=count;lastWidth=w;lastHeight=h;return encode(b);
  }
  window.__tubehausPacket=function(w,h,picture){
   var audio=new Uint8Array(bytes),at=0;while(queue.length){var p=queue.shift();audio.set(p,at);at+=p.length;}bytes=0;

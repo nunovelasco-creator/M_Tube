@@ -24,7 +24,8 @@ function start(o){
  }
  function retainAudio(){if(stopped||retired||!started||!owns())return false;retirePicture();return true;}
  function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');}
- function tick(){return Promise.race([new Promise(r=>setTimeout(r,70)),cancelled]);}
+ const now=()=>{const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
+ function tick(ms){return Promise.race([new Promise(r=>setTimeout(r,Math.max(0,ms===undefined?70:ms))),cancelled]);}
  const done=(async()=>{
   try{
    // Open exactly the port that belongs to this application. Never acquire a
@@ -49,7 +50,7 @@ function start(o){
    browser=engine.start({binary:o.binary,root:o.root,url:url,width:w,height:h,allowed:permitted,diagnostic:o.diagnostic});
    browser.done.then(r=>{if(!stopped)stop(r.reason);});
    await browser.ready;ensure();
-   surface=output.createVideoOutput({width:w,height:h,root:o.shmRoot||o.root,record:o.record,allowed:pictureAllowed,redraw:o.redraw,drop:o.dropVideo});
+   surface=output.createVideoOutput({width:w,height:h,root:o.shmRoot,record:o.record,allowed:pictureAllowed,redraw:o.redraw,drop:o.dropVideo});
    // Fail closed on focus loss even while waiting for a browser response.
    timer=setInterval(()=>{if(!permitted()||!owns())stop('browser-audio-or-display-revoked');},100);
    const deadline=Date.now()+15000;
@@ -57,7 +58,8 @@ function start(o){
    if(!await browser.play())throw Error('browser-media-start-failed');
    started=true;
    for(;;){
-    ensure();const p=await browser.packet(w,h,pictureAllowed());ensure();
+    const begin=now(),picture=pictureAllowed();
+    ensure();const p=await browser.packet(w,h,picture);ensure();
     if(p.error!==null&&p.error!==undefined)throw Error('browser-media-error');
     if(p.dropped)throw Error('browser-audio-buffer-overrun');
     if(p.pcm.length&&route.write(p.pcm)!==true)throw Error('browser-audio-write-failed');
@@ -65,7 +67,10 @@ function start(o){
     if(Number.isFinite(p.duration)&&p.duration>0)duration=p.duration;
     if(p.frame&&surface&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');o.redraw();}
     if(p.ended){stop('ended');break;}
-    await tick();
+    // Target 25 updates/sec, including conversion and IPC time, rather
+    // than adding a fixed 70ms delay after each frame. Keep one request in
+    // flight and a slower cadence for audio-only playback.
+    await tick((picture?40:70)-(now()-begin));
    }
   }catch(e){if(!stopped)stop(String(e&&e.message||'browser-playback-error').slice(0,120));}
   finally{

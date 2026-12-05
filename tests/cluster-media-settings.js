@@ -40,3 +40,10 @@ const coverOnly=draw(Canvas,100,60,{...data,cover:true,shadow:false,progress:fal
 assert(coverOnly.d.some((v,i)=>i%4===1&&v===210));
 assert(!coverOnly.d.some((v,i)=>i%4===0&&v===240),'square cover must use the centre and not squash the full panorama');
 console.log('Metadata card draws on a transparent surface and hides all disabled elements.');
+
+const preview=require('../apps/tubehaus_mgu_check/cluster-media-preview');
+const shown=preview.state(prefs,true);
+assert.deepEqual(shown.map(x=>[x.name,!!x.card]),[['DKOMBI',true],['HUD',true]]);
+assert.deepEqual(shown[1].rect,c.box('hud',{w:800,h:480},prefs));
+assert.deepEqual([shown[1].card.cover,shown[1].card.progress],[true,false]);
+assert(preview.state(m.values({clusterMediaDestination:'off'}),true).every(x=>!x.card));

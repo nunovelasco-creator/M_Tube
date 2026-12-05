@@ -11,7 +11,7 @@ const javascript=String.raw`
  'use strict';
  var v=document.getElementById('tubehaus-media'),ctx=null,processor=null,source=null,queue=[],bytes=0,dropped=0;
  var canvas=document.createElement('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),lastFrame=-1,lastWidth=0,lastHeight=0,frameBuffer=null;
- function encode(b){var out='';for(var i=0;i<b.length;i+=8192)out+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(out);}
+ function encode(b){if(typeof b.toBase64==='function')return b.toBase64();var out='';for(var i=0;i<b.length;i+=8192)out+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(out);}
  window.__tubehausStartAudio=async function(){
   if(!ctx){
    ctx=new AudioContext({sampleRate:48000});

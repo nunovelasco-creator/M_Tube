@@ -71,7 +71,7 @@ function start(ctx,record,oemSurface,clusterPorts,browserPorts){
  });
  function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
- if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on)grab();else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
+ if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){grab();app.restoreVideo();}else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
  if(ctx.onLayout)ctx.onLayout(dirty);
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>app.shutdown().catch(logError));
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});

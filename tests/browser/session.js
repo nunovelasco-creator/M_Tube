@@ -94,14 +94,21 @@ async function until(fn,label){const end=Date.now()+25000;while(Date.now()<end){
   const seq0=fs.readFileSync(registered).readUInt32LE(16),clock0=session.snapshot().position;
   await until(()=>session.snapshot().position>=clock0+1,'advancing picture clock');
   const seq1=fs.readFileSync(registered).readUInt32LE(16);
-  assert(seq1-seq0>=8,'at least eight distinct frame updates per second of media time');
   console.log('Shared-memory video frames over '+(session.snapshot().position-clock0).toFixed(2)+'s: '+(seq1-seq0));
+  assert(seq1-seq0>=8,'at least eight distinct frame updates per second of media time; observed '+(seq1-seq0));
   const before=pcm,position=session.snapshot().position;perm=false;await session.hide();
   assert.equal(session.snapshot().kind,'audio');assert.equal(record.videoById.size,0);assert(!fs.existsSync(registered));assert(!session.drawVideo(cv,rect));
   await until(()=>pcm>before+16000&&session.snapshot().position>position,'same session audio continues without video');
   assert.equal(opens,1);assert.equal(resolveCalls,1);
   if(cluster){refresh();await wait(100);assertCards();}
-  await session.shutdown();if(cluster){refresh();assert.equal(painted.size,0);}assert.equal(routeStops,1);assert.deepStrictEqual(fs.readdirSync(root).sort(),adaptive?['audio.m4a','media.mp4','picture.'+container]:['media.mp4']);
+  const resumePos=session.snapshot().position,playbackId=session.snapshot().playbackId;
+  session.show();assert.equal(session.snapshot().kind,'audio','no picture without native grant');
+  perm=true;assert(session.restoreVideo());assert.equal(session.snapshot().kind,'video');
+  assert.equal(session.snapshot().playbackId,playbackId);
+  await until(()=>session.drawVideo(cv,rect)&&session.snapshot().position>resumePos,'video returns with continuing clock');
+  const newFile=Array.from(record.videoById.values())[0];assert.notEqual(newFile,registered);assert(fs.existsSync(newFile));
+  assert.equal(opens,1);assert.equal(resolveCalls,1);
+  await session.shutdown();assert(!fs.existsSync(newFile));if(cluster){refresh();assert.equal(painted.size,0);}assert.equal(routeStops,1);assert.deepStrictEqual(fs.readdirSync(root).sort(),adaptive?['audio.m4a','media.mp4','picture.'+container]:['media.mp4']);
   console.log('Real Chromium + TubeHaus session: progressive non-black I420, '+pcm+' PCM bytes including nonzero samples, one session across fullscreen and hide, audio continued, cleanup passed.');
  }finally{await session.shutdown();if(cluster)cluster.closeAll();fs.rmSync(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

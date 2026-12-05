@@ -8,13 +8,19 @@ function start(o){
     typeof o.source!=='function'||typeof o.redraw!=='function')throw Error('browser-native-ports-unavailable');
  const w=o.width,h=o.height;
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<16||h<16||w>1280||h>720||w%2||h%2)throw Error('browser-frame-size');
- let stopped=false,retired=false,why='stopped',request=null,media=null,browser=null,surface=null,route=null,position=null,duration=null,started=false,timer=null,wake;
+ let stopped=false,retired=false,why='stopped',request=null,media=null,browser=null,surface=null,route=null,position=null,duration=null,started=false,timer=null,wake,pictureEpoch=0;
  const cancelled=new Promise(r=>{wake=r;});
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const pictureAllowed=()=>{try{return audioAllowed()&&!retired&&o.allowed()===true;}catch(e){return false;}};
  const permitted=()=>audioAllowed()&&(retired||pictureAllowed());
  function owns(){try{return audioAllowed()&&!!route&&route.ownsAudioFocus()===true;}catch(e){return false;}}
- function retirePicture(){retired=true;if(surface){surface.stop();surface=null;}try{o.redraw();}catch(e){}}
+ function retirePicture(){if(!retired)pictureEpoch++;retired=true;if(surface){surface.stop();surface=null;}try{o.redraw();}catch(e){}}
+ function makeSurface(){return output.createVideoOutput({width:w,height:h,root:o.shmRoot,record:o.record,allowed:pictureAllowed,redraw:o.redraw,drop:o.dropVideo});}
+ function resumeVideo(){
+  if(stopped||!retired||!started||!owns())return false;
+  try{if(o.allowed()!==true)return false;retired=false;pictureEpoch++;surface=makeSurface();o.redraw();return true;}
+  catch(e){retirePicture();return false;}
+ }
  function stop(reason){
   if(stopped)return;stopped=true;why=reason||'stopped';wake(null);clearInterval(timer);retirePicture();
   if(request)try{request.cancel();}catch(e){}
@@ -22,7 +28,7 @@ function start(o){
   if(media)try{media.stop();}catch(e){}
   if(route)try{route.stop(why);}catch(e){}
  }
- function retainAudio(){if(stopped||retired||!started||!owns())return false;retirePicture();return true;}
+ function retainAudio(){if(stopped||!started||!owns())return false;if(!retired)retirePicture();return true;}
  function ensure(){if(!permitted()||!owns())throw Error('browser-audio-or-display-revoked');}
  const now=()=>{const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
  function tick(ms){return Promise.race([new Promise(r=>setTimeout(r,Math.max(0,ms===undefined?70:ms))),cancelled]);}
@@ -50,7 +56,7 @@ function start(o){
    browser=engine.start({binary:o.binary,root:o.root,url:url,width:w,height:h,allowed:permitted,diagnostic:o.diagnostic});
    browser.done.then(r=>{if(!stopped)stop(r.reason);});
    await browser.ready;ensure();
-   surface=output.createVideoOutput({width:w,height:h,root:o.shmRoot,record:o.record,allowed:pictureAllowed,redraw:o.redraw,drop:o.dropVideo});
+   surface=makeSurface();
    // Fail closed on focus loss even while waiting for a browser response.
    timer=setInterval(()=>{if(!permitted()||!owns())stop('browser-audio-or-display-revoked');},100);
    const deadline=Date.now()+15000;
@@ -58,14 +64,14 @@ function start(o){
    if(!await browser.play())throw Error('browser-media-start-failed');
    started=true;
    for(;;){
-    const begin=now(),picture=pictureAllowed();
+    const begin=now(),picture=pictureAllowed(),epoch=pictureEpoch;
     ensure();const p=await browser.packet(w,h,picture);ensure();
     if(p.error!==null&&p.error!==undefined)throw Error('browser-media-error');
     if(p.dropped)throw Error('browser-audio-buffer-overrun');
     if(p.pcm.length&&route.write(p.pcm)!==true)throw Error('browser-audio-write-failed');
     position=p.position;
     if(Number.isFinite(p.duration)&&p.duration>0)duration=p.duration;
-    if(p.frame&&surface&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');o.redraw();}
+    if(p.frame&&surface&&epoch===pictureEpoch&&pictureAllowed()){if(!surface.frame(p.frame))throw Error('browser-video-output-failed');o.redraw();}
     if(p.ended){stop('ended');break;}
     // Target 25 updates/sec, including conversion and IPC time, rather
     // than adding a fixed 70ms delay after each frame. Keep one request in
@@ -82,7 +88,7 @@ function start(o){
   return {reason:why};
  })();
  return {done:done,stop:stop,position:()=>position,duration:()=>duration,ownsAudioFocus:()=>started&&owns(),
-  retainAudio:retainAudio,unpresent:()=>{if(surface)surface.unpresent();},
+  retainAudio:retainAudio,resumeVideo:resumeVideo,unpresent:()=>{if(surface)surface.unpresent();},
   draw:(cv,r)=>!!(surface&&pictureAllowed()&&owns()&&surface.draw(cv,r.x,r.y,r.w,r.h))};
 }
 module.exports={start:start};

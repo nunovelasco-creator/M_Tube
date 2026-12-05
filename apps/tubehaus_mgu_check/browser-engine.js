@@ -63,6 +63,9 @@ function start(o){
    const target=await pipe.send('Target.createTarget',{url:'about:blank'});
    const attached=await pipe.send('Target.attachToTarget',{targetId:target.targetId,flatten:true});session=attached.sessionId;
    await pipe.send('Page.enable',{},session);
+   // The private Chromium target must be its active page for normal media
+   // scheduling. This does not claim or change the BMW foreground surface.
+   await pipe.send('Page.bringToFront',{},session);
    if(!allowed())throw Error('browser-permission-revoked');
    const nav=await pipe.send('Page.navigate',{url:u.href},session);if(nav.errorText)throw Error('browser-page-unavailable');
    return {engine:v.product};

@@ -20,7 +20,7 @@ Module._load=function(spec,parent,main){
  const fromApp=parent&&parent.filename.startsWith(appPath+path.sep);
  if(fromApp&&/cluster-(?:media-host|media-output|artwork)|aac-native-metadata/.test(spec))
   throw Error('Normal entry point tried to activate an optional output');
- if(parent&&parent.filename===path.join(appPath,'main.js')){
+ if(parent&&parent.filename===path.join(appPath,'app.js')){
   if(spec==='./kit/mgu')return {run(o){entry=o;}};
   if(spec==='./kit/record')return record;
   if(spec==='./native-host'){
@@ -32,7 +32,7 @@ Module._load=function(spec,parent,main){
 };
 async function run(){
  try{
-  require(path.join(appPath,'main.js'));assert(entry);
+  require(path.join(appPath,'app.js'));assert(entry);
   await entry.start(ctx);
   assert.strictEqual(app.data().prefs.clusterMediaDestination,'both','the test must load an enabled stored preference');
   assert.strictEqual(app.data().capabilities.clusterMedia,false);

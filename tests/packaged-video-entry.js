@@ -48,7 +48,7 @@ async function run(){
   const host=require(path.join(appPath,'native-host'));
   bench=host.start(context,record,{verified:true,canPresentVideo:()=>grant});
   assert.equal(await bench.choose(track),true);
-  assert.equal(last.id,track.id);assert.equal(last.o.source,'auto-quickjs');
+  assert.equal(last.id,track.id);assert.equal(last.o.source,'direct');
   assert.equal(opens,2);assert(last.o.allowed());
   focus=false;focusChanged('MAIN',false);
   assert(!last.o.allowed());

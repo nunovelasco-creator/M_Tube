@@ -28,6 +28,8 @@ ctrl.update(artOnly,media,{id:'trackid',image:{}});
 assert.equal(sent.length,0,'never reserve the DKOMBI for missing or stale artwork');
 ctrl.update(artOnly,media,{id:'trackid',version:1,image:{w:1,h:1,data:new Uint8Array(4).fill(255)}});
 assert.deepEqual(sent.map(e=>e[0]),['create','draw']);
+ctrl.update(artOnly,{...media,position:30,item:{...media.item,title:'Updated title'}},{id:'trackid',version:1,image:{w:1,h:1,data:new Uint8Array(4).fill(255)}});
+assert.deepEqual(sent.map(e=>e[0]),['create','draw'],'only art is shown; a clock/title change must not re-upload it');
 ctrl.update(artOnly,media,null);
 assert.deepEqual(sent.map(e=>e[0]),['create','draw','drop']);
 sent.length=0;ready=true;ctrl.close();ctrl.update(prefs,media);assert.equal(sent.length,0);

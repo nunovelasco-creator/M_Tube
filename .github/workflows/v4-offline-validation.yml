@@ -110,13 +110,28 @@ jobs:
           curl --fail --location --retry 2 --max-time 180 --output "$RUNNER_TEMP/engine.tgz" 'https://github.com/pllanaio/mgu-browser/releases/download/v0.10.0/mgu-browser-engine%400.1.0.tgz'
           echo "0b6a73c964354214262d01f2d9bec2d0ab253cac8d27de04708912e804ef0874  $RUNNER_TEMP/engine.tgz" | sha256sum --check
           python3 tests/browser/unpack-engine.py "$RUNNER_TEMP/engine.tgz" "$RUNNER_TEMP/tubehaus-engine" "$GITHUB_ENV"
-          # ELF PT_INTERP is pinned to the private Store installation prefix.
-          # Reproduce that prefix only inside the disposable CI runner, without
-          # root-owned executable content, activation hooks or host library changes.
-          test -f "$RUNNER_TEMP/tubehaus-engine/files/engine/lib/ld-linux-x86-64.so.2"
+          # Match the pinned engine's official installation layout and sandbox
+          # ownership, only on this disposable CI runner. The archive digest
+          # above is checked first and extraction has stripped special bits.
+          # Never make a helper privileged inside a runner-writable tree.
+          source="$RUNNER_TEMP/tubehaus-engine/files/engine"
+          prefix=/var/opt/mgu-browser-engine/versions/0.1.0
+          test -f "$source/lib/ld-linux-x86-64.so.2"
+          test -f "$source/chrome-sandbox"
+          test ! -L "$source/chrome-sandbox"
           test ! -e /var/opt/mgu-browser-engine
-          sudo install -d -m 0755 /var/opt/mgu-browser-engine/versions/0.1.0
-          sudo ln -s "$RUNNER_TEMP/tubehaus-engine/files/engine" /var/opt/mgu-browser-engine/versions/0.1.0/engine
+          sudo install -d -o root -g root -m 0755 "$prefix"
+          sudo cp -a --no-preserve=ownership "$source" "$prefix/engine"
+          sudo chown -hR root:root /var/opt/mgu-browser-engine
+          sudo chmod -R go-w /var/opt/mgu-browser-engine
+          test "$(stat -c '%u:%a' "$prefix/engine")" = 0:755 || sudo chmod 0755 "$prefix/engine"
+          test -z "$(sudo find /var/opt/mgu-browser-engine -type f -perm /6000 -print -quit)"
+          # The upstream engine_check.sh expects precisely this mode.
+          sudo chmod 4755 "$prefix/engine/chrome-sandbox"
+          test "$(stat -c '%u:%a' "$prefix/engine/chrome-sandbox")" = 0:4755
+          test ! -w "$prefix/engine/chrome-sandbox"
+          test ! -w "$prefix/engine/lib/ld-linux-x86-64.so.2"
+          test ! -w "$prefix/engine"
           echo "TUBEHAUS_CHROMIUM=/var/opt/mgu-browser-engine/versions/0.1.0/engine/chromium" >> "$GITHUB_ENV"
       - name: Actual packaged player and Chromium runtime (unprivileged)
         run: |

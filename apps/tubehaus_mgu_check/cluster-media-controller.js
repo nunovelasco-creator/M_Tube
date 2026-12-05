@@ -12,22 +12,24 @@ function create(o){
   delete layers[target];
   try{o.output.drop(id);}catch(e){}
  }
- function update(prefs,session,art,alignment){
+ function update(prefs,session,art,alignment,preview){
   if(closed)return;
   aligning=alignment===true;
   const hudVisible=hudWindow.visible(prefs,session);
   for(const target of targets){
    try{
     const calibrating=alignment===true&&target==='hud';
-    const track=calibrating?{id:null,progress:false}:target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
+    const sample=preview===true&&target==='panel';
+    const example={state:'playing',item:{id:'PreviewCard',title:prefs.language==='en'?'Example track':'Faixa de exemplo',author:'TubeHaus',seconds:180},position:75};
+    const track=calibrating?{id:null,progress:false}:sample?model.content(Object.assign({},prefs,{clusterMediaDestination:'kombi'}),target,example):target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
     const scene=track&&o.output.scene(target);
     const rect=scene&&model.box(target,scene,prefs);
     if(!rect||o.output.canShow(target,rect)!==true){drop(target);continue;}
-    const picture=!calibrating&&art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
-    if(!calibrating&&!track.progress&&!picture){drop(target);continue;}
+    const picture=sample?{w:3,h:3,data:new Uint8Array([37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255])}:!calibrating&&art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
+    if(!calibrating&&!track.progress&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
     const mediaLabel=track.progress?[track.title,track.artist,track.duration,Math.floor(track.position)]:null;
-    const frame=JSON.stringify([calibrating,track.id,mediaLabel,track.cover,track.shadow,track.progress,picture&&art.version]);
+    const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.progress,picture&&(sample?0:art.version)]);
     let l=layers[target];
     if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(target);l=null;}
     if(!l){
@@ -43,12 +45,12 @@ function create(o){
    }catch(e){drop(target);}
   }
  }
- function wantsArtwork(prefs,session,alignment){
+ function wantsArtwork(prefs,session,alignment,preview){
   if(closed)return false;
   const hudVisible=hudWindow.visible(prefs,session);
   return targets.some(target=>{
    try{
-    if(target==='hud'&&(alignment===true||!hudVisible))return false;
+    if(target==='panel'&&preview===true||target==='hud'&&(alignment===true||!hudVisible))return false;
     const track=model.content(prefs,target,session);
     if(!track||!track.cover&&!track.shadow)return false;
     const rect=model.box(target,o.output.scene(target),prefs);

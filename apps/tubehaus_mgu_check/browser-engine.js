@@ -33,6 +33,12 @@ function start(o){
  const u=new URL(o.url);
  if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||!u.port||u.username||u.password||u.hash||!/^\/player(?:\/[a-f0-9]{48})?$/.test(u.pathname)||u.search)throw Error('browser-page-not-owned');
  if(process.getuid&&process.getuid()===0)throw Error('browser-must-run-unprivileged');
+ let env=process.env;
+ if(o.installedRuntime===true){
+  const runtime=require('./mgu-engine-runtime').locate();
+  if(!runtime||runtime.binary!==o.binary)throw Error('browser-runtime-installation-incomplete');
+  env=Object.assign({},process.env,runtime.environment);
+ }
  fs.accessSync(o.binary,fs.constants.X_OK);
  const profile=fs.mkdtempSync(path.join(o.root,'browser-'));fs.chmodSync(profile,0o700);
  const w=Number(o.width)||960,h=Number(o.height)||540;
@@ -54,7 +60,7 @@ function start(o){
  }
  const ready=(async()=>{
   try{
-   proc=child.spawn(o.binary,['--ozone-platform=headless','--ozone-override-screen-size='+w+','+h,'--disable-gpu','--use-gl=angle','--use-angle=swiftshader','--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--disable-dev-shm-usage','--user-data-dir='+profile,'--window-size='+w+','+h,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+   proc=child.spawn(o.binary,['--ozone-platform=headless','--ozone-override-screen-size='+w+','+h,'--disable-gpu','--use-gl=angle','--use-angle=swiftshader','--remote-debugging-pipe','--no-first-run','--no-default-browser-check','--disable-dev-shm-usage','--user-data-dir='+profile,'--window-size='+w+','+h,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe'],env:env});
    let diagnosticBytes=0;
    proc.stderr.on('data',b=>{if(typeof o.diagnostic==='function'&&diagnosticBytes<4000){const line=b.toString('utf8').slice(0,4000-diagnosticBytes);diagnosticBytes+=line.length;try{o.diagnostic(line);}catch(e){}}});proc.once('error',()=>ended('browser-launch-failed'));proc.once('close',()=>ended(exitReason));
    pipe=createPipe(proc.stdio[3],proc.stdio[4]);
@@ -63,6 +69,9 @@ function start(o){
    const target=await pipe.send('Target.createTarget',{url:'about:blank'});
    const attached=await pipe.send('Target.attachToTarget',{targetId:target.targetId,flatten:true});session=attached.sessionId;
    await pipe.send('Page.enable',{},session);
+   // The private Chromium target must be its active page for normal media
+   // scheduling. This does not claim or change the BMW foreground surface.
+   await pipe.send('Page.bringToFront',{},session);
    if(!allowed())throw Error('browser-permission-revoked');
    const nav=await pipe.send('Page.navigate',{url:u.href},session);if(nav.errorText)throw Error('browser-page-unavailable');
    return {engine:v.product};

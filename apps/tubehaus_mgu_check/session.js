@@ -33,7 +33,20 @@ function createSession(o){
   if(active!==a||closed)return;record(a);active=null;desired=null;state=r&&r.reason==='ended'?'idle':'error';lastError=state==='error'?String(r&&r.reason||'media-error'):null;notify();
   if(r&&r.reason==='ended'&&(!o.autoplay||o.autoplay()===true)){const next=queue.step(1);if(next)request(next,'audio',0);}
  }
- function play(items,id,kind,resume){if(closed)return Promise.resolve(false);if(!permitted(kind||'audio')){lastError=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason()||'video-presentation-unavailable';state='error';notify();return Promise.resolve(false);}const item=queue.set(items,id);return request(item,kind||'audio',resume);}
+ function play(items,id,kind,resume){
+  if(closed)return Promise.resolve(false);
+  if(!permitted(kind||'audio')){
+   let reason;
+   try{reason=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}
+   lastError=reason||'video-presentation-unavailable';
+   // A rejected attempt isn't a change to an already playing audio route.
+   // Preserve the actual track, queue and playback state for views/controls.
+   if(!(active&&active.kind==='audio'&&state==='playing')&&!(desired&&desired.kind==='audio'&&state==='opening'))state='error';
+   notify();return Promise.resolve(false);
+  }
+  const item=queue.set(items,id);
+  return request(item,kind||'audio',resume);
+ }
  function step(delta){if(closed||!ownsAudioFocus())return Promise.resolve(false);const next=queue.step(delta);return next?request(next,'audio',0):Promise.resolve(false);}
  function ownsAudioFocus(){try{return !!(active&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
  // Rendering is a view operation only; no decoder restart or audio renegotiation.

@@ -3,13 +3,13 @@ const assert=require('assert'),path=require('path');
 const {createSession}=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/session.js'));
 const rows=[{id:'abcdefghijk'}],id=rows[0].id;
 async function run(){
- let stops=[],videoAllowed,finishOpen,opening;
+ let stops=[],videoAllowed,finishOpen,opening,admitted=true;
  function handle(n){
   let done;
   return {done:new Promise(r=>{done=r;}),stop(reason){stops.push([n,reason]);done({reason});},draw:()=>true};
  }
  const session=createSession({openAudio:()=>handle('audio'),nativePresentation:{
-  verified:true,allowed:()=>true,open:(_,o)=>{videoAllowed=o.allowed;return opening?new Promise(r=>{finishOpen=r;}):handle('video');}
+  verified:true,allowed:()=>admitted,reason:()=>{throw Error("unavailable adapter");},open:(_,o)=>{videoAllowed=o.allowed;return opening?new Promise(r=>{finishOpen=r;}):handle('video');}
  }});
  assert(await session.play(rows,id,'video'));assert(session.drawVideo({},{}));
  const stopped=session.videoFocusLost();
@@ -18,6 +18,16 @@ async function run(){
  await stopped;assert.deepStrictEqual(stops,[['video','hmi-focus-lost']]);
  assert(await session.play(rows,id,'audio'));
  assert.strictEqual(await session.videoFocusLost(),false);assert.strictEqual(session.snapshot().kind,'audio');
+ admitted=false;
+ const before=session.snapshot();
+ assert.strictEqual(await session.play([{id:'bcdefghijkl'}],'bcdefghijkl','video'),false);
+ const after=session.snapshot();
+ assert.strictEqual(after.state,'playing');assert.deepStrictEqual(after.item,before.item);
+ assert.deepStrictEqual(after.queue,before.queue);
+ assert.strictEqual(after.error,'video-presentation-unavailable');
+ assert.deepStrictEqual(stops,[['video','hmi-focus-lost']]);
+ admitted=true;
+
  opening=true;
  const started=session.play(rows,id,'video');
  while(!finishOpen)await new Promise(r=>setImmediate(r));

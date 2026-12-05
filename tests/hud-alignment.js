@@ -30,7 +30,7 @@ const {Canvas}=require('../kit/runtime/canvas');
   const prev={...hud().r};
   assert(app.setPreference('hudMediaX','250'));assert(app.setPreference('hudMediaY','250'));
   assert(hud().r.x>prev.x&&hud().r.y>prev.y);
-  assert(hud().r.y+hud().r.h<=310,'original BMW speed region remains clear');
+  assert(hud().r.x>=362&&hud().r.y+hud().r.h===378,'right-hand position extends down without covering reference speed zone');
   assert(!('hudAlignment' in JSON.parse(fs.readFileSync(path.join(dir,'preferences-v3.json')))));
   permitted=false;app.refreshCluster();assert(!hud(),'alignment never bypasses the display grant');
   permitted=true;app.refreshCluster();assert(hud());

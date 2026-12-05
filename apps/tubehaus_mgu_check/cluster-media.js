@@ -3,18 +3,27 @@
 const limits={panel:{w:520,h:300,baseX:1135,baseY:190},hud:{w:360,h:120,baseX:380,baseY:155}};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function finite(v,fallback){return Number.isFinite(v)?v:fallback;}
+// The known ID7 HUD projection is 120..605 x 100..378.
+// Redline's reference measurement places BMW speed/limit at x116..352,
+// y320..368. Keep the existing upper area, plus a right-hand corridor
+// separated by a 10px margin. The G31's physical appearance needs validation.
+function hudRectAllowed(r){
+ return !!(r&&[r.x,r.y,r.w,r.h].every(Number.isInteger)&&r.w>0&&r.h>0&&r.x>=120&&r.y>=100&&r.x+r.w<=605&&
+  (r.y+r.h<=310||r.x>=362&&r.y+r.h<=378));
+}
 function box(target,scene,prefs){
  const b=limits[target];
  if(!b||!scene||!Number.isInteger(scene.w)||!Number.isInteger(scene.h)||scene.w<80||scene.h<40)return null;
  const hud=target==='hud',pct=hud?clamp(finite(parseFloat(prefs.hudMediaSize),60),20,120)/100:1;
- // Redline documents the physical 800x480 projection window (120,100,485,278)
- // and the BMW speed region beginning at y=320. Keep the whole static card
- // within the upper part of that window, even at maximum offset or size.
+ // Retain the upper area for all sizes. A card wholly to the right of
+ // the measured BMW speed rectangle may travel down into the side corridor.
  if(hud&&scene.w===800&&scene.h===480){
   const safe={x:120,y:100,w:485,h:210},scale=Math.min(pct,safe.w/b.w,safe.h/b.h);
   const w=Math.round(b.w*scale),h=Math.round(b.h*scale);
   const dx=clamp(finite(Number(prefs.hudMediaX),0),-250,250),dy=clamp(finite(Number(prefs.hudMediaY),0),-250,250);
-  return {x:clamp(Math.round(safe.x+(safe.w-w)/2)+dx,safe.x,safe.x+safe.w-w),y:clamp(140+dy,safe.y,safe.y+safe.h-h),w:w,h:h};
+  const x=clamp(Math.round(safe.x+(safe.w-w)/2)+dx,safe.x,safe.x+safe.w-w);
+  const bottom=x>=362?378:310;
+  return {x:x,y:clamp(140+dy,safe.y,bottom-h),w:w,h:h};
  }
  // The HUD layout is designed on an 800x480 canvas. Scale the nominal
  // coordinates and card together; clamping reference pixels on a smaller
@@ -43,4 +52,4 @@ function hudOffset(prefs,key){
  if(!zero||!r)return null;
  return key==='hudMediaX'?r.x-zero.x:r.y-zero.y;
 }
-module.exports={box:box,content:content,hudOffset:hudOffset};
+module.exports={box:box,content:content,hudOffset:hudOffset,hudRectAllowed:hudRectAllowed};

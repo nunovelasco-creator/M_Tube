@@ -18,6 +18,9 @@ const ctx={signals:{watch:async(iface,instance,handlers)=>{for(const k of Object
  assert.equal(ports.ports({},{}),null);
  const p=ports.ports(ctx,{accessSync(){}});assert.equal(p.serviceProtocol,1);assert.equal(p.verified,undefined);
  assert(!p.request('hud',{x:0,y:0,w:100,h:100},{w:800,h:480}));
+ assert(p.request('hud',{x:380,y:320,w:180,h:50},{w:800,h:480}));
+ assert(!p.request('hud',{x:330,y:320,w:180,h:50},{w:800,h:480}));
+ assert(!p.request('hud',{x:380,y:350,w:180,h:50},{w:800,h:480}));
  assert(!p.request('panel',{x:1135,y:190,w:520,h:300},{w:1280,h:480}));
  const host=installed.create(p,Canvas,()=>({ClusterRender:Client}));assert(host);
  const prefs={clusterMediaDestination:'both',hudProgress:'on',kombiProgress:'on'};

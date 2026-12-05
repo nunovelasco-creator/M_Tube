@@ -46,6 +46,7 @@ function createScreen(o){
    return v?v[1]:'';
   }
   const v=prefs[k];
+  if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaX'||k==='hudMediaY')return v==='0'?(pt()?'Padrão (0 px)':'Default (0 px)'):(Number(v)>0?'+':'')+v+' px';
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }

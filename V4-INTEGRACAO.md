@@ -18,3 +18,13 @@ Não incluída no catálogo da Store. Não é uma versão de produção.
 
 ## Validação
 Executar build sdk-free e todos os testes de software, incluindo a regressão de sessão e a composição combinada. Os testes usam adaptadores simulados, não são resultados do BMW. O ensaio do G31 deve ser supervisionado, estacionado, com comparação das indicações originais. Ver VALIDACAO-HARDWARE-DKOMBI-HUD.md e VALIDACAO-ID7.md. Não declarar 4K no painel: a fonte e a resolução real de saída são distintas.
+
+## Especificação corrigida — 5 de dezembro de 2026
+
+A qualidade predefinida é Auto (máxima disponível e compatível); 4K não é um critério de aceitação obrigatório. A seleção direta compara tanto as variantes separadas como as muxadas pela resolução e cadência, mantendo o formato e descodificador compatíveis. O caminho SABR experimental continua restrito a H.264 até 720p e à primeira resposta; isto é uma limitação da implementação presente, não um requisito do utilizador.
+
+O motor pretendido para streaming é um browser real em segundo plano, como o [WebSabr da TubeHaus Android](https://github.com/biolend83/tubehaus/blob/android-app/android/src/main/kotlin/app/tubehaus/android/WebSabr.kt) e o carregamento progressivo do [AndroidPlayer](https://github.com/biolend83/tubehaus/blob/android-app/android/src/main/kotlin/app/tubehaus/android/AndroidPlayer.kt). QuickJS apenas interpreta dados de uma página; não implementa WebView, DOM, motor de browser nem reprodução progressiva. Um runtime de browser compatível com o MGU e uma saída progressiva autorizada ainda não estão demonstrados. O fornecedor deve permitir a reprodução; não simular um browser nem contornar recusas.
+
+A referência física do HUD é [Redline hud.js](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/redline/hud.js): camada de imagem no destino hud de cluster-render, calibração e transparência. Para o DKOMBI, o [Music Assistant](https://github.com/aurelmarius/bmw-test-apps/blob/main/apps/aurelm_music/cluster_card.js) usa o destino panel e um cartão na zona multimédia direita. Ambos os métodos estão representados no adaptador de bancada, mas falta ligar a superfície autorizada da instalação real, validar geometria e assegurar coexistência com as indicações nativas. Não assumir que os dois destinos são independentes em todos os firmwares.
+
+Para imagem e som, a referência é a arquitetura de player independente do Bube, sem exigir a instalação do Bube ou YouTube Checks. O guia público do Bube ainda descreve som experimental; não é prova de compatibilidade de uma determinada saída no G31. A V4 mantém o leitor nativo e a sua própria sessão de áudio. Nenhum pacote de produção foi publicado.

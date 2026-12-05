@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('assert').strict;
+const {chooseAV}=require('../dist/tubehaus_mgu_check/source/javascript/resolver');
+const id='DemoVideo01',url=n=>'https://test.googlevideo.com/videoplayback?itag='+n;
+const audio={url:url(140),protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2',abr:128};
+const video=(height,n,fps=30)=>({url:url(n),protocol:'https',ext:'mp4',vcodec:'avc1.42001e',acodec:'none',height,fps});
+const muxed=(height,n,fps=30)=>Object.assign(video(height,n,fps),{acodec:'mp4a.40.2'});
+const choose=(formats,quality='auto')=>chooseAV({id,availability:'public',formats},id,quality);
+assert.equal(choose([audio,video(360,1),muxed(720,2)]).height,720);
+assert.equal(choose([audio,video(1080,1),muxed(720,2)]).height,1080);
+assert.equal(choose([audio,video(720,1,25),muxed(720,2,30)]).url,url(2));
+assert.equal(choose([audio,video(1080,1),muxed(720,2)],'720').height,720);
+assert.equal(choose([audio,video(480,1)]).height,480);
+assert.equal(choose([muxed(360,1)]).height,360);
+assert.equal(choose([audio,{...video(1080,1),has_drm:true},muxed(720,2)]).height,720);
+assert.equal(choose([audio,{...video(1080,1),url:'https://example.com/videoplayback'},muxed(720,2)]).height,720);
+console.log('Auto quality: best compatible source across separate and combined tracks; explicit quality, DRM and origin checks preserved.');

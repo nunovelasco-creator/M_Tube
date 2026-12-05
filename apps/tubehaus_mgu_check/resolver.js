@@ -49,16 +49,24 @@ function chooseAV(v,id,quality){
  const limit=qualityLimit(quality);
  const videos=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&['mp4','webm'].indexOf(f.ext)>=0&&codec(f)&&f.acodec==='none'&&Number.isFinite(f.height)&&f.height<=limit&&f.height>=90).sort((a,b)=>b.height-a.height||(codec(a)==='vp9'?-1:codec(a)==='h264'?0:1)-(codec(b)==='vp9'?-1:codec(b)==='h264'?0:1)||(Number(b.fps)||0)-(Number(a.fps)||0));
  const audios=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')).sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const video of videos)for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
- // A progressive MP4 can carry both tracks when no independent pair is offered.
+ // Rank both valid transport shapes by picture quality; an independent pair
+ // must not win merely because it was offered separately at a lower resolution.
  const combined=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&codec(f)==='h264'&&
-  /^(?:mp4a|aac)/.test(f.acodec||'')&&Number.isFinite(f.height)&&f.height<=limit&&f.height>=90)
-  .sort((a,b)=>b.height-a.height||(Number(a.fps)||30)-(Number(b.fps)||30));
- for(const f of combined){try{
-  const url=streamURL(f.url),ua=agent(v,f);
-  return {id:id,url:url,audioUrl:url,userAgent:ua,audioUserAgent:ua,height:f.height,
-   fps:Number(f.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0};
- }catch(e){}}
+  /^(?:mp4a|aac)/.test(f.acodec||'')&&Number.isFinite(f.height)&&f.height<=limit&&f.height>=90);
+ const candidates=videos.map(f=>({f:f,separate:true})).concat(combined.map(f=>({f:f,separate:false})));
+ const priority=f=>codec(f)==='vp9'?0:codec(f)==='h264'?1:2;
+ candidates.sort((a,b)=>b.f.height-a.f.height||(Number(b.f.fps)||30)-(Number(a.f.fps)||30)||
+  Number(b.separate)-Number(a.separate)||priority(a.f)-priority(b.f)||(Number(b.f.tbr)||0)-(Number(a.f.tbr)||0));
+ for(const candidate of candidates){
+  const video=candidate.f;
+  if(candidate.separate){
+   for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
+  }else{
+   try{const url=streamURL(video.url),ua=agent(v,video);
+    return {id:id,url:url,audioUrl:url,userAgent:ua,audioUserAgent:ua,height:video.height,fps:Number(video.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0};
+   }catch(e){}
+  }
+ }
  throw Error('No compatible unprotected picture and AAC stream for '+limit+'p');
 }
 function resolve(id,o){

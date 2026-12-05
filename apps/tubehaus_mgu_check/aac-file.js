@@ -25,6 +25,16 @@ function parse(b){
  const movie=kids(one(top,'moov'));if(movie.some(x=>x.type==='mvex'||x.type==='pssh'))throw Error('Unsupported movie');
  const track=kids(one(movie,'trak')),media=kids(one(track,'mdia')),hdlr=one(media,'hdlr');
  if(hdlr.end-hdlr.p<12||b.toString('ascii',hdlr.p+8,hdlr.p+12)!=='soun')throw Error('Audio track required');
+ const header=one(media,'mdhd'),version=u32(header.p,header.end)>>>24;
+ let timescale,ticks;
+ if(version===0){
+  timescale=u32(header.p+12,header.end);ticks=u32(header.p+16,header.end);
+  if(ticks===0xffffffff)ticks=0;
+ }else if(version===1){
+  timescale=u32(header.p+20,header.end);
+  ticks=u32(header.p+24,header.end)*4294967296+u32(header.p+28,header.end);
+ }else throw Error('Unsupported media time header');
+ const seconds=timescale&&ticks>0&&Number.isSafeInteger(ticks)?ticks/timescale:null;
  const minf=kids(one(media,'minf')),dinf=kids(one(minf,'dinf')),dref=one(dinf,'dref');
  if(dref.end-dref.p<8||u32(dref.p+4,dref.end)!==1)throw Error('External data reference');
  const ref=one(boxes(dref.p+8,dref.end),'url ');
@@ -43,7 +53,7 @@ function parse(b){
  const stco=one(stbl,'stco'),n=u32(stco.p+4,stco.end);
  if(!n||n>250000||stco.end-stco.p!==8+n*4)throw Error('Invalid audio chunks');
  for(let i=0;i<n;i++){const pos=u32(stco.p+8+i*4,stco.end);if(pos<mdat.p||pos>=mdat.end)throw Error('External chunk offset');}
- return {channels:channels,rate:rate,bytes:b.length};
+ return {channels:channels,rate:rate,bytes:b.length,seconds:seconds};
 }
 function info(b){if(!Buffer.isBuffer(b)||b.length>LIMIT)throw Error('Invalid AAC container');return parse(b);}
 function infoFile(file){

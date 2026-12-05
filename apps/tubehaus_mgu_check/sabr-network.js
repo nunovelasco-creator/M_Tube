@@ -44,8 +44,10 @@ function select(html,id,quality){
  if(!v||!a||v.itag===a.itag)throw Error('No compatible SABR picture and sound tracks');
  const config=Buffer.from(encoded.replace(/-/g,'+').replace(/_/g,'/'),'base64');
  if(!config.length)throw Error('Empty SABR configuration');
+ const seconds=Number(p.videoDetails.lengthSeconds);
+ const sabrDuration=Number.isSafeInteger(seconds)&&seconds>0&&seconds<=604800?seconds:null;
  return {endpoint:u.href,body:Buffer.concat([uint(4,'0'),bytes(5,config),bytes(16,format(a)),bytes(17,format(v))]),
-  source:{sabrVideoId:id,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
+  source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,fps:v.fps,container:'mp4',codec:'h264'}};
 }
 function startup(id,o){
  let cancelled=false,current=null;

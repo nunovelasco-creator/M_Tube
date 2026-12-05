@@ -79,7 +79,7 @@ async function run(){
  }};
  const resolver=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/sabr-network.js'));
  const id='DemoVideo01',mockPage=Buffer.from('var ytInitialPlayerResponse='+JSON.stringify({
-  videoDetails:{videoId:id},playabilityStatus:{status:'OK'},
+  videoDetails:{videoId:id,lengthSeconds:"2"},playabilityStatus:{status:'OK'},
   playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},
   streamingData:{serverAbrStreamingUrl:'https://test.googlevideo.com/videoplayback',adaptiveFormats:[
    {itag:fixtureTag,height:fixtureH,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},
@@ -188,6 +188,15 @@ async function run(){
    assert.strictEqual(resolver.select(hd,id,480).source.height,fixtureH);
    const foreign=mockPage.toString().replace('test.googlevideo.com','unrelated.example');
    assert.throws(()=>resolver.select(foreign,id),/Invalid SABR endpoint/);
+  }
+  if(sabrMode){
+   let claimedAudio=false;
+   const incomplete=av.start({...opts,allowed:()=>true,blockedReason:()=>'',redraw:()=>{},
+    resolve:()=>({promise:Promise.resolve({...initial,sabrDuration:120}),cancel(){}}),
+    openAudio:()=>{claimedAudio=true;throw Error('short audio must not start');}});
+   assert.deepStrictEqual(await incomplete.done,{reason:'sabr-incomplete-media'});
+   assert.strictEqual(claimedAudio,false);
+   assert.deepStrictEqual(fs.readdirSync(root),['sample.mp4']);
   }
   console.log((direct?'Public YouTube selector with independent H.264/AAC fixtures':sabrQuick?'QuickJS and SABR startup over simulated HTTPS':sabrNet?'SABR startup over simulated HTTPS':sabrMode?'Simulated SABR envelope with real H.264/AAC':'Real H.264/AAC via range relay')+' ('+fixtureH+'p): first picture, advancing frames, AAC handoff and cleanup passed.');
  }finally{session.stop('test-end');await session.done;}

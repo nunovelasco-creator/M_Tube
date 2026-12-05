@@ -72,7 +72,12 @@ function start(o){
    // Independent audio and video pipelines: begin decoding while the validated
    // audio file is prepared. The first frame holds still until the audio clock starts.
    decode();
-   soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();aac.infoFile(audio);
+   soundReady=(async()=>{await extract(urls[1]);check();if(audioRelay)audioRelay.stop();const info=aac.infoFile(audio);
+    // The SABR prototype receives only its first window. Do not start a
+    // short clip as if it were the full item when metadata says otherwise.
+    const expected=source.sabrDuration;
+    if(staged&&expected&&(!info.seconds||info.seconds+Math.min(3,Math.max(1.5,expected*.01))<expected))
+     throw Error('sabr-incomplete-media');
     fs.chmodSync(dir,0o711);fs.chmodSync(audio,0o644);})();
    const picture=(async()=>{
     const deadline=Date.now()+15000;
@@ -81,10 +86,12 @@ function start(o){
      await new Promise(r=>setTimeout(r,50));
     }
     check();if(failed||buf.size()<SIZE)throw Error('Video decoder unavailable');
-    // Track the initial frame even if the native audio clock has not started.
-    previous=buf.peek(SIZE);frameIndex=0;buf.shift(SIZE);ready=surface.frame(previous);shown=ready?0:-1;o.redraw();
    })();
    await Promise.all([soundReady,picture]);check();
+   // Publish a first frame only once the preflight picture and audio passed.
+   previous=buf.shift(SIZE);frameIndex=0;
+   ready=surface.frame(previous);shown=ready?0:-1;o.redraw();
+   check();
    player=o.openAudio({root:dir,file:audio,allowed:allowed,audioOnly:f=>f===audio&&allowed(),position:0});
    clearInterval(timer);timer=setInterval(tick,Math.round(1000/FPS));
    return await player.done;

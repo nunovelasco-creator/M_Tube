@@ -45,6 +45,22 @@ async function waitFor(f){for(let i=0;i<60;i++){let x=f();if(x)return x;await pa
   await waitFor(()=>messages.find(x=>x.op==='drop'&&x.ref===hud));
   assert.equal(output.create('hud',r),0);
   assert(output.exists(panel));assert(!messages.some(x=>x.op==='drop'&&x.ref===panel));
-  console.log('Upstream cluster-render JS client, simulated service frames: overlay request, RGBA alignment frame and native-priority drop validated.');
+  // The documented ID7 lock arrives as waiting/none, independently per target.
+  // This is not the same event as an overlay parked behind visible stock content.
+  await waitFor(()=>messages.find(x=>x.op==='set'&&x.ref===panel&&x.visible===1));
+  send(client,{ev:'target',target:'panel',state:'waiting',holder:'none',reason:'slot locked'});
+  await waitFor(()=>messages.find(x=>x.op==='drop'&&x.ref===panel));
+  assert.equal(output.create('panel',r),0);
+  assert(!output.exists(panel));
+  free=false;
+  send(client,{ev:'target',target:'panel',state:'idle',holder:'none',reason:''});
+  assert.equal(output.create('panel',r),0,'renderer unlock must not create platform permission');
+  free=true;
+  const panelAfter=output.create('panel',r);
+  assert(panelAfter&&panelAfter!==panel);
+  assert(output.draw(panelAfter,frame.alignment(Canvas,r.w,r.h).d));
+  await waitFor(()=>messages.find(x=>x.op==='set'&&x.ref===panelAfter&&x.visible===1));
+  assert.equal(output.create('hud',r),0,'an unlock on the panel cannot unlock the HUD');
+  console.log('Upstream client with simulated ID7 service: native priority, per-target lock and guarded re-entry passed.');
  }finally{output.close();client.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

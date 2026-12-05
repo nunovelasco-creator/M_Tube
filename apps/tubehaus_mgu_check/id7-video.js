@@ -23,7 +23,7 @@ function create(o){
   function active(){return allowed()&&o.renderer()===g&&opts.allowed()===true;}
   return yt.start(item.id,{presentationVerified:verified,allowed:active,blockedReason:reason,
    root:o.root(),source:o.source,shmRoot:o.shmRoot,resolverOptions:o.resolverOptions,transport:o.transport,
-   record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),quality:o.quality&&o.quality(),
+   record:o.record,redraw:o.redraw,dropVideo:id=>g.dropVideo(id),quality:opts.quality!==undefined?opts.quality:o.quality&&o.quality(),
    openAudio:q=>o.openAudio(q)});
  }
  return {verified:verified,allowed:allowed,reason:reason,open:open};

@@ -83,7 +83,7 @@ async function run(){
   playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},
   streamingData:{serverAbrStreamingUrl:'https://test.googlevideo.com/videoplayback',adaptiveFormats:[
    {itag:fixtureTag,height:fixtureH,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},
-   ...(mode480?[{itag:18,height:360,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'}]:[]),
+   ...(mode480?[{itag:18,height:360,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'},{itag:26,height:720,fps:25,mimeType:'video/mp4; codecs="avc1.42001e"'}]:[]),
    {itag:140,mimeType:'audio/mp4; codecs="mp4a.40.2"'}
   ]}
  }));
@@ -142,8 +142,8 @@ async function run(){
  const gpu={ready:true,native:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
  const id7=require(path.resolve('dist/tubehaus_mgu_check/source/javascript/id7-video.js')).create;
  const id7Opts=Object.assign({},opts,{oemSurface:{verified:true,canPresentVideo:()=>gate},
-  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,quality:()=>fixtureH,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
- const session=(direct||sabrQuick)?id7(id7Opts).open({id},{allowed:()=>gate}):av.start(opts);
+  renderer:()=>gpu,visible:()=>true,audioAllowed:()=>true,root:()=>root,quality:()=>240,source:autoQuick?'auto-quickjs':sabrQuick?'sabr-quickjs':null,transport:sabrQuick?testNetwork:transport});
+ const session=(direct||sabrQuick)?id7(id7Opts).open({id},{allowed:()=>gate,quality:String(fixtureH)}):av.start(opts);
  const start=Date.now();
  try {
   while(!opens&&Date.now()-start<5000)await new Promise(r=>setTimeout(r,25));

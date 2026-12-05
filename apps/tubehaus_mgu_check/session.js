@@ -19,7 +19,9 @@ function createSession(o){
    await retire('replace');if(closed||token!==revision||!permitted(kind))return false;
    let h;try{
     const opener=kind==='audio'?o.openAudio:o.nativePresentation.open;
-    h=await opener(item,{position:resume||0,allowed:()=>!closed&&token===revision&&permitted(kind)});
+    const openOptions={position:resume||0,allowed:()=>!closed&&token===revision&&permitted(kind)};
+    if(kind==='video'&&typeof o.videoQuality==='function')openOptions.quality=o.videoQuality();
+    h=await opener(item,openOptions);
     if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid media handle');
     if(closed||token!==revision||!permitted(kind)){h.stop('cancelled');await Promise.resolve(h.done).catch(()=>{});return false;}
     const a={item:item,kind:kind,handle:h};active=a;state='playing';notify();

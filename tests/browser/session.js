@@ -64,8 +64,9 @@ if(clusterPath){
  cluster.closeAll=()=>{cluster.close();output.close();client.close();};
 }
 const session=createSession({nativePresentation:native,openAudio:()=>{throw Error('audio must not restart');}});
-function refresh(){if(cluster)cluster.update(prefs,session.snapshot(),art);}
-function assertCards(){const snap=session.snapshot();assert(snap.duration>15);
+let renderedSnapshot;
+function refresh(){if(cluster){renderedSnapshot=session.snapshot();cluster.update(prefs,renderedSnapshot,art);}}
+function assertCards(){const snap=renderedSnapshot;assert(snap.duration>15);
  for(const t of ['hud','panel']){
   const rect=mediaModel.box(t,t==='hud'?{w:800,h:480}:{w:1920,h:720},prefs);
   const c=mediaModel.content(prefs,t,snap);

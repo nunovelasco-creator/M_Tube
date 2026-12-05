@@ -4,7 +4,7 @@ const nav=require('./navigation'),theme=require('./m-theme'),i18n=require('./i18
 const model=require('./settings-model'),carbon=require('./carbon-texture');
 const version=require('./version');
 const W=1600,H=520;
-const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudProgress"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaSize","hudMediaX","hudMediaY","hudAlignment"]],["Pré-visualização na app","In-app preview",[]]];
+const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudProgress","hudMediaVisibility"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaSize","hudMediaX","hudMediaY","hudAlignment"]],["Pré-visualização na app","In-app preview",[]]];
 const descriptions={
  display:['Escolhe o tema, o fundo e a letra','Choose the theme, background and text size'],
  language:['Personaliza o idioma e a região','Choose your language and region'],
@@ -47,6 +47,7 @@ function createScreen(o){
   }
   const v=prefs[k];
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
+  if(k==='hudMediaVisibility')return v==='always'?(pt()?'Sempre visível':'Always visible'):v+' s';
   if(k==='hudMediaX'||k==='hudMediaY')return v==='0'?(pt()?'Padrão (0 px)':'Default (0 px)'):(Number(v)>0?'+':'')+v+' px';
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }

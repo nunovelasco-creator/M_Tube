@@ -6,6 +6,7 @@ function createSession(o){
  if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');
  const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null;
  function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
+  if(active&&state==='playing')s.playbackId=active.token;
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }
  function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}

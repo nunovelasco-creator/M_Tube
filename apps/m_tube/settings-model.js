@@ -2,6 +2,7 @@
 // Catalog mapped from official Android SettingsScreen.kt, 2.5.0.
 // Screen only exposes rows with implemented behaviour.
 const categories=[
+ ['google','Conta Google','Google account'],
  ['display','Ecrã e tema','Display & theme'],['language','Idioma e região','Language & region'],
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
  ['music','Música','Music'],['focus','Feeds e concentração','Feeds & focus'],
@@ -828,6 +829,7 @@ rows.sidebar=[
 // One music switch, shown only in the sidebar editor.
 rows.display=rows.display.filter(r=>r[0]!=='musicTab');
 rows.logs=[];
+rows.google=[['googleStatus','Estado da conta','Account status',null,null,'googleAccount'],['googleSignIn','Iniciar sessão Google','Sign in with Google',null,null,'googleAccount'],['googleSignOut','Terminar sessão / cancelar','Sign out / cancel',null,null,'googleAccount']];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}

@@ -625,7 +625,7 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
     # --- source/ (the npm package) ---
     pkg = {
         'name': app_id, 'version': ver, 'description': spec.get('description', spec['title']),
-        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'UNLICENSED',
+        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'GPL-3.0-only' if app_id == 'm_tube' else 'UNLICENSED',
         'engines': {'node': '>=8.7.0'},
         'oapAppSettings': {
             'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
@@ -641,6 +641,9 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
         pkg['mguInternet'] = True
     if spec.get('autostart'):
         pkg['mguAppStartType'] = 'autostart'
+    if app_id == 'm_tube':
+        for name in ('LICENSE', 'LICENSE-AppKit', 'NOTICE.md'):
+            shutil.copy(os.path.join(os.path.dirname(KIT), name), os.path.join(src, name))
     json.dump(pkg, open(os.path.join(src, 'package.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     json.dump(manifest, open(os.path.join(src, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     shutil.copy(os.path.join(KIT, 'platform', 'permissions.json'), os.path.join(src, 'permissions.json'))

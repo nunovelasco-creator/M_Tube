@@ -130,16 +130,44 @@ def _extract(yt_dlp,opts,vid,cap,kind):
         raise ValueError(logger.refused)
     return select(info,vid,cap,kind)
 
+def failure_category(error,logger=None):
+    if logger and logger.refused:
+        return {'authentication required':'AUTH_REQUIRED','HTTP Error 403':'HTTP_403','HTTP Error 429':'HTTP_429'}.get(logger.refused,'FAILED')
+    text=str(error)
+    if re.search(r'not a bot|sign in|authentication required|login required',text,re.I):
+        return 'AUTH_REQUIRED'
+    if re.search(r'HTTP Error (403|429)',text):
+        return 'HTTP_'+re.search(r'HTTP Error (403|429)',text).group(1)
+    if re.search(r'certificate verify failed|CERTIFICATE_VERIFY_FAILED',text,re.I):
+        return 'TLS'
+    if re.search(r'timed out|timeout',text,re.I):
+        return 'TIMEOUT'
+    if 'Requested format is not available' in text:
+        return 'FORMAT'
+    if 'Restricted or unsupported' in text:
+        return 'RESTRICTED'
+    if isinstance(error,(ValueError,IndexError,KeyError,TypeError)):
+        return 'INVALID_RESPONSE'
+    return 'FAILED'
+
 def _quick(yt_dlp,opts,vid,cap,kind,proxy):
     print('MTUBE_STAGE:RESOLVER_QUICK_REQUEST',file=sys.stderr,flush=True)
+    try:
+        visitor=_visitor_data(proxy)
+        print('MTUBE_STAGE:RESOLVER_VISITOR_OK',file=sys.stderr,flush=True)
+    except Exception as e:
+        print('MTUBE_STAGE:RESOLVER_VISITOR_'+failure_category(e),file=sys.stderr,flush=True)
+        print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
+        return None
     try:
         quick_opts=dict(opts,extractor_args={'youtube':{
             'player_client':['visionos'],
             'player_skip':['webpage','configs','initial_data','js'],
             'skip':['hls'],
-            'visitor_data':[_visitor_data(proxy)]}})
+            'visitor_data':[visitor]}})
         return _extract(yt_dlp,quick_opts,vid,cap,kind)
-    except Exception:
+    except Exception as e:
+        print('MTUBE_STAGE:RESOLVER_QUICK_'+failure_category(e,opts['logger']),file=sys.stderr,flush=True)
         print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
         return None
 
@@ -162,7 +190,8 @@ def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
         how='LONG'
         try:
             result=_long(yt_dlp,opts,vid,cap,kind)
-        except Exception:
+        except Exception as e:
+            print('MTUBE_STAGE:RESOLVER_LONG_'+failure_category(e,opts['logger']),file=sys.stderr,flush=True)
             if first_refusal=='authentication required' or opts['logger'].refused=='authentication required':
                 raise ValueError('authentication required') from None
             raise

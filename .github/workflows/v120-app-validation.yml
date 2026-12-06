@@ -96,7 +96,9 @@ jobs:
               with tarfile.open(p) as t:
                   if x['id']=='m_tube':
                       assert x['requires']['m-tube-player']=='0.1.8'
-                      assert json.load(t.extractfile('package/package.json'))['version']=='1.2.1'
+                      manifest=json.load(t.extractfile('package/package.json'))
+                      assert manifest['version']=='1.2.1' and manifest['license']=='GPL-3.0-only'
+                      assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
                       assert x['iconSha256']==sha(root/'m_tube.png')
                   else:
                       m=json.load(t.extractfile('component.json'))

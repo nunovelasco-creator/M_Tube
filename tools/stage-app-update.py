@@ -21,6 +21,9 @@ shutil.copyfile(root/'dist'/name,out/name)
 with tarfile.open(out/name) as t:
  p=json.load(t.extractfile('package/package.json'))
  assert p['version']=='1.2.1' and p['mguHmi']==['ID7']
+ assert p['license']=='GPL-3.0-only'
+ for licensefile in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
+  assert t.extractfile('package/'+licensefile).read()==(root/licensefile).read_bytes()
  assert not any(n.startswith('package/node_modules/oap-sdk') for n in t.getnames())
  for n in ('app.js','google-account.js','bube-authorized-resolver.py','resolver.js','aac-file.js'):
   assert 'package/javascript/'+n in t.getnames()

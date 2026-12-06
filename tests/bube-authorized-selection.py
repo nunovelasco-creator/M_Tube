@@ -61,6 +61,11 @@ with tempfile.TemporaryDirectory() as root:
         try:resolve()
         except ValueError as e:assert str(e)=='authentication required' and len(FixtureYDL.calls)==2
         else:raise AssertionError('Expected authentication required after both attempts')
+assert m.failure_category(ValueError('authentication required'))=='AUTH_REQUIRED'
+assert m.failure_category(ValueError('HTTP Error 403'))=='HTTP_403'
+assert m.failure_category(ValueError('Requested format is not available'))=='FORMAT'
+assert m.failure_category(IndexError('bad visitor response'))=='INVALID_RESPONSE'
+assert m.failure_category(TimeoutError('timed out'))=='TIMEOUT'
 print('Quick path, default fallback, final failure classification and audio/video selection passed.')
 
 assert m.select(dict(info,formats=[dict(v,fps=60),a]),'DemoVideo01',720)['formats'][0]['fps']==60

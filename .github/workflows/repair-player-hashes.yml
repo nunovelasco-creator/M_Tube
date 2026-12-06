@@ -1,0 +1,37 @@
+name: Repair player manifest SHA256 and publish 0.1.5
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/repair-player-hashes.yml']
+permissions:
+  contents: write
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch current catalogue and exact public payloads
+        run: |
+          set -eu
+          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.4.tgz' --pattern 'm_tube@1.0.0.tgz' --dir repair
+          python3 tools/repair-player-hashes.py repair
+      - name: Publish new immutable component before updating catalog
+        run: |
+          set -eu
+          gh release upload catalog repair/m-tube-player@0.1.5.tgz
+          mkdir served
+          gh release download catalog --pattern 'm-tube-player@0.1.5.tgz' --dir served
+          cmp repair/m-tube-player@0.1.5.tgz served/m-tube-player@0.1.5.tgz
+          gh release upload catalog repair/catalog.json --clobber
+          gh release download catalog --pattern catalog.json --dir served
+          cmp repair/catalog.json served/catalog.json
+          python3 -c "import json; c=json.load(open('served/catalog.json')); assert any(x['id']=='m-tube-player' and x['version']=='0.1.5' for x in c['components']); assert any(x['id']=='m_tube' and x['requires']['m-tube-player']=='0.1.5' for x in c['components'])"
+          echo 'Published 0.1.5; M_Tube 1.0.0 unchanged.'

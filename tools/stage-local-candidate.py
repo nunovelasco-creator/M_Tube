@@ -36,14 +36,21 @@ with tarfile.open(out / appname, "r:gz") as t:
 
 toolroot = root / "native/m-tube-player"
 tool = json.loads((toolroot / "component.json").read_text())
-assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.4'
+assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.5'
 assert any(f['path'] == 'm-tube-ytplay' for f in tool['files'])
 assert tool["units"] == [] and tool["enable"] == [] and tool["restart"] == []
 assert repo["apps"]["requires"][tool["id"]] == tool["version"]
 toolname = f'{tool["id"]}@{tool["version"]}.tgz'
 with gzip.GzipFile(out / toolname, "wb", mtime=0) as gz:
     with tarfile.open(fileobj=gz, mode="w") as t:
-        t.add(toolroot / "component.json", arcname="component.json", recursive=False)
+        packed = dict(tool)
+        packed["files"] = [dict(f, sha256=hashlib.sha256((toolroot / f["from"]).read_bytes()).hexdigest()) for f in tool["files"]]
+        import io
+        manifest = json.dumps(packed, indent=2).encode()
+        info = tarfile.TarInfo("component.json")
+        info.size = len(manifest)
+        info.mode = 0o644
+        t.addfile(info, io.BytesIO(manifest))
         for item in tool["files"]:
             src = toolroot / item["from"]
             dst = pathlib.PurePosixPath(item["path"])

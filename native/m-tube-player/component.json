@@ -1,7 +1,7 @@
 {
   "id": "m-tube-player",
   "kind": "tool",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "title": "M_Tube Player",
   "description": "App-owned Bube-derived video decoder, independent FFmpeg and authorized media resolver. No privileged playback service.",
   "mguHmi": [

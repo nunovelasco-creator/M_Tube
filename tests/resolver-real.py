@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
             failures.append(kind)
             continue
         for line in r.stderr.splitlines():
-            if re.fullmatch(r'MTUBE_STAGE:[A-Z_]{1,60}',line):print(kind,line,flush=True)
+            if re.fullmatch(r'MTUBE_STAGE:[A-Z_0-9]{1,60}',line):print(kind,line,flush=True)
         if r.returncode:
             safe={'authentication required','HTTP Error 403','HTTP Error 429','Requested format is not available','timeout','resolver failed'}
             code=next((l for l in reversed(r.stderr.splitlines()) if l in safe),'resolver failed')

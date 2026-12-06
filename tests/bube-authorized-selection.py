@@ -24,3 +24,33 @@ with tempfile.TemporaryDirectory() as root:
     os.chmod(p,0o755)
     assert m.normal_cache(root) is False
 print('Private normal extractor cache reuse and insecure directory refusal passed.')
+
+# Exercise the real acquisition entry without credentials, using a fixture
+# provider response; prove the source is selected without a Google login.
+class FixtureYDL:
+    calls=0
+    deny=False
+    def __init__(self,opts):
+        self.opts=opts
+        assert opts['retries']==opts['extractor_retries']==0
+        assert opts['skip_download'] and not opts['check_formats']
+        assert not any(k in opts for k in ('cookiefile','cookiesfrombrowser','username','password','extractor_args'))
+    def __enter__(self):return self
+    def __exit__(self,*args):pass
+    def extract_info(self,url,download):
+        FixtureYDL.calls+=1
+        assert url=='https://www.youtube.com/watch?v=DemoVideo01' and not download
+        if FixtureYDL.deny:
+            self.opts['logger'].warning('Sign in to confirm you are not a bot')
+        return info
+class FixtureModule:
+    YoutubeDL=FixtureYDL
+with tempfile.TemporaryDirectory() as root:
+    assert len(m.acquire_public(FixtureModule,'DemoVideo01',720,'av','/qjs','http://127.0.0.1:12345',root)['formats'])==2
+    assert FixtureYDL.calls==1
+    FixtureYDL.deny=True
+    try:m.acquire_public(FixtureModule,'DemoVideo01',720,'av','/qjs','http://127.0.0.1:12345',root)
+    except ValueError as e:assert str(e)=='authentication required'
+    else:raise AssertionError('Refusal must remain terminal')
+    assert FixtureYDL.calls==2
+print('Production anonymous acquisition entry tested: one call, no login dependency, terminal provider refusal.')

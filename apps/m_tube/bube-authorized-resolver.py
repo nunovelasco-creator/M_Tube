@@ -85,6 +85,39 @@ def normal_cache(root):
     except OSError:
         return False
 
+class PublicLogger:
+    # Keep only fixed diagnostic categories, never request URLs or tokens.
+    def __init__(self):
+        self.refused=None
+    def debug(self,m): pass
+    def warning(self,m): self.check(m)
+    def error(self,m): self.check(m)
+    def check(self,m):
+        text=str(m)
+        if re.search(r'not a bot|sign in|authentication required|login required',text,re.I):
+            self.refused='authentication required'
+        elif re.search(r'HTTP Error (403|429)',text):
+            self.refused=re.search(r'HTTP Error (403|429)',text).group(0)
+
+def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
+    # Bube's native Python API path: a single anonymous metadata operation,
+    # no external login, no CLI subprocess within Python, no downloads.
+    # Default provider-supported client selection; a refusal is terminal.
+    logger=PublicLogger()
+    opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,
+          'noplaylist':True,'socket_timeout':10,'retries':0,'extractor_retries':0,
+          'check_formats':False,'logger':logger,'cachedir':normal_cache(root),
+          'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all',
+          'remote_components':[],'plugin_dirs':[]}
+    print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
+    if logger.refused:
+        raise ValueError(logger.refused)
+    result=select(info,vid,cap,kind)
+    print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
+    return result
+
 def main():
     archive,proxy,qjs,vid,cap,kind,root=sys.argv[1:]
     if not re.fullmatch(r'[-_A-Za-z0-9]{11}',vid) or int(cap) not in (360,480,720) or kind not in ('av','audio'):
@@ -92,24 +125,7 @@ def main():
     sys.path.insert(0,archive)
     import yt_dlp
     print('MTUBE_STAGE:RESOLVER_PY_READY',file=sys.stderr,flush=True)
-    class Logger:
-        # Keep only fixed diagnostic categories, never request URLs or tokens.
-        refused=None
-        def debug(self,m): pass
-        def warning(self,m): self.check(m)
-        def error(self,m): self.check(m)
-        def check(self,m):
-            if re.search(r'not a bot|sign in|authentication required|login required|HTTP Error 403|HTTP Error 429',str(m),re.I):
-                self.refused='authentication required' if re.search(r'not a bot|sign in|authentication required|login required',str(m),re.I) else ('HTTP Error 429' if '429' in str(m) else 'HTTP Error 403')
-    logger=Logger()
-    opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,'noplaylist':True,'socket_timeout':12,'retries':0,'extractor_retries':0,'check_formats':False,'logger':logger,'cachedir':normal_cache(root),'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all','remote_components':[],'plugin_dirs':[]}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
-        info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
-        print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
-    if logger.refused:
-        raise ValueError(logger.refused)
-    print(json.dumps(select(info,vid,int(cap),kind)))
+    print(json.dumps(acquire_public(yt_dlp,vid,int(cap),kind,qjs,proxy,root)))
 if __name__=='__main__':
     try: main()
     except Exception as e:

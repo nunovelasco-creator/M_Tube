@@ -4,6 +4,10 @@ on:
     branches: [integration/bube-continuous-v1]
   workflow_dispatch:
     inputs:
+      skip_gate:
+        description: 'Owner authorizes publication despite a failed real-source test'
+        type: boolean
+        default: false
       publish:
         description: 'Publish the verified catalogue to the public Store'
         type: boolean
@@ -16,9 +20,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: github.ref == 'refs/heads/integration/bube-continuous-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      gate_outcome: ${{ steps.gate.outcome }}
+      gate_result: ${{ steps.gate.outputs.result }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: nunovelasco-creator/M_Tube
@@ -43,7 +49,26 @@ jobs:
           mkdir -p published
           gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir published
       - name: Real audio and video metadata gate
-        run: python3 tests/resolver-real.py --player published/m-tube-player@0.1.7.tgz --video aqz-KE-bpKQ
+        id: gate
+        continue-on-error: true
+        run: |
+          set +e
+          python3 tests/resolver-real.py --player published/m-tube-player@0.1.7.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 - "$RUNNER_TEMP/mtube-gate.txt" "$rc" <<'PY'
+          import os,re,sys,pathlib
+          lines=pathlib.Path(sys.argv[1]).read_text().splitlines()
+          pattern=r'(av|audio): (VISITOR|QUICK|LONG|RESOLVER|SETUP|CONTRACT) (AUTH_REQUIRED|HTTP_403|HTTP_429|TLS|TIMEOUT|FORMAT|RESTRICTED|INVALID_RESPONSE|FAILED|EXEC_FAILED|INVALID_PLAYER|INVALID_MEDIA_CONTRACT|SOURCE_RESOLVED)'
+          matched={}
+          for line in lines:
+              m=re.fullmatch(pattern,line)
+              if m:matched[m[1]]=line
+          result=[matched.get(k,k+': SETUP FAILED') for k in ('av','audio')]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(result)+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('result='+'; '.join(result)+'\n')
+          if sys.argv[2]!='0' or not all(s.endswith(' CONTRACT SOURCE_RESOLVED') for s in result):sys.exit(1)
+          PY
       - name: Build app and test packaged interface
         run: |
           python3 kit/tools/build.py --sdk-free m_tube
@@ -51,6 +76,8 @@ jobs:
           node tests/settings-design.js
           node tests/user-requirements.js
       - name: Stage both versioned packages and verify their hashes
+        env:
+          MTUBE_GATE_RESULT: ${{ steps.gate.outputs.result }}
         run: python3 tools/stage-app-update.py published validation
       - uses: actions/upload-artifact@v4
         with:
@@ -59,7 +86,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: package
-    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/integration/bube-continuous-v1'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.package.result == 'success' && (needs.package.outputs.gate_outcome == 'success' || inputs.skip_gate == true)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -109,6 +136,10 @@ jobs:
           assert sha(root/'m-tube-ytplay-source-0.1.8.tar.gz')=='5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'
           PY
       - name: Upload immutable packages, then publish the verified catalogue
+        env:
+          MTUBE_GATE_OUTCOME: ${{ needs.package.outputs.gate_outcome }}
+          MTUBE_GATE_RESULT: ${{ needs.package.outputs.gate_result }}
+          MTUBE_SKIP_GATE: ${{ inputs.skip_gate }}
         run: |
           set -eu
           mkdir served
@@ -121,10 +152,17 @@ jobs:
             fi
             cmp "candidate/$name" "served/$name"
           done
-          printf '%s\n' "M_Tube V1.2.1 / Player 0.1.8. Real audio and video metadata gate passed. No claim of physical in-car validation. Parked video only. Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          if [ "$MTUBE_GATE_OUTCOME" = success ]; then
+            gate='gate: passed'
+          elif [ "$MTUBE_SKIP_GATE" = true ]; then
+            gate='gate: skipped by owner'
+          else
+            exit 1
+          fi
+          printf '%s\n' 'M_Tube V1.2.1 / Player 0.1.8. Physical playback unverified. Parked video only.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served
           cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.2.1 — Store catalogue' --notes "App 1.2.1 / Player 0.1.8. Real audio and video metadata gate passed; physical playback not claimed. Parked video only. Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA. See NOTICE.md and attached corresponding native GPL source."
+          gh release edit catalog --title 'M_Tube V1.2.1 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
           gh release view catalog --json url,assets

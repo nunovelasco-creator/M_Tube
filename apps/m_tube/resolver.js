@@ -94,7 +94,9 @@ function processFailure(err,stderr){
 }
 function resolve(id,o){
  if(typeof id!=='string'||!ID.test(id)||!o.allowed()||!ready(o))throw Error('M_Tube player dependencies unavailable');
- const d=dependencies(o),bridge=(o.proxy||proxy).start(o.allowed);
+ const d=dependencies(o),stage=o.kind==='audio'?'AUDIO_SOURCE':'VIDEO_SOURCE';
+ const trace=(code,level)=>{if(o.log)try{o.log(stage,code,level);}catch(e){}};
+ const bridge=(o.proxy||proxy).start(o.allowed,{log:trace});
  let proc=null,closed=false,reason='resolver-error',timer,guard,settle;
  function stop(r){if(closed)return;closed=true;reason=r||'cancelled';clearTimeout(timer);clearInterval(guard);bridge.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(settle)settle(Error(reason));}
  const promise=new Promise((yes,no)=>{
@@ -103,7 +105,9 @@ function resolve(id,o){
   bridge.ready.then(address=>{
    if(closed||!o.allowed()){stop('authorization-lost');return;}
    const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.m-tube-player-cache')]:['--no-cache-dir'];
-   const cached=typeof o.root==='string'&&path.isAbsolute(o.root);
+   const precompiled=o.precompiled===true; // explicit bench candidate, no change to deployed engine
+   const cached=!precompiled&&typeof o.root==='string'&&path.isAbsolute(o.root);
+   if(precompiled)trace('RESOLVER_PRECOMPILED','INFO');
    const args=(cached?[path.join(__dirname,'resolver-launch.py'),d.ydl,o.root]:[d.ydl]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:90000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{

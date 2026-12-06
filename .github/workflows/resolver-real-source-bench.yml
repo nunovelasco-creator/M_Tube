@@ -1,0 +1,30 @@
+name: Real source acquisition bench (no publication)
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/resolver-real-source-bench.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build precompiled resolver and verify exact original code
+        run: |
+          mkdir -p resolver-bench
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp resolver-bench/yt-dlp-py312.zip
+          python3 tools/benchmark-resolver-import.py native/m-tube-player/yt-dlp resolver-bench/yt-dlp-py312.zip
+      - name: Verify native QuickJS executable and failure semantics
+        run: |
+          chmod +x native/m-tube-player/m-tube-qjs native/m-tube-player/m-tube-ffmpeg
+          native/m-tube-player/m-tube-qjs -e 'if (1+1!==2) throw Error("runtime");'
+          node tests/resolver-source-errors.js
+      - name: Test real public metadata once through production proxy
+        run: node tools/real-source-bench.js "$(command -v python3)" "$(realpath resolver-bench/yt-dlp-py312.zip)" /etc/ssl/certs/ca-certificates.crt

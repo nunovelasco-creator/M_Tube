@@ -37,7 +37,7 @@ with tarfile.open(out/'m-tube-player@0.1.7.tgz') as t:
   assert hashlib.sha256(t.extractfile('files/'+f['path']).read()).hexdigest()==f['sha256']
 def art(n):
  p=out/n
- return dict(name=n,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=n)
+ return dict(name=n,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n)
 entry=next(x for x in c['components'] if x['id']=='m_tube')
 entry.update(version='1.2.0',title='M_Tube V1.2.0 (development candidate)',description='App-only contract validation. Real provider playback unverified. Parked video only.',artifact=art(name))
 player['artifact']=art('m-tube-player@0.1.7.tgz')

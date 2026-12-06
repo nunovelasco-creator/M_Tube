@@ -54,3 +54,7 @@ with tempfile.TemporaryDirectory() as root:
     else:raise AssertionError('Refusal must remain terminal')
     assert FixtureYDL.calls==2
 print('Production anonymous acquisition entry tested: one call, no login dependency, terminal provider refusal.')
+
+assert m.select(dict(info,formats=[dict(v,fps=60),a]),'DemoVideo01',720)['formats'][0]['fps']==60
+assert m.select(dict(info,formats=[dict(v,fps=60),v,a]),'DemoVideo01',720)['formats'][0]['fps']==30
+print('60 fps source accepted if necessary; 30 fps preferred for target.')

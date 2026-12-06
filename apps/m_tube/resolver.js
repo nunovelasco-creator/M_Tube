@@ -79,20 +79,25 @@ function chooseAV(v,id,quality){
 // media's actual format, size, availability, and sanitized user-agent.
 function shape(payload,id,kind,quality){
  if(!payload||payload.id!==id||!Number.isFinite(payload.duration)||payload.duration<=0)throw Error('Resolver: metadata incompleta');
- if(!Array.isArray(payload.formats)||payload.formats.length<1||payload.formats.length>2)throw Error('No compatible unprotected stream');
- if(kind==='audio'){
-  const audio=chooseAudio(payload,id);
-  return Object.assign(audio,{duration:payload.duration});
+ if(payload.has_drm||payload.is_live||payload.live_status==='is_live'||payload.age_limit>=18||payload.availability&&!['public','unlisted'].includes(payload.availability))throw Error('Restricted or unsupported media');
+ const list=payload.formats;
+ if(!Array.isArray(list)||list.length<1||list.length>2||list.some(f=>!f||f.has_drm||f.protocol!=='https'))throw Error('No compatible unprotected stream');
+ const cap=Math.min(720,qualityLimit(quality)),limit=require('./audio-spool').MAX_BYTES;
+ const aac=f=>/^(?:mp4a|aac)/.test(f.acodec||'');
+ const picture=f=>f.ext==='mp4'&&codec(f)==='h264'&&Number.isFinite(f.height)&&f.height>=90&&f.height<=cap&&Number.isFinite(Number(f.fps||30))&&Number(f.fps||30)>0&&Number(f.fps||30)<=60;
+ const audio=f=>f.ext==='m4a'&&f.vcodec==='none'&&aac(f)&&['filesize','filesize_approx'].every(k=>f[k]==null||Number.isFinite(f[k])&&f[k]>0&&f[k]<=limit);
+ const mux=f=>picture(f)&&aac(f);
+ const meta=(v,a)=>({id,duration:payload.duration,url:streamURL(v.url),audioUrl:streamURL(a.url),userAgent:agent(payload,v),audioUserAgent:agent(payload,a),width:Number(v.width)||0,height:v.height,fps:Number(v.fps||30),codec:'h264',container:'mp4',availableAt:availability(payload,[v,a]),muxed:v===a});
+ const bytes=f=>Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;
+ if(kind==='audio'&&list.length===1&&(audio(list[0])||mux(list[0]))){
+  const f=list[0],u=streamURL(f.url);
+  return {id,duration:payload.duration,audio:u,audioUrl:u,audioFormat:f.ext,bytes:audio(f)?bytes(f):undefined,muxed:mux(f),userAgent:agent(payload,f),availableAt:availability(payload,[f])};
  }
- if(kind!=='av')throw Error('unsupported-source-kind');
- const media=chooseAV(payload,id,Math.min(720,qualityLimit(quality)));
- if(media.codec!=='h264'||media.container!=='mp4'||media.fps>30||media.fps<=0)throw Error('No compatible unprotected H264/AAC stream');
- if(!media.muxed){
-  const audio=chooseAudio(payload,id);
-  if(audio.audioFormat!=='m4a'||audio.audioUrl!==media.audioUrl)throw Error('No compatible unprotected AAC audio stream');
-  if(audio.bytes!==undefined)media.bytes=audio.bytes;
+ if(kind==='av'){
+  if(list.length===1&&mux(list[0]))return meta(list[0],list[0]);
+  if(list.length===2&&picture(list[0])&&list[0].acodec==='none'&&audio(list[1]))return Object.assign(meta(list[0],list[1]),{bytes:bytes(list[1])});
  }
- return media;
+ throw Error('No compatible unprotected picture and AAC stream');
 }
 // Keep provider and process failures distinct; never expose raw stdout,
 // stderr, URLs, credentials or provider session data in the UI.

@@ -49,12 +49,12 @@ def select(info, vid, cap, kind='av'):
     if info.get('id')!=vid or info.get('is_live') or info.get('live_status')=='is_live' or info.get('has_drm') or (info.get('availability') or 'public') not in ('public','unlisted') or (info.get('age_limit') or 0)>=18:
         raise ValueError('Restricted or unsupported video')
     formats=[f for f in info.get('formats',[]) if direct(f)]
-    v=pick_video([f for f in formats if f.get('acodec')=='none' and f.get('ext')=='mp4' and (f.get('fps') or 30)<=30],cap)
-    a=pick_audio([f for f in formats if f.get('ext')=='m4a' and f.get('vcodec')=='none'])
+    v=pick_video([f for f in formats if f.get('acodec')=='none' and f.get('ext')=='mp4' and 0<(f.get('fps') or 30)<=60],cap)
+    a=pick_audio([f for f in formats if f.get('ext')=='m4a' and f.get('vcodec')=='none' and all(f.get(k) is None or 0<f[k]<=64*1024*1024 for k in ('filesize','filesize_approx'))])
     # The BMW output supports validated AAC-only files. Prefer the
     # upstream separate AAC track; a normal muxed public MP4 can be
     # demuxed by our existing audio-file adapter when necessary.
-    muxed=pick_video([f for f in formats if f.get('ext')=='mp4' and _is_aac(f) and (f.get('fps') or 30)<=30],cap)
+    muxed=pick_video([f for f in formats if f.get('ext')=='mp4' and _is_aac(f) and 0<(f.get('fps') or 30)<=60],cap)
     if kind=='audio':
         selected=[a or muxed]
     elif v and a:
@@ -68,7 +68,7 @@ def select(info, vid, cap, kind='av'):
         out={k:f[k] for k in keys if k in f}
         out['http_headers']={'User-Agent':(f.get('http_headers') or {}).get('User-Agent','')}
         return out
-    return {'id':vid,'duration':info.get('duration'),'availability':info.get('availability'),'formats':[item(f) for f in selected],'available_at':info.get('available_at')}
+    return {'id':vid,'duration':info.get('duration'),'availability':info.get('availability'),'age_limit':info.get('age_limit'),'formats':[item(f) for f in selected],'available_at':info.get('available_at')}
 
 def normal_cache(root):
     """Reuse only normal extractor cache, never account or session credentials."""

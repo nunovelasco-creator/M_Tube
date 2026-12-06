@@ -2,7 +2,6 @@ name: V1.2.0 app-only contract validation
 on:
   push:
     branches: [integration/bube-continuous-v1]
-    paths: ['.github/workflows/v120-app-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read

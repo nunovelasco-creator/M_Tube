@@ -69,8 +69,17 @@ function create(o){
    const args=['--ctl',socket,'--ring',file,'--ffmpeg',deps.ffmpeg,'--resolver',[deps.python,helper,descriptor].join(' ')];
    const env={PATH:'/usr/bin:/bin',HOME:dir,LANG:'C',PYTHONNOUSERSITE:'1'};
    if(continuous){args.push('--audio-helper',o.audioHelper);env.MTUBE_PCM_DEVICE=lease.device;if(o.bench===true)Object.assign(env,o.benchEnvironment||{});}
-   child=cp.spawn(binary,args,{stdio:['ignore','ignore','ignore'],env});
-   child.once('exit',()=>{exited=true;});child.once('error',()=>{exited=true;});
+   child=cp.spawn(binary,args,{stdio:['ignore','ignore','pipe'],env});
+   // Only classified events leave the decoder stderr stream. Do not retain
+   // arbitrary stderr or try to identify secrets by their length.
+   let tail='';
+   child.stderr.on('data',chunk=>{
+    const lines=(tail+String(chunk)).split('\n');tail=lines.pop().slice(-256);
+    for(const line of lines){
+     if(/ffmpeg.*(?:failed|error)|decoder.*(?:failed|error)/i.test(line))trace('DECODER','DECODER_PROCESS_ERROR','ERROR');
+    }
+   });
+   child.once('exit',code=>{exited=true;if(code!==0&&!closed)trace('DECODER','DECODER_PROCESS_EXIT','ERROR');});child.once('error',()=>{exited=true;trace('DECODER','DECODER_PROCESS_ERROR','ERROR');});
    for(let i=0;i<60&&!fs.existsSync(socket);i++){check();if(exited)throw Error('bube-decoder-exited');await sleep(50);}
    check();if(exited||!fs.existsSync(socket))throw Error('bube-socket-timeout');
    trace('DECODER','DECODER_READY','INFO');

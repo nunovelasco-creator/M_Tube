@@ -74,6 +74,26 @@ function chooseAV(v,id,quality){
  }
  throw Error('No compatible unprotected picture and AAC stream for '+limit+'p');
 }
+// Normalize the Python helper's already-selected formats with the existing
+// defensive contract. Audio-only does not require a picture. Preserve the
+// media's actual format, size, availability, and sanitized user-agent.
+function shape(payload,id,kind,quality){
+ if(!payload||payload.id!==id||!Number.isFinite(payload.duration)||payload.duration<=0)throw Error('Resolver: metadata incompleta');
+ if(!Array.isArray(payload.formats)||payload.formats.length<1||payload.formats.length>2)throw Error('No compatible unprotected stream');
+ if(kind==='audio'){
+  const audio=chooseAudio(payload,id);
+  return Object.assign(audio,{duration:payload.duration});
+ }
+ if(kind!=='av')throw Error('unsupported-source-kind');
+ const media=chooseAV(payload,id,Math.min(720,qualityLimit(quality)));
+ if(media.codec!=='h264'||media.container!=='mp4'||media.fps>30||media.fps<=0)throw Error('No compatible unprotected H264/AAC stream');
+ if(!media.muxed){
+  const audio=chooseAudio(payload,id);
+  if(audio.audioFormat!=='m4a'||audio.audioUrl!==media.audioUrl)throw Error('No compatible unprotected AAC audio stream');
+  if(audio.bytes!==undefined)media.bytes=audio.bytes;
+ }
+ return media;
+}
 // Keep provider and process failures distinct; never expose raw stdout,
 // stderr, URLs, credentials or provider session data in the UI.
 function processFailure(err,stderr){
@@ -117,7 +137,7 @@ function resolve(id,o){
     proc=null;if(closed)return;
     closed=true;clearTimeout(timer);clearInterval(guard);bridge.stop();
     if(err||!o.allowed()){no(!o.allowed()?Error('authorization-lost'):processFailure(err,stderr));return;}
-    try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
+    try{const payload=JSON.parse(stdout);yes(o.bubeApi===true&&(o.kind==='audio'||o.kind==='av')?shape(payload,id,o.kind,o.quality):(o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(payload,id,o.quality));}catch(e){no(e);}
    });
    // Only fixed stage markers emitted by the local launcher are persisted.
    if(proc&&proc.stderr&&typeof o.log==='function'){let tail='';proc.stderr.on('data',chunk=>{tail+=String(chunk);const lines=tail.split('\n');tail=lines.pop().slice(-256);for(const line of lines){const m=/^MTUBE_STAGE:(RESOLVER_CACHE_HIT|RESOLVER_CACHE_MISS|RESOLVER_PY_READY|RESOLVER_CACHE_FALLBACK|RESOLVER_STDLIB_READY|RESOLVER_STDLIB_FALLBACK|RESOLVER_PUBLIC_REQUEST|RESOLVER_PUBLIC_RESPONSE)$/.exec(line.trim());if(m)try{o.log(o.kind==='audio'?'AUDIO_SOURCE':'VIDEO_SOURCE',m[1],'INFO');}catch(e){}}});}
@@ -126,4 +146,4 @@ function resolve(id,o){
  return {promise:promise,cancel:()=>stop('cancelled')};
 }
 
-module.exports={processFailure:processFailure,ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};
+module.exports={processFailure:processFailure,ready:ready,dependencies:dependencies,choose:choose,chooseAudio:chooseAudio,chooseAV:chooseAV,shape:shape,qualityLimit:qualityLimit,resolve:resolve,resolveAudio:(id,o)=>resolve(id,Object.assign({},o,{kind:'audio'})),streamURL:streamURL};

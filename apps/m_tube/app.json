@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.1 — Bube source selection and native BMW AAC output; vehicle validation only.",
-  "version": "1.1.0",
+  "description": "M_Tube V1.2 — validated media contracts and native BMW AAC output; development candidate.",
+  "version": "1.2.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

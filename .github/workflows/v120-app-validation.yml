@@ -1,0 +1,45 @@
+name: V1.2.0 app-only contract validation
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/v120-app-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate actual media contracts
+        run: |
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-shape-contract.js
+          node tests/resolver-source-errors.js
+          node tests/google-account.js
+          node tests/search-history.js
+      - name: Build app first and test packaged interface
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
+          node tests/user-requirements.js
+      - name: Reuse exact already published player and corresponding source
+        run: |
+          mkdir -p published
+          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir published
+          python3 tools/stage-app-update.py published validation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v120-app-validation
+          path: validation/
+          if-no-files-found: error

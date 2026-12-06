@@ -18,12 +18,17 @@ function streamURL(value){
  const u=new URL(value);if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!/(^|\.)googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')throw Error('Invalid public stream');
  return u.href;
 }
+// Preserve provider-declared availability for the selected streams.
+function availability(info,formats){
+ const times=[info].concat(formats).map(f=>f&&f.available_at).filter(t=>typeof t==='number'&&Number.isFinite(t)&&t>0);
+ return times.length?Math.max.apply(null,times):0;
+}
 function choose(v,id){
  if(!v||v.id!==id||v.is_live||v.live_status==='is_live'||v.availability&&v.availability!=='public'&&v.availability!=='unlisted'||v.age_limit>=18||v.has_drm)throw Error('Restricted or unsupported video');
  const list=Array.isArray(v.formats)?v.formats:[v];
  const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&/^(?:avc1|h264)/.test(f.vcodec||'')&&/^(?:mp4a|aac)/.test(f.acodec||'')&&Number.isFinite(f.height)&&f.height<=720&&f.height>=90&&Number(f.fps||30)<=30);
  usable.sort((a,b)=>b.height-a.height);
- for(const f of usable){try{return {id:id,url:streamURL(f.url),height:f.height,duration:Number(v.duration)||0};}catch(e){}}
+ for(const f of usable){try{return {id:id,url:streamURL(f.url),height:f.height,duration:Number(v.duration)||0,availableAt:availability(v,[f])};}catch(e){}}
  throw Error('No compatible unprotected H264/AAC stream');
 }
 function agent(v,f){
@@ -35,10 +40,10 @@ function chooseAudio(v,id){
  const list=Array.isArray(v.formats)?v.formats:[v],limit=require('./audio-spool').MAX_BYTES;
  const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')&&(!Number.isFinite(f.filesize)||(f.filesize>0&&f.filesize<=limit))&&(!Number.isFinite(f.filesize_approx)||f.filesize_approx<=limit));
  usable.sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size,userAgent:agent(v,f)};}catch(e){}}
+ for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
  const muxed=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&codec(f)&&/^(?:mp4a|aac)/.test(f.acodec||''));
  muxed.sort((a,b)=>(Number(a.filesize||a.filesize_approx)||Infinity)-(Number(b.filesize||b.filesize_approx)||Infinity)||(Number(a.height)||0)-(Number(b.height)||0));
- for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true,userAgent:agent(v,f)};}catch(e){}}
+ for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
  throw Error('No compatible unprotected AAC audio stream');
 }
 function qualityLimit(q){const n=Number(q);return [360,480,720,1080,1440,2160].indexOf(n)>=0?n:2160;}
@@ -60,10 +65,10 @@ function chooseAV(v,id,quality){
  for(const candidate of candidates){
   const video=candidate.f;
   if(candidate.separate){
-   for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0};}catch(e){}}
+   for(const audio of audios){try{return {id:id,url:streamURL(video.url),audioUrl:streamURL(audio.url),userAgent:agent(v,video),audioUserAgent:agent(v,audio),height:video.height,fps:Number(video.fps)||30,codec:codec(video),container:video.ext,duration:Number(v.duration)||0,availableAt:availability(v,[video,audio])};}catch(e){}}
   }else{
    try{const url=streamURL(video.url),ua=agent(v,video);
-    return {id:id,url:url,audioUrl:url,muxed:true,userAgent:ua,audioUserAgent:ua,height:video.height,fps:Number(video.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0};
+    return {id:id,url:url,audioUrl:url,muxed:true,userAgent:ua,audioUserAgent:ua,height:video.height,fps:Number(video.fps)||30,codec:'h264',container:'mp4',duration:Number(v.duration)||0,availableAt:availability(v,[video])};
    }catch(e){}
   }
  }

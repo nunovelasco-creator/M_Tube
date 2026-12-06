@@ -43,3 +43,7 @@ A preferência `hudMediaVisibility` (sempre, 5/10/15/20/30/60 segundos) limita u
 ## Visual polish and public previews
 
 Carbon theme now uses graphite bevels and red focus/selection accents. Existing control geometry, sidebar compaction, and permanent Settings are unchanged. Public English guide and gallery differentiate intended features from qualified results. The gallery workflow renders real UI code with offline sample data; it is not a live playback test.
+
+## Provider availability (Bube source comparison)
+
+Original Bube revision 00e3c02: `native/ytplay/src/resolve.py` exports `available_at` and `ytplay.c` waits for provider availability before opening the media. M_Tube now preserves the latest declared availability of selected audio/video formats and defers the first transfer using a cancellable monotonic timer (maximum 120 s, longer waits fail closed). No retry, alternative identity or authorization bypass is introduced. Logs: SOURCE_WAIT, SOURCE_AVAILABLE, SOURCE_WAIT_LIMIT. Tests cover paired streams, expiry, cancellation and HTTP 403 without retry. This is a targeted source compatibility fix, not a full native Bube port or proof of real streaming. The existing native audio route still requires completed AAC preparation; physical validation remains outstanding.

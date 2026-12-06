@@ -1,0 +1,45 @@
+name: Real source compatibility - yt-dlp 2026.12.06
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/resolver-upstream-20261206.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and verify official updated resolver
+        run: |
+          set -eu
+          mkdir -p resolver-bench
+          curl --fail --location --silent --show-error --proto '=https' --max-time 40 https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp -o resolver-bench/yt-dlp
+          echo '72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d  resolver-bench/yt-dlp' | sha256sum -c -
+          python3 resolver-bench/yt-dlp --version | grep -Fx 2026.12.06
+          python3 tools/precompile-resolver.py resolver-bench/yt-dlp resolver-bench/yt-dlp-py312.zip
+          python3 resolver-bench/yt-dlp-py312.zip --version | grep -Fx 2026.12.06
+          chmod +x native/m-tube-player/m-tube-qjs native/m-tube-player/m-tube-ffmpeg
+          native/m-tube-player/m-tube-qjs -e 'if (1+1!==2) throw Error("runtime");'
+      - name: Production resolver regressions
+        run: |
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-shape-contract.js
+          node tests/resolver-source-errors.js
+      - name: Real public metadata through production network path
+        run: |
+          set -o pipefail
+          node tools/real-source-bench.js "$(command -v python3)" "$(realpath resolver-bench/yt-dlp-py312.zip)" /etc/ssl/certs/ca-certificates.crt | tee resolver-bench/source-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resolver-upstream-20261206
+          path: resolver-bench/
+          if-no-files-found: error

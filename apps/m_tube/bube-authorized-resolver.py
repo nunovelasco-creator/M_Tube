@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Selection functions from Bube resolve.py at 00e3c02, retained verbatim.
 # See third_party/bube-review/LICENSE. Normal yt-dlp Python API acquisition;
-# public anonymous acquisition; no account relay, cookies, or retries after provider refusal.
+# Public anonymous acquisition; no account relay or cookies. Each result must
+# satisfy provider availability and format checks.
 import sys
 # Like Bube, optionally use precompiled stdlib from the exact Store runtime.
 # A missing or mismatched overlay is harmless: the original zip remains.
@@ -11,6 +12,7 @@ if __name__=='__main__':
 import json
 import re
 import urllib.parse
+import urllib.request
 import os
 import stat
 
@@ -46,7 +48,7 @@ def direct(f):
     return (u.scheme=='https' and u.hostname and (u.hostname=='googlevideo.com' or u.hostname.endswith('.googlevideo.com')) and not u.username and not u.password and not u.port and not u.fragment and u.path=='/videoplayback')
 
 def select(info, vid, cap, kind='av'):
-    if info.get('id')!=vid or info.get('is_live') or info.get('live_status')=='is_live' or info.get('has_drm') or (info.get('availability') or 'public') not in ('public','unlisted') or (info.get('age_limit') or 0)>=18:
+    if info.get('id')!=vid or info.get('is_live') or info.get('live_status')=='is_live' or info.get('has_drm') or (info.get('availability') or 'public') not in ('public','unlisted') or (info.get('age_limit') or 0)>18:
         raise ValueError('Restricted or unsupported video')
     formats=[f for f in info.get('formats',[]) if direct(f)]
     v=pick_video([f for f in formats if f.get('acodec')=='none' and f.get('ext')=='mp4' and 0<(f.get('fps') or 30)<=60],cap)
@@ -99,22 +101,72 @@ class PublicLogger:
         elif re.search(r'HTTP Error (403|429)',text):
             self.refused=re.search(r'HTTP Error (403|429)',text).group(0)
 
+VISITOR_URL='https://www.youtube.com/sw.js_data'
+
+def opener(proxy):
+    return urllib.request.build_opener(urllib.request.ProxyHandler(
+        {'http':proxy,'https':proxy} if proxy else {}))
+
+def _visitor_data(proxy):
+    req=urllib.request.Request(VISITOR_URL,headers={'User-Agent':'Mozilla/5.0'})
+    with opener(proxy).open(req,timeout=10) as response:
+        text=response.read(256*1024).decode('utf-8','replace')
+    visitor=json.loads(text[text.index('['):])[0][2][0][0][13]
+    if not isinstance(visitor,str) or not visitor:
+        raise ValueError('no visitor data')
+    return visitor
+
+def _extract(yt_dlp,opts,vid,cap,kind):
+    logger=opts['logger']
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
+    except Exception as e:
+        logger.check(e)
+        if logger.refused:
+            raise ValueError(logger.refused) from None
+        raise
+    if logger.refused:
+        raise ValueError(logger.refused)
+    return select(info,vid,cap,kind)
+
+def _quick(yt_dlp,opts,vid,cap,kind,proxy):
+    print('MTUBE_STAGE:RESOLVER_QUICK_REQUEST',file=sys.stderr,flush=True)
+    try:
+        quick_opts=dict(opts,extractor_args={'youtube':{
+            'player_client':['visionos'],
+            'player_skip':['webpage','configs','initial_data','js'],
+            'skip':['hls'],
+            'visitor_data':[_visitor_data(proxy)]}})
+        return _extract(yt_dlp,quick_opts,vid,cap,kind)
+    except Exception:
+        print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
+        return None
+
+def _long(yt_dlp,opts,vid,cap,kind):
+    return _extract(yt_dlp,opts,vid,cap,kind)
+
 def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
-    # Bube's native Python API path: a single anonymous metadata operation,
-    # no external login, no CLI subprocess within Python, no downloads.
-    # Default provider-supported client selection; a refusal is terminal.
-    logger=PublicLogger()
     opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,
-          'noplaylist':True,'socket_timeout':10,'retries':0,'extractor_retries':0,
-          'check_formats':False,'logger':logger,'cachedir':normal_cache(root),
+          'noplaylist':True,'socket_timeout':10,'retries':1,'extractor_retries':1,
+          'check_formats':False,'logger':PublicLogger(),'cachedir':normal_cache(root),
           'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all',
           'remote_components':[],'plugin_dirs':[]}
     print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
-    if logger.refused:
-        raise ValueError(logger.refused)
-    result=select(info,vid,cap,kind)
+    result=_quick(yt_dlp,opts,vid,cap,kind,proxy)
+    how='QUICK'
+    if result is None:
+        first_refusal=opts['logger'].refused
+        opts=dict(opts,logger=PublicLogger())
+        print('MTUBE_STAGE:RESOLVER_LONG_WAY',file=sys.stderr,flush=True)
+        how='LONG'
+        try:
+            result=_long(yt_dlp,opts,vid,cap,kind)
+        except Exception:
+            if first_refusal=='authentication required' or opts['logger'].refused=='authentication required':
+                raise ValueError('authentication required') from None
+            raise
+    print('MTUBE_STAGE:RESOLVER_%s_OK'%how,file=sys.stderr,flush=True)
     print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
     return result
 

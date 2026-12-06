@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert'),H=require('../apps/m_tube/search-history'),app=require('../apps/m_tube/application');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-recent-'));
+async function main(){
+ const h=H.create({dir});for(let i=0;i<8;i++)h.add('Pesquisa '+i);h.add('pesquisa 7');assert.equal(h.entries().length,6);assert.equal(h.entries()[0],'pesquisa 7');
+ let calls=[],spellCalls=0,resolveSpell;
+ const a=app.createApplication({dir,openAudio:()=>{throw Error('not needed');},search:q=>{calls.push(q);return Promise.resolve([]);},spell:()=>{spellCalls++;return new Promise(r=>resolveSpell=r);}});
+ assert.equal(a.data().query,'pesquisa 7');
+ const pending=a.search();assert.equal(await a.search(),false);assert.equal(spellCalls,1);resolveSpell('BMW Portugal');assert(await pending);assert.equal(a.data().searchHistory[0],'BMW Portugal');
+ const cv={fillRect(){},roundRect(){},text(){},line(){}};
+ let targets=a.draw(cv);assert(targets.some(t=>t.id==='search-recent'));assert(a.activate('search-recent'));
+ targets=a.draw(cv);assert(targets.some(t=>t.id==='recent-1'));a.activate('recent-1');await new Promise(r=>setImmediate(r));assert.equal(calls[calls.length-1],'pesquisa 7');assert.equal(spellCalls,1);
+ a.draw(cv);a.activate('search-recent');a.draw(cv);a.activate('recent-clear');assert.deepEqual(a.data().searchHistory,[]);assert.equal(a.data().query,'');await a.shutdown();
+ assert.deepEqual(H.create({dir}).entries(),[]);
+ console.log('Persistent recent searches, duplicate keyboard suppression, selection without typing and clear passed.');
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>fs.rmSync(dir,{recursive:true,force:true}));

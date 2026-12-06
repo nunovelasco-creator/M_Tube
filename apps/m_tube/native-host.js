@@ -54,9 +54,9 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}
  async function openKeyboard(title){
   const token=++keyboardEpoch;keyboard=true;release();
-  try{await app.videoFocusLost();if(closed||panic||token!==keyboardEpoch)return null;
-   const h=speller.spell(ctx.app,title);pendingSpell=h;return await h;
-  }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();}}
+  try{app.videoFocusLost().catch(logError);if(closed||panic||token!==keyboardEpoch)return null;
+   const h=speller.spell(ctx.app,title,code=>trace('APP',code,'INFO'));pendingSpell=h;return await h;
+  }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();displayPriority.sync();}}
  }
  const app=appModel.createApplication({dir:ctx.dataDir,musicFocusPort:musicFocusPort,inspectAudio:()=>require('./audio-route-diagnostics').scan(sig),capabilities:{audioRoutes:!!(sig&&typeof sig.proxy==='function'&&typeof sig.call==='function'),region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
  const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
@@ -77,22 +77,22 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
   if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
  });
- function visibility(on){visible=on;if(on){app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
+ function visibility(on){visible=on;if(on){if(keyboard)return;app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
- if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){grab();app.restoreVideo();}else{release();app.stopHudAlignment();app.videoFocusLost().catch(logError);}dirty();}});
+ if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){if(!keyboard){grab();app.restoreVideo();}}else{release();app.stopHudAlignment();if(!keyboard)app.videoFocusLost().catch(logError);}dirty();}});
  // Renderer visibility may change without an RHMI focus callback (stock popup,
  // camera or competing HMI layer). Listen to the renderer itself, as well as RHMI.
  const displayPriority=require('./display-priority').create({
   getRenderer:()=>ctx.display&&ctx.display.gpu,
   focused:focused,
-  lost:()=>app.videoFocusLost().catch(logError),
-  restored:()=>{app.restoreVideo();dirty();}
+  lost:()=>{if(!keyboard)app.videoFocusLost().catch(logError);},
+  restored:()=>{if(!keyboard)app.restoreVideo();dirty();}
  });
  if(ctx.onLayout)ctx.onLayout(()=>{displayPriority.sync();dirty();});
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
  visibility(isVisible());displayPriority.sync();
- ctx.loop('MAIN',4,()=>{if(closed||panic){displayPriority.close();return;}displayPriority.sync();if(!isVisible())return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
+ ctx.loop('MAIN',4,()=>{if(closed||panic){displayPriority.close();return;}displayPriority.sync();if(keyboard||!isVisible()||(ui.hasFocus&&ui.hasFocus('MAIN')!==true))return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
  const keepAlive=ctx.display&&ctx.display.active('MAIN')===true&&Date.now()-paintedAt>=850;
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();

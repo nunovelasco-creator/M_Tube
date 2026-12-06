@@ -2,7 +2,8 @@
 // BMW ID7 HMI free-text use case, documented by the MGU Store's speller.js.
 // No vehicle data, own keyboard, privileged process or injected SDK.
 const USE_CASE='02076b22-d19b-4aef-9e8c-0d7305d8b88c';
-function spell(app,title){
+function spell(app,title,trace){
+ const log=code=>{if(trace)try{trace(code);}catch(e){}};
  if(!app||typeof app.getUseCaseFactory!=='function')return Promise.reject(Error('Native keyboard unavailable'));
  let cancel=()=>{};
  const promise=new Promise((resolve,reject)=>{
@@ -18,7 +19,7 @@ function spell(app,title){
   timer=setTimeout(()=>end(Error('Native keyboard timeout')),180000);
   (async()=>{
    try{
-    const factory=await app.getUseCaseFactory();
+    log('KEYBOARD_REQUEST');const factory=await app.getUseCaseFactory();
     if(finished)return;
     const instance=await factory.create(USE_CASE);
     if(finished)return;
@@ -37,8 +38,8 @@ function spell(app,title){
     if(finished){if(id!==undefined)await proxy.notify.unsubscribe(id);return;}
     subscription=id===undefined?null:id;
     if(await proxy.interactionState.getValue()!=='READY')throw Error('Native keyboard not ready');
-    if(!finished)await proxy.start({token:instance.token,startParameters:new Map([[4,String(title).slice(0,22)]])});
-   }catch(e){end(e);}
+    if(!finished){log('KEYBOARD_START');await proxy.start({token:instance.token,startParameters:new Map([[4,String(title).slice(0,22)]])});if(!finished)log('KEYBOARD_STARTED');}
+   }catch(e){log('KEYBOARD_FAILED');end(e);}
   })();
  });
  promise.cancel=()=>cancel();return promise;

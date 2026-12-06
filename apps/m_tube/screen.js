@@ -243,7 +243,6 @@ function createScreen(o){
   if(data.media&&data.media.kind==='audio'&&data.media.item)label('♫  '+String(data.media.item.title||'').slice(0,65),246,pageY(570),19,'#51b7e7');
   const mediaErrors={
    'video-native-unavailable':['Vídeo: apresentação nativa ainda indisponível neste MGU','Video: native presentation not yet available on this MGU'],
-   'video-lifecycle':['Vídeo: estado de alimentação indisponível','Video: power state unavailable'],
    'audio-adaptive-stream-unsupported':['Áudio: formato de transmissão do YouTube ainda não suportado','Audio: YouTube streaming format not yet supported'],
    'audio-source-unavailable':['Áudio: a fonte não forneceu uma faixa compatível','Audio: no compatible track from the source'],
    'audio-route-discovery':['Áudio: a unidade não confirmou a ligação aos altifalantes','Audio: speaker route unavailable'],
@@ -253,9 +252,6 @@ function createScreen(o){
    'audio-remux-failed':['Áudio: não foi possível separar a faixa AAC do vídeo','Audio: could not extract AAC from video'],
    'audio-lifecycle':['Áudio: estado de alimentação indisponível','Audio: power state unavailable'],
    'video-focus':['Vídeo: a aplicação perdeu o foco','Video: the application lost focus'],
-   'video-speed-unavailable':['Vídeo: leitura de velocidade indisponível','Video: speed signal unavailable'],
-   'video-moving':['Vídeo: aguarda que o carro pare','Video: wait until the car stops'],
-   'video-park-signal':['Vídeo: não foi possível confirmar estacionamento','Video: park state not confirmed'],
    'video-renderer':['Vídeo: renderer indisponível','Video: renderer unavailable'],
    'media-dependencies':['Motor multimédia indisponível','Media engine unavailable'],
    'resolver-failed':['Não foi possível obter o vídeo ou áudio da fonte','Could not resolve the media source']

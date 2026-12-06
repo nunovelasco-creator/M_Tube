@@ -1,0 +1,29 @@
+name: Benchmark precompiled resolver for MGU Python 3.12
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['tools/precompile-resolver.py','tools/benchmark-resolver-import.py','.github/workflows/resolver-precompile-bench.yml']
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile exact bundled archive with target Python ABI
+        run: |
+          mkdir -p resolver-bench
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp resolver-bench/yt-dlp-py312.zip
+      - name: Compare original and compiled CLI startup and source integrity
+        run: python3 tools/benchmark-resolver-import.py native/m-tube-player/yt-dlp resolver-bench/yt-dlp-py312.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolver-py312-bench
+          path: resolver-bench/
+          if-no-files-found: error

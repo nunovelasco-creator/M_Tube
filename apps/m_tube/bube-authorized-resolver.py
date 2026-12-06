@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Selection functions from Bube resolve.py at 00e3c02, retained verbatim.
 # See third_party/bube-review/LICENSE. Normal yt-dlp Python API acquisition;
-# no alternate client, account relay, cookies, or provider-denial retries.
+# public anonymous acquisition; no account relay, cookies, or retries after provider refusal.
 import sys
 # Like Bube, optionally use precompiled stdlib from the exact Store runtime.
 # A missing or mismatched overlay is harmless: the original zip remains.
@@ -11,6 +11,8 @@ if __name__=='__main__':
 import json
 import re
 import urllib.parse
+import os
+import stat
 
 def _is_h264(f):
     return str(f.get('vcodec') or '').lower().startswith(('avc1', 'h264'))
@@ -68,22 +70,45 @@ def select(info, vid, cap, kind='av'):
         return out
     return {'id':vid,'duration':info.get('duration'),'availability':info.get('availability'),'formats':[item(f) for f in selected],'available_at':info.get('available_at')}
 
+def normal_cache(root):
+    """Reuse only normal extractor cache, never account or session credentials."""
+    if not os.path.isabs(root):
+        return False
+    p=os.path.join(root,'.m-tube-public-resolver-cache')
+    try:
+        try: os.mkdir(p,0o700)
+        except FileExistsError: pass
+        s=os.lstat(p)
+        if not stat.S_ISDIR(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode&0o077:
+            return False
+        return p
+    except OSError:
+        return False
+
 def main():
-    archive,proxy,qjs,vid,cap,kind=sys.argv[1:]
+    archive,proxy,qjs,vid,cap,kind,root=sys.argv[1:]
     if not re.fullmatch(r'[-_A-Za-z0-9]{11}',vid) or int(cap) not in (360,480,720) or kind not in ('av','audio'):
         raise ValueError('Invalid request')
     sys.path.insert(0,archive)
     import yt_dlp
     print('MTUBE_STAGE:RESOLVER_PY_READY',file=sys.stderr,flush=True)
     class Logger:
+        # Keep only fixed diagnostic categories, never request URLs or tokens.
+        refused=None
         def debug(self,m): pass
-        def warning(self,m): pass
-        def error(self,m): pass
-    opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,'noplaylist':True,'socket_timeout':12,'retries':0,'extractor_retries':0,'check_formats':False,'logger':Logger(),'cachedir':False,'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all','remote_components':[],'plugin_dirs':[]}
+        def warning(self,m): self.check(m)
+        def error(self,m): self.check(m)
+        def check(self,m):
+            if re.search(r'not a bot|sign in|authentication required|login required|HTTP Error 403|HTTP Error 429',str(m),re.I):
+                self.refused='authentication required' if re.search(r'not a bot|sign in|authentication required|login required',str(m),re.I) else ('HTTP Error 429' if '429' in str(m) else 'HTTP Error 403')
+    logger=Logger()
+    opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,'noplaylist':True,'socket_timeout':12,'retries':0,'extractor_retries':0,'check_formats':False,'logger':logger,'cachedir':normal_cache(root),'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all','remote_components':[],'plugin_dirs':[]}
     with yt_dlp.YoutubeDL(opts) as ydl:
         print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
         info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
         print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
+    if logger.refused:
+        raise ValueError(logger.refused)
     print(json.dumps(select(info,vid,int(cap),kind)))
 if __name__=='__main__':
     try: main()

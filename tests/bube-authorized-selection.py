@@ -15,3 +15,12 @@ mux=dict(v,acodec='mp4a')
 assert len(m.select(dict(info,formats=[mux]),'DemoVideo01',720)['formats'])==1
 assert m.select(dict(info,formats=[mux]),'DemoVideo01',720,'audio')['formats'][0]['acodec']=='mp4a'
 print('Bube selection: separate H264/AAC pair, audio-only, muxed compatibility and restricted source rejection passed.')
+
+import os,tempfile,pathlib
+with tempfile.TemporaryDirectory() as root:
+    p=m.normal_cache(root)
+    assert p and pathlib.Path(p).is_dir()
+    assert m.normal_cache(root)==p
+    os.chmod(p,0o755)
+    assert m.normal_cache(root) is False
+print('Private normal extractor cache reuse and insecure directory refusal passed.')

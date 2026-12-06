@@ -2,7 +2,7 @@ name: Package V1.1.0 opt-in vehicle validation
 on:
   push:
     branches: [integration/bube-continuous-v1]
-    paths: ['.github/workflows/package-v110-validation.yml']
+    paths: ['.github/workflows/package-v110-validation.yml','apps/m_tube/bube-authorized-resolver.py']
 permissions:
   contents: read
   actions: read

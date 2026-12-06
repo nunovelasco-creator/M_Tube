@@ -3,6 +3,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),assert=require('ass
 const engine=require('../apps/m_tube/bube-installed-engine'),id7=require('../apps/m_tube/id7-video');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-cont-')),clip=path.join(root,'sample.mp4'),pcm=path.join(root,'out.pcm');
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),id='DemoVideo01';
+function pcmBytes(){try{return fs.statSync(pcm).size;}catch(e){if(e.code==='ENOENT')return 0;throw e;}}
 async function main(){
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=20','-f','lavfi','-i','sine=frequency=440:duration=20','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',clip]);
  const data=fs.readFileSync(clip),fake=path.resolve('third_party/bube-review/native/ytplay/build/host/libfakeasound.so');
@@ -22,9 +23,9 @@ async function main(){
  const p=id7.create({displayPort:{verified:true,canPresentVideo:()=>display},renderer:()=>gpu,visible:()=>display,audioAllowed:()=>true,bubeEngine:e,record,redraw(){}});
  try{
   assert(e.available());h=p.open({id,title:'Fixture'},{allowed:()=>display,sessionAllowed:()=>true,quality:720});
-  let drawn=false;for(let i=0;i<200&&!drawn;i++){drawn=h.draw({video(){}},{x:0,y:0,w:640,h:360});if(!drawn)await wait(50);}
-  assert(drawn&&h.ownsAudioFocus(),'continuous engine must produce picture and sound');assert(fs.statSync(pcm).size>0);assert(requests>=2);
-  const bytes=fs.statSync(pcm).size;display=false;await wait(1000);assert(!h.draw({video(){}},{x:0,y:0,w:640,h:360}));assert(h.ownsAudioFocus());assert(fs.statSync(pcm).size>bytes);display=true;assert(h.resumeVideo());assert(h.draw({video(){}},{x:0,y:0,w:640,h:360}));
+  let drawn=false;for(let i=0;i<200&&(!drawn||!h.ownsAudioFocus()||pcmBytes()===0);i++){drawn=h.draw({video(){}},{x:0,y:0,w:640,h:360})||drawn;if(!drawn||!h.ownsAudioFocus()||pcmBytes()===0)await wait(50);}
+  assert(drawn,'continuous engine must produce a picture');assert(h.ownsAudioFocus(),'continuous engine must own audio focus');assert(pcmBytes()>0,'continuous engine must produce nonempty PCM');assert(requests>=2);
+  const bytes=pcmBytes();display=false;for(let i=0;i<100&&pcmBytes()<=bytes;i++)await wait(50);assert(!h.draw({video(){}},{x:0,y:0,w:640,h:360}));assert(h.ownsAudioFocus());assert(pcmBytes()>bytes,'PCM must advance while the screen is hidden');display=true;assert(h.resumeVideo());assert(h.draw({video(){}},{x:0,y:0,w:640,h:360}));
   h.stop('shutdown');assert.equal((await h.done).reason,'shutdown');h=null;assert.equal(opens,1);assert.equal(release,1);
   console.log('Actual app-owned continuous derivative: paired relays, native Bube PCM and frames, background continuation, picture recovery and lease release passed (simulated audio endpoint).');
  }finally{if(h){h.stop('cleanup');await h.done;}}

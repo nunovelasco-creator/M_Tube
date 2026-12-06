@@ -24,4 +24,4 @@ jobs:
           python3 kit/tools/build.py --sdk-free m_tube
           node tests/window-and-fullscreen.js
           node tests/settings-design.js
-      - run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('m_tube'))"
+      - run: node -e "const a=require('assert'),c=require('./mgu-repo.json');a(!((c.apps.exclude||[]).includes('m_tube')));a.equal(c.apps.requires['m-tube-player'],'0.1.8')"

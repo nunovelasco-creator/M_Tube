@@ -1,10 +1,19 @@
-name: V1.2.1 real source and packaging gate
+name: V1.2.1 real source gate and Store publication
 on:
   push:
     branches: [integration/bube-continuous-v1]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the verified catalogue to the public Store'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -19,6 +28,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Guard retained upstream Bube licence
+        run: test "$(git hash-object third_party/bube-review/LICENSE)" = f288702d2fa16d3cdf0035b15a9fcbc552cd88e7
       - name: Validate actual media contracts
         run: |
           python3 tests/bube-authorized-selection.py
@@ -45,3 +56,72 @@ jobs:
           name: m-tube-v121-gated-release
           path: validation/
           if-no-files-found: error
+  publish:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/integration/bube-continuous-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: m-tube-v121-gated-release
+          path: candidate
+      - name: Verify the two catalogue entries, manifests and hashes
+        run: |
+          set -eu
+          mkdir previous
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 - <<'PY'
+          import hashlib,json,pathlib,tarfile
+          root=pathlib.Path('candidate')
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          c=json.loads((root/'catalog.json').read_text())
+          old=json.loads(pathlib.Path('previous/catalog.json').read_text())
+          assert len(old['components'])==2
+          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.0'),('m-tube-player','0.1.7')},{('m_tube','1.2.1'),('m-tube-player','0.1.8')})
+          assert len(c['components'])==2
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.1'),('m-tube-player','0.1.8')}
+          for x in c['components']:
+              a=x['artifact']
+              p=root/a['name']
+              assert p.stat().st_size==a['size'] and sha(p)==a['sha256']
+              assert a['url']=='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+a['name']
+              assert a['name']==x['id']+'@'+x['version']+'.tgz'
+              with tarfile.open(p) as t:
+                  if x['id']=='m_tube':
+                      assert x['requires']['m-tube-player']=='0.1.8'
+                      assert json.load(t.extractfile('package/package.json'))['version']=='1.2.1'
+                      assert x['iconSha256']==sha(root/'m_tube.png')
+                  else:
+                      m=json.load(t.extractfile('component.json'))
+                      assert m['version']=='0.1.8' and not m['units'] and not m['enable'] and not m['restart']
+                      for f in m['files']:
+                          assert hashlib.sha256(t.extractfile('files/'+f['path']).read()).hexdigest()==f['sha256']
+          assert sha(root/'m-tube-ytplay-source-0.1.8.tar.gz')=='5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'
+          PY
+      - name: Upload immutable packages, then publish the verified catalogue
+        run: |
+          set -eu
+          mkdir served
+          for name in 'm_tube@1.2.1.tgz' 'm-tube-player@0.1.8.tgz' 'm-tube-ytplay-source-0.1.8.tar.gz' 'm_tube.png'; do
+            if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release download catalog --pattern "$name" --dir served
+            else
+              gh release upload catalog "candidate/$name"
+              gh release download catalog --pattern "$name" --dir served
+            fi
+            cmp "candidate/$name" "served/$name"
+          done
+          printf '%s\n' "M_Tube V1.2.1 / Player 0.1.8. Real audio and video metadata gate passed. No claim of physical in-car validation. Parked video only. Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
+          gh release upload catalog candidate/catalog.json --clobber
+          gh release download catalog --pattern catalog.json --dir served
+          cmp candidate/catalog.json served/catalog.json
+          gh release edit catalog --title 'M_Tube V1.2.1 — Store catalogue' --notes "App 1.2.1 / Player 0.1.8. Real audio and video metadata gate passed; physical playback not claimed. Parked video only. Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA. See NOTICE.md and attached corresponding native GPL source."
+          gh release view catalog --json url,assets

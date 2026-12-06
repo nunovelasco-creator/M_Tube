@@ -1,0 +1,78 @@
+name: Publish M_Tube 1.0.4 opt-in validation
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/publish-v104-validation.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Fetch exact tested build and verify successful qualification
+        run: |
+          set -eu
+          gh run view 47674446769 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx '466d9e933620439f6492ce91a67c36cae9287f0e success'
+          gh run view 47674446880 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx '466d9e933620439f6492ce91a67c36cae9287f0e success'
+          gh run download 47674446769 --name m-tube-v1-local-validation --dir candidate
+          gh release download catalog --pattern catalog.json --dir previous
+      - name: Validate exact package hashes, manifest and catalogue
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib, tarfile
+          root=pathlib.Path('candidate')
+          c=json.loads((root/'catalog.json').read_text())
+          old=json.loads(pathlib.Path('previous/catalog.json').read_text())
+          assert {(x['id'],x['version']) for x in old['components']}=={('m_tube','1.0.3'),('m-tube-player','0.1.5')}
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.0.4'),('m-tube-player','0.1.6')}
+          for x in c['components']:
+              a=x['artifact']
+              f=root/a['name']
+              assert f.stat().st_size==a['size']
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==a['sha256']
+              a['url']='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+a['name']
+              x['optional']=True
+              if x['id']=='m_tube':
+                  assert x['requires']['m-tube-player']=='0.1.6'
+                  x['title']='M_Tube V1 (vehicle validation)'
+                  x['description']='Validation only: recent searches, keyboard fixes, precompiled resolver. Existing AAC-file audio, not continuous PCM. Live playback unverified. Parked use only.'
+                  with tarfile.open(f) as t:
+                      assert json.load(t.extractfile('package/package.json'))['version']=='1.0.4'
+                      assert 'package/javascript/search-history.js' in t.getnames()
+                      assert 'package/javascript/audio-route-diagnostics.js' in t.getnames()
+                      assert 'PCM_OUTPUT_UNVERIFIED' in t.extractfile('package/javascript/audio-route-diagnostics.js').read().decode()
+              else:
+                  with tarfile.open(f) as t:
+                      m=json.load(t.extractfile('component.json'))
+                      assert m['version']=='0.1.6'
+                      assert m['units']==[] and m['enable']==[] and m['restart']==[]
+                      assert any(z['path']=='yt-dlp-py312.zip' for z in m['files'])
+                      for z in m['files']:
+                          assert hashlib.sha256(t.extractfile('files/'+z['path']).read()).hexdigest()==z['sha256']
+          (root/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+          (root/'READ-ME-FIRST.txt').write_text('M_Tube 1.0.4 / Player 0.1.6 — vehicle validation only. Recent searches, keyboard and renderer lifecycle improvements, precompiled Python 3.12 resolver and read-only audio route diagnostic. Still uses finite AAC-file audio; full PCM streaming and live authorized YouTube playback are NOT verified. Keep factory protections. Parked video use only. No privileged audio service. Tested revision 466d9e933620439f6492ce91a67c36cae9287f0e. Corresponding GPL source for this tool version: m-tube-ytplay-source-0.1.6.tar.gz.\n')
+          PY
+      - name: Publish immutable app and player assets before updating catalogue
+        run: |
+          set -eu
+          cp candidate/m-tube-ytplay-source.tar.gz candidate/m-tube-ytplay-source-0.1.6.tar.gz
+          gh release upload catalog candidate/m_tube@1.0.4.tgz candidate/m-tube-player@0.1.6.tgz candidate/m-tube-ytplay-source-0.1.6.tar.gz
+          mkdir served
+          for name in m_tube@1.0.4.tgz m-tube-player@0.1.6.tgz m-tube-ytplay-source-0.1.6.tar.gz; do
+            gh release download catalog --pattern "$name" --dir served
+            cmp "candidate/$name" "served/$name"
+          done
+          gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
+          gh release upload catalog candidate/catalog.json --clobber
+          gh release download catalog --pattern catalog.json --dir served
+          cmp candidate/catalog.json served/catalog.json
+          gh release edit catalog --title 'M_Tube V1.0.4 — vehicle validation catalogue' --notes 'Opt-in vehicle validation: app 1.0.4 and player 0.1.6. Keyboard and recent searches, precompiled Python resolver and audio route diagnostics. Existing AAC-file audio. Full PCM streaming and live YouTube playback are not verified; parked video use only. Corresponding GPL source is attached for each player version. Tested revision 466d9e933620439f6492ce91a67c36cae9287f0e.'
+          gh release view catalog --json url,assets

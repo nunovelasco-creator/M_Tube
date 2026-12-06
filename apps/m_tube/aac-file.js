@@ -129,7 +129,7 @@ function start(o){
    if(o.log)o.log('AAC_READY','INFO');
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
-  }catch(e){return {reason:stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):o.muxed?'audio-remux-failed':'audio-source-error'};}
+  }catch(e){return {reason:stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&['audio-network-timeout','audio-transfer-deadline','audio-storage-limit','audio-converter-unavailable'].includes(e.message)?e.message:o.muxed?'audio-remux-failed':'audio-source-error'};}
   finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};

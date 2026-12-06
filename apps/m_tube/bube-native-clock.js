@@ -7,7 +7,7 @@ const MAX_START=180000,MAX_DRIFT=.85;
 function start(o){
  if(!o||o.presentationVerified!==true||!o.engine||o.engine.verified!==true||o.engine.audioMode!=='oap-file'||typeof o.engine.open!=='function'||typeof o.openAudio!=='function'||typeof o.allowed!=='function'||typeof o.audioAllowed!=='function'||o.allowed()!==true||o.audioAllowed()!==true)throw Error('bube-engine-unqualified');
  const clock=status.create(o.id);
- let decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish;
+ let phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish;
  const cancel=new Promise(r=>{finish=r;});
  const wait=ms=>Promise.race([new Promise(r=>setTimeout(r,ms)),cancel]);
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
@@ -25,11 +25,12 @@ function start(o){
  const done=(async()=>{
   try{
    trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');
-   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality});
+   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,log:o.log});
    if(!decoder||typeof decoder.command!=='function'||typeof decoder.close!=='function'||typeof decoder.file!=='string')throw Error('bube-engine-contract');
    check();await cmd('sound off');check();
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});
    const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
+   phase='audio';redraw();
    audio=o.openAudio({allowed:audioAllowed,position:startAt,source:decoder.source});
    if(!audio||typeof audio.stop!=='function'||!audio.done||typeof audio.position!=='function'||typeof audio.duration!=='function'||typeof audio.ownsAudioFocus!=='function')throw Error('bube-audio-contract');
    Promise.resolve(audio.done).then(r=>stop(r&&r.reason||'bube-audio-ended'),()=>stop('bube-audio-output-failed'));
@@ -37,9 +38,9 @@ function start(o){
    while(!stopped&&position()===null){check();if(Date.now()>deadline)throw Error('bube-audio-start-timeout');await wait(100);}
    if(stopped)return {reason:why};
    check();if(duration()===null)throw Error('bube-audio-duration-unavailable');
-   clockReady=true;trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');
+   clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');redraw();
    await cmd('play '+o.id+' '+position().toFixed(3));lastSeek=Date.now();
-   let lastGood=Date.now();
+   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000;
    while(!stopped){
     check();const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
@@ -51,7 +52,8 @@ function start(o){
      if(snap&&snap.duration!==null&&d!==null&&Math.abs(snap.duration-d)>Math.max(1.5,d*.02))throw Error('bube-track-duration-mismatch');
      const delta=snap&&snap.position!==null?Math.abs(snap.position-p):Infinity;
      frameReady=!!(snap&&snap.pictureReady&&delta<=MAX_DRIFT&&displayAllowed());
-     if(frameReady&&!firstFrame){firstFrame=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');}
+     if(frameReady&&!firstFrame){firstFrame=true;phase='playing';trace('VIDEO','BUBE_FIRST_FRAME','INFO');}
+     if(!firstFrame&&!retired&&Date.now()>firstFrameDeadline)throw Error('bube-first-frame-timeout');
      if(!frameReady&&picture)picture.unpresent();
      // Correct only the owned video session, never restart/seek the BMW audio.
      if(!retired&&snap&&['playing','ended','paused'].includes(snap.state)&&delta>MAX_DRIFT&&Date.now()-lastSeek>1800&&p<d-.25){
@@ -70,7 +72,7 @@ function start(o){
   }
   return {reason:why};
  })();
- return {done,stop,position,duration,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+ return {done,stop,position,duration,phase:()=>phase,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>!!(frameReady&&displayAllowed()&&picture&&picture.draw(cv,r))};
 }
 module.exports={start:start};

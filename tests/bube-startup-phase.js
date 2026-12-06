@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('assert'),session=require('../apps/m_tube/session');
+async function run(){
+ let phase='source',resolveDone;
+ const h={phase:()=>phase,position:()=>phase==='playing'?1:null,duration:()=>20,ownsAudioFocus:()=>phase==='playing',stop:r=>resolveDone({reason:r}),done:new Promise(r=>resolveDone=r)};
+ const s=session.createSession({openAudio:()=>h,nativePresentation:{verified:true,allowed:()=>true,open:()=>h}});
+ assert(await s.play([{id:'DemoVideo01',title:'Fixture'}],'DemoVideo01','video'));
+ assert.equal(s.snapshot().state,'opening');assert.equal(s.snapshot().phase,'source');assert.equal(s.snapshot().position,null);
+ phase='audio';assert.equal(s.snapshot().state,'opening');
+ phase='playing';assert.equal(s.snapshot().state,'playing');assert.equal(s.snapshot().position,1);
+ await s.stop();assert.equal(s.snapshot().state,'idle');
+ console.log('Startup snapshot reflects actual readiness.');
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

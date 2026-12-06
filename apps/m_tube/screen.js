@@ -37,7 +37,7 @@ function createScreen(o){
  let targets=[],focusId='search',expanded=false,mediaId=null,category=null,settingsPage=0,backgroundMenu=false,clusterFocus=null;
  function moveClusterPage(index){settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
  function leaveSettings(){if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){category=null;settingsPage=0;focusId='search';return;}n.back();}
- function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&m.state==='playing'&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
+ function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&(m.state==='playing'||(m.state==='opening'&&m.phase))&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
  function toggleVideo(){if(!mediaId)return false;expanded=!expanded;focusId='video-window';return true;}
  function isKombiPreviewPage(){return n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===0;}
  function isHudAlignmentPage(){return n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===2;}
@@ -127,6 +127,7 @@ function createScreen(o){
   }
   return out;
  }
+ function loadingText(data){const phase=data&&data.media&&data.media.phase;const messages={source:['A obter a fonte de vídeo…','Resolving video source…'],audio:['A preparar o áudio BMW…','Preparing BMW audio…'],video:['A sincronizar a imagem…','Synchronizing video…']};return (messages[phase]||['A aguardar imagem…','Waiting for picture…'])[pt()?0:1];}
  function draw(cv,data){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   const startsVideo=id&&id!==mediaId;
@@ -143,11 +144,11 @@ function createScreen(o){
     // Use the area granted by the native compositor; do not change any vehicle or renderer gate.
     cv.chrome=null;
     cv.xf(1,0,0);cv.fillRect(0,0,p.w,p.h,'#000000');
-    o.drawVideo(cv,{x:0,y:0,w:p.w,h:p.h});
+    if(o.drawVideo(cv,{x:0,y:0,w:p.w,h:p.h})===false)cv.text(loadingText(data),40,Math.round(p.h/2),24,'#f3f6fb',{literal:true,font:'m-tube-latin'});
     cv.xf();
     Object.assign(targets[0],{x:-p.ox/p.scale,y:-p.oy/p.scale,w:p.w/p.scale,h:p.h/p.scale});
    }else{
-    cv.fillRect(0,top,W,bottom-top,'#000000');o.drawVideo(cv,{x:0,y:top,w:W,h:bottom-top});
+    cv.fillRect(0,top,W,bottom-top,'#000000');if(o.drawVideo(cv,{x:0,y:top,w:W,h:bottom-top})===false)cv.text(loadingText(data),80,Math.round((top+bottom)/2),24,'#f3f6fb',{literal:true,font:'m-tube-latin'});
    }
    return targets.slice();
   }
@@ -177,7 +178,7 @@ function createScreen(o){
    entries.slice(settingsPage*LOG_PAGE,(settingsPage+1)*LOG_PAGE).forEach((entry,i)=>{
     const y=pageY(211+i*53),level=entry.level==='ERROR'?'#ff8b79':quiet;
     theme.round(cv,246,y,1320,pageY(258+i*53)-y,7,surface);
-    label(entry.time+'  '+entry.level,262,y+26,18,level);
+    label(entry.time.slice(11,23)+'  '+entry.level,262,y+26,18,level);
     label((entry.stage+' · '+entry.code).slice(0,93),555,y+26,20,entry.level==='ERROR'?'#ff8b79':ink);
    });
   }
@@ -198,7 +199,7 @@ function createScreen(o){
    const rail=b.id.indexOf('rail-')===0;
    theme.raised(cv,b,{focus:focus,light:light,graphite:prefs.theme==='carbon',material:!rail&&prefs.theme==='carbon'?(x,y,w,h)=>texture.preview(cv,prefs.backgroundStyle,x,y,w,h):null});
    const mark=()=>theme.cornerMark(cv,b.x+9,b.y+6);
-   if(b.id==='video-window'){cv.fillRect(b.x+5,b.y+5,b.w-10,b.h-12,'#000000');o.drawVideo(cv,{x:b.x+5,y:b.y+5,w:b.w-10,h:b.h-12});mark();return;}
+   if(b.id==='video-window'){cv.fillRect(b.x+5,b.y+5,b.w-10,b.h-12,'#000000');if(o.drawVideo(cv,{x:b.x+5,y:b.y+5,w:b.w-10,h:b.h-12})===false)label(loadingText(data),b.x+32,b.y+b.h/2,24,'#f3f6fb');mark();return;}
    if(rail&&b.active)theme.round(cv,b.x+5,b.y+16,3,b.h-25,2,prefs.theme==='carbon'?'#e52b43':'#67c9f8');
    if(catCard){
     mark();

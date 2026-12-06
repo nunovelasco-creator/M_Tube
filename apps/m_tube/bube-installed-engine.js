@@ -16,6 +16,7 @@ function create(o){
   const allowed=()=>{try{return !closed&&spec.allowed()===true;}catch(e){return false;}};
   const check=()=>{if(!allowed())throw Error('bube-authorization-lost');};
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const trace=(stage,code,level)=>{const log=spec.log||o.log;if(log)try{log(stage,code,level);}catch(e){}};
   function close(){
    if(cleanup)return cleanup;closed=true;clearInterval(monitor);
    if(request)try{request.cancel();}catch(e){}
@@ -40,11 +41,14 @@ function create(o){
   }
   try{
    monitor=setInterval(()=>{if(!allowed())close();},100);
-   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:spec.quality}));
+   const q=Number(spec.quality),cap=q===360||q===480?q:720;
+   // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
+   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace}));
    const media=await request.promise;request=null;check();
+   trace('VIDEO_SOURCE','SOURCE_READY','INFO');
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
-   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,log:(code,level)=>{if(o.log)o.log('VIDEO_SOURCE',code,level);}});const url=await transfer.ready;check();
+   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});const url=await transfer.ready;check();
    dir=fs.mkdtempSync(path.join(root,'mtube-'));fs.chmodSync(dir,0o700);
    socket=path.join(dir,'ctl');descriptor=path.join(dir,'source.json');
    file=path.join(shm,'mgu-video-m-tube-'+crypto.randomBytes(12).toString('hex'));
@@ -55,7 +59,7 @@ function create(o){
    child.once('exit',()=>{exited=true;});child.once('error',()=>{exited=true;});
    for(let i=0;i<60&&!fs.existsSync(socket);i++){check();if(exited)throw Error('bube-decoder-exited');await sleep(50);}
    check();if(exited||!fs.existsSync(socket))throw Error('bube-socket-timeout');
-   const q=Number(spec.quality),cap=q===360||q===480?q:720;
+   trace('DECODER','DECODER_READY','INFO');
    if(!(await command('quality '+cap)).ok)throw Error('bube-quality-failed');
    return {file,source:media,command,close,failure:()=>transfer&&transfer.failure()};
   }catch(e){await close();throw e;}

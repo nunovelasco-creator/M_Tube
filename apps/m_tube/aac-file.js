@@ -108,7 +108,7 @@ function start(o){
    if(o.muxed){
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
     const remote=require('./media-relay');
-    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
+    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
     const url=await relay.ready;if(!allowed())return {reason:reason};
     await new Promise((resolve,reject)=>{
      proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-f','mov','-i',url,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs','67108864','-f','mp4',file],{timeout:120000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(e):resolve();});
@@ -119,13 +119,14 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
     await request.promise;request=null;
     if(!allowed())return {reason:reason};duration=infoFile(file).seconds;
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
+   if(o.log)o.log('AAC_READY','INFO');
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){return {reason:stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):o.muxed?'audio-remux-failed':'audio-source-error'};}

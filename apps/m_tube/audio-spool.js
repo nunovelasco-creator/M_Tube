@@ -4,7 +4,7 @@
 const fs=require('fs'),https=require('https'),URL=require('url').URL,uplink=require('./uplink');
 const MAX_BYTES=64*1024*1024;
 function start(o){
- const u=new URL(o.url),transport=o.transport||https;
+ const u=new URL(o.url),transport=require('./media-redirect').wrap(o.transport||https,o.allowed,o.log);
  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||typeof o.allowed!=='function'||o.allowed()!==true||
     (!o.transport&&(!/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
   throw Error('Invalid audio source');

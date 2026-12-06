@@ -27,7 +27,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function openResolvedAudio(item,source,permit,position){
   trace('AUDIO','TRANSFER_START','INFO');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
@@ -38,7 +38,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
   return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace}):direct,
    fallback:primary?direct:null,
-   open:(source,permit)=>{trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
+   open:(source,permit)=>{trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never
  // auto-discover a privileged audio device or consider installed binaries a grant.

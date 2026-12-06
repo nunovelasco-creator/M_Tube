@@ -44,7 +44,7 @@ function create(o){
    const media=await request.promise;request=null;check();
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
-   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent});const url=await transfer.ready;check();
+   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,log:(code,level)=>{if(o.log)o.log('VIDEO_SOURCE',code,level);}});const url=await transfer.ready;check();
    dir=fs.mkdtempSync(path.join(root,'mtube-'));fs.chmodSync(dir,0o700);
    socket=path.join(dir,'ctl');descriptor=path.join(dir,'source.json');
    file=path.join(shm,'mgu-video-m-tube-'+crypto.randomBytes(12).toString('hex'));

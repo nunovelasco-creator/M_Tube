@@ -4,7 +4,7 @@
 const http=require('http'),https=require('https'),crypto=require('crypto'),URL=require('url').URL;
 const uplink=require('./uplink'),origin=require('./resolver').streamURL;
 function start(o){
- const source=new URL(origin(o.url)),transport=o.transport||https,token='/'+crypto.randomBytes(24).toString('hex');
+ const source=new URL(origin(o.url)),transport=require('./media-redirect').wrap(o.transport||https,o.allowed,o.log),token='/'+crypto.randomBytes(24).toString('hex');
  const browserPage=o.browserPage===true?require('./browser-media-page'):null;
  const sockets=new Set(),pending=new Set();let closed=false,server,timer,rejectReady,failure=null;
  // Only sanitized upstream status is retained, never headers, URLs or response bodies.

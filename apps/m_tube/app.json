@@ -2,7 +2,7 @@
   "id": "m_tube",
   "title": "M_Tube",
   "description": "M_Tube V1 — aplicação multimédia BMW MGU ID7. Candidata de validação; utilização estacionada.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

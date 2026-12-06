@@ -22,10 +22,20 @@ jobs:
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           python3 tools/build-bube-target.py --host
           node tools/bube-installed-bench.js
+      - name: Verify UI and precompile bundled Python 3.12 resolver
+        run: |
+          node tests/search-history.js
+          node tests/resolver-source-errors.js
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp native/m-tube-player/yt-dlp-py312.zip
+          python3 tools/benchmark-resolver-import.py native/m-tube-player/yt-dlp native/m-tube-player/yt-dlp-py312.zip
       - name: Build app-owned decoder for MGU glibc 2.27
         run: python3 tools/build-bube-target.py
       - name: Build SDK-free OAP package (Store supplies SDK)
         run: python3 kit/tools/build.py --sdk-free m_tube
+      - name: Verify packaged fullscreen and settings
+        run: |
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
       - name: Stage and validate local catalogue
         run: python3 tools/stage-local-candidate.py local-candidate
       - uses: actions/upload-artifact@v4

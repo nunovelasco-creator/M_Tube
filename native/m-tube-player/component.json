@@ -1,7 +1,7 @@
 {
   "id": "m-tube-player",
   "kind": "tool",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "title": "M_Tube Player",
   "description": "App-owned Bube-derived video decoder, independent FFmpeg and authorized media resolver. No privileged playback service.",
   "mguHmi": [
@@ -46,6 +46,11 @@
     {
       "path": "BUBE-SOURCES.txt",
       "from": "BUBE-SOURCES.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "yt-dlp-py312.zip",
+      "from": "yt-dlp-py312.zip",
       "mode": "0644"
     }
   ],

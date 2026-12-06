@@ -105,10 +105,12 @@ function resolve(id,o){
   bridge.ready.then(address=>{
    if(closed||!o.allowed()){stop('authorization-lost');return;}
    const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.m-tube-player-cache')]:['--no-cache-dir'];
-   const precompiled=o.precompiled===true; // explicit bench candidate, no change to deployed engine
+   // The Store verifies the complete native component including the precompiled archive.
+   const precompiled=o.precompiled===true||(!o.ydl&&fs.existsSync(path.join(TOOL,'yt-dlp-py312.zip')));
+   const archive=precompiled&&!o.ydl?path.join(TOOL,'yt-dlp-py312.zip'):d.ydl;
    const cached=!precompiled&&typeof o.root==='string'&&path.isAbsolute(o.root);
    if(precompiled)trace('RESOLVER_PRECOMPILED','INFO');
-   const args=(cached?[path.join(__dirname,'resolver-launch.py'),d.ydl,o.root]:[d.ydl]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
+   const args=(cached?[path.join(__dirname,'resolver-launch.py'),archive,o.root]:[archive]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:90000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;

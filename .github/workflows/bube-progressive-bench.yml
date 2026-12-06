@@ -1,0 +1,20 @@
+name: Original Bube progressive PCM and video bench
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/bube-progressive-bench.yml']
+permissions:
+  contents: read
+jobs:
+  streaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: |
+          cd third_party/bube-review/native/ytplay
+          make build/host/ytplay build/host/ytaudio build/host/libfakeasound.so
+      - run: node tools/bube-progressive-bench.js

@@ -1,0 +1,66 @@
+name: Publish M_Tube 1.2.0 development validation
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/publish-v120-validation.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Fetch exact successful validation artifact
+        run: |
+          set -eu
+          gh run view 47700507587 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx 'f44d3a2f14fa213ec558ef3850468542eae6b227 success'
+          gh run download 47700507587 --name m-tube-v120-app-validation --dir candidate
+          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir previous
+      - name: Verify unchanged dependencies and exact package
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,tarfile
+          root=pathlib.Path('candidate')
+          prev=pathlib.Path('previous')
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(prev/'catalog.json')=='c3fbbb17a38b10724c2b6574026e30725a77c54ba4e7784ecb8b30f55ef930a2'
+          for n,h in {'m-tube-player@0.1.7.tgz':'cae3d19c736988dfbaddc979da95ff438bcb90d97ba6de8d908c0e8daf712bd5','m-tube-ytplay-source-0.1.7.tar.gz':'5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'}.items():
+              assert sha(root/n)==sha(prev/n)==h
+          c=json.loads((root/'catalog.json').read_text())
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.0'),('m-tube-player','0.1.7')}
+          for x in c['components']:
+              a=x['artifact']
+              p=root/a['name']
+              assert p.stat().st_size==a['size'] and sha(p)==a['sha256']
+              assert a['url']=='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+a['name']
+              x['optional']=True
+              if x['id']=='m_tube':
+                  assert x['requires']['m-tube-player']=='0.1.7'
+                  x['title']='M_Tube V1.2.0 (development candidate)'
+                  x['description']='Bench-tested app-only update. Live YouTube source test failed; in-vehicle validation pending. Parked video only.'
+                  with tarfile.open(p) as t:
+                      assert json.load(t.extractfile('package/package.json'))['version']=='1.2.0'
+                      assert 'bubeApi:true,continuous:false' in t.extractfile('package/javascript/app.js').read().decode()
+          (root/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+          (root/'READ-ME-FIRST.txt').write_text('M_Tube V1.2.0 / Player 0.1.7 — optional development candidate, published at owner request. Bench validation passed; real-source compatibility test failed. Live YouTube playback and in-vehicle performance are not validated. Parked video only. Exact app revision f44d3a2f14fa213ec558ef3850468542eae6b227. Existing player and corresponding GPL source remain unchanged.\n')
+          PY
+      - name: Publish app and validation before updating catalogue
+        run: |
+          set -eu
+          gh release upload catalog candidate/m_tube@1.2.0.tgz candidate/V1.2.0-VALIDATION.md
+          mkdir served
+          gh release download catalog --pattern 'm_tube@1.2.0.tgz' --dir served
+          cmp candidate/m_tube@1.2.0.tgz served/m_tube@1.2.0.tgz
+          gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
+          gh release upload catalog candidate/catalog.json --clobber
+          gh release download catalog --pattern catalog.json --dir served
+          cmp candidate/catalog.json served/catalog.json
+          gh release edit catalog --title 'M_Tube V1.2.0 — development catalogue' --notes 'Published at owner request. Optional app 1.2.0 / unchanged Player 0.1.7. Bench validation passed; real-source test failed; live playback and in-vehicle acceptance unresolved. Parked video only. Exact app source: f44d3a2f14fa213ec558ef3850468542eae6b227. Corresponding GPL source remains attached.'
+          gh release view catalog --json url,assets

@@ -120,7 +120,7 @@ function resolve(id,o){
     try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
    });
    // Only fixed stage markers emitted by the local launcher are persisted.
-   if(proc&&proc.stderr&&typeof o.log==='function'){let tail='';proc.stderr.on('data',chunk=>{tail+=String(chunk);const lines=tail.split('\n');tail=lines.pop().slice(-256);for(const line of lines){const m=/^MTUBE_STAGE:(RESOLVER_CACHE_HIT|RESOLVER_CACHE_MISS|RESOLVER_PY_READY|RESOLVER_CACHE_FALLBACK)$/.exec(line.trim());if(m)try{o.log(o.kind==='audio'?'AUDIO_SOURCE':'VIDEO_SOURCE',m[1],'INFO');}catch(e){}}});}
+   if(proc&&proc.stderr&&typeof o.log==='function'){let tail='';proc.stderr.on('data',chunk=>{tail+=String(chunk);const lines=tail.split('\n');tail=lines.pop().slice(-256);for(const line of lines){const m=/^MTUBE_STAGE:(RESOLVER_CACHE_HIT|RESOLVER_CACHE_MISS|RESOLVER_PY_READY|RESOLVER_CACHE_FALLBACK|RESOLVER_STDLIB_READY|RESOLVER_STDLIB_FALLBACK|RESOLVER_PUBLIC_REQUEST|RESOLVER_PUBLIC_RESPONSE)$/.exec(line.trim());if(m)try{o.log(o.kind==='audio'?'AUDIO_SOURCE':'VIDEO_SOURCE',m[1],'INFO');}catch(e){}}});}
   },()=>stop('resolver-network'));
  });
  return {promise:promise,cancel:()=>stop('cancelled')};

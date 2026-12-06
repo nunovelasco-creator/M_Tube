@@ -1,0 +1,43 @@
+name: Bube exact-runtime Python startup optimization
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/bube-stdlib-overlay.yml']
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned Store Python component and exact upstream interpreter
+        run: |
+          mkdir -p python-bench/overlay
+          curl -fsSL --retry 2 -o python-bench/store.tgz 'https://github.com/robertnisipeanu/mgu-store/releases/download/mgu-python%401.0.3/mgu-python%401.0.3.tgz'
+          echo '98ce27bcee265ba6846446ad7867193fbdc9e0447195dbf22bcfaabf7e2f2533  python-bench/store.tgz' | sha256sum -c -
+          tar -xOzf python-bench/store.tgz files/lib/python312.zip > python-bench/python312.zip
+          tar -xOzf python-bench/store.tgz files/LICENSES.txt > python-bench/overlay/PYTHON-LICENSES.txt
+          curl -fsSL --retry 2 -o python-bench/runtime.tgz 'https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.12.15%2B20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz'
+          echo '731af898886c5f821890dc901eca3c651cca8e51fa7308c159d12a1194aeac91  python-bench/runtime.tgz' | sha256sum -c -
+          tar -xzf python-bench/runtime.tgz -C python-bench
+          python-bench/python/bin/python3 -V
+      - name: Compile exact standard library and benchmark including verification
+        run: |
+          python-bench/python/bin/python3 tools/build-stdlib-overlay.py python-bench/python312.zip python-bench/overlay
+          python-bench/python/bin/python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp python-bench/yt-dlp.zip
+          python-bench/python/bin/python3 tools/benchmark-stdlib-overlay.py python-bench/python312.zip python-bench/overlay python-bench/yt-dlp.zip
+      - name: Verify ordinary anonymous resolver and account remain independent
+        run: |
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-source-errors.js
+          node tests/google-account.js
+          python3 kit/tools/build.py --sdk-free m_tube
+          tar -tzf dist/m_tube@1.1.0.tgz | grep -Fx package/javascript/resolver_stdlib.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-stdlib-overlay-bench
+          path: python-bench/overlay/
+          if-no-files-found: error

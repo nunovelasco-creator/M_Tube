@@ -2,9 +2,14 @@
 # Selection functions from Bube resolve.py at 00e3c02, retained verbatim.
 # See third_party/bube-review/LICENSE. Normal yt-dlp Python API acquisition;
 # no alternate client, account relay, cookies, or provider-denial retries.
+import sys
+# Like Bube, optionally use precompiled stdlib from the exact Store runtime.
+# A missing or mismatched overlay is harmless: the original zip remains.
+if __name__=='__main__':
+    import resolver_stdlib
+    resolver_stdlib.activate()
 import json
 import re
-import sys
 import urllib.parse
 
 def _is_h264(f):
@@ -69,13 +74,16 @@ def main():
         raise ValueError('Invalid request')
     sys.path.insert(0,archive)
     import yt_dlp
+    print('MTUBE_STAGE:RESOLVER_PY_READY',file=sys.stderr,flush=True)
     class Logger:
         def debug(self,m): pass
         def warning(self,m): pass
         def error(self,m): pass
     opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,'noplaylist':True,'socket_timeout':12,'retries':0,'extractor_retries':0,'check_formats':False,'logger':Logger(),'cachedir':False,'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all','remote_components':[],'plugin_dirs':[]}
     with yt_dlp.YoutubeDL(opts) as ydl:
+        print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
         info=ydl.extract_info('https://www.youtube.com/watch?v='+vid,download=False)
+        print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
     print(json.dumps(select(info,vid,int(cap),kind)))
 if __name__=='__main__':
     try: main()

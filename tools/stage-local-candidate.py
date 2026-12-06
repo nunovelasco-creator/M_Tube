@@ -31,6 +31,8 @@ with tarfile.open(out / appname, "r:gz") as t:
     assert 'package/javascript/bube-ring-port.js' in names
     assert 'package/javascript/bube-installed-engine.js' in names
     assert 'package/javascript/bube-native-clock.js' in names
+    assert 'package/javascript/bube-local-resolver.py' in names
+    assert 'bube-installed-engine' in t.extractfile('package/javascript/app.js').read().decode('utf-8')
 
 toolroot = root / "native/m-tube-player"
 tool = json.loads((toolroot / "component.json").read_text())
@@ -72,6 +74,13 @@ catalog = {"schema": 2, "components": [
      "version": tool["version"], "mguHmi": ["ID7"], "uninstallable": True,
      "requires": {"mgu-python": "1.0.3"}, "artifact": artifact(toolname)}
 ]}
+# Ship exact corresponding modified GPL source, not just a branch link.
+source = root / "local-bube-source"
+with gzip.GzipFile(out / "m-tube-ytplay-source.tar.gz", "wb", mtime=0) as gz:
+    with tarfile.open(fileobj=gz, mode="w") as t:
+        for name in ("ytplay.c", "ring.c", "ring.h", "util.c", "util.h", "BUILD.md"):
+            t.add(source / name, arcname=name, recursive=False)
+        t.add(toolroot / "BUBE-COPYING", arcname="COPYING", recursive=False)
 (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
 (out / "READ-ME-FIRST.txt").write_text("""M_Tube V1.0.0 — local validation candidate
 NOT a public release. Integrated engine candidate; vehicle playback unverified.

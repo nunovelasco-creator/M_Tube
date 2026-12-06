@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import tempfile
 import re
+import os
+import sys
 root=Path(__file__).resolve().parents[1]
 src=root/"third_party/bube-review/native/ytplay"
 out=root/"native/m-tube-player"
@@ -38,11 +40,24 @@ static void pl_resolved(const char *line) {''')
     s=replace(s,'    if (!cfg.ffmpeg || !cfg.resolver) return usage();','    if (!cfg.ffmpeg || !cfg.resolver || getuid() == 0 || cfg.drop || cfg.audio_helper || cfg.log_shipper || cfg.lease || cfg.resolv || cfg.allow_file) return usage();')
     f.write_text(s)
     docker=src/"docker"
-    subprocess.run(["docker","build","--platform","linux/amd64","-t","mtube-bube-target",str(docker)],check=True)
-    subprocess.run(["docker","run","--rm","--platform","linux/amd64","-v",str(p)+":/w","-w","/w","mtube-bube-target","sh","-ec",'gcc -O2 -g0 -Wall -Wextra -Wno-unused-parameter -Werror -std=gnu11 -I. -DYTPLAY_VERSION=\\\"0.1.16-mtube\\\" -Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2 -o m-tube-ytplay ytplay.c ring.c util.c; strip m-tube-ytplay; readelf -h m-tube-ytplay; readelf -l m-tube-ytplay; readelf --version-info m-tube-ytplay'],check=True)
-    dest=out/"m-tube-ytplay"
+    host="--host" in sys.argv
+    flags=["-O2","-g0","-Wall","-Wextra","-Wno-unused-parameter","-Werror","-std=gnu11","-I.",'-DYTPLAY_VERSION="0.1.16-mtube"']
+    compiler=["gcc"]+flags
+    if not host:
+        compiler+=["-Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2"]
+    compiler+=["-o","m-tube-ytplay","ytplay.c","ring.c","util.c"]
+    if host:
+        subprocess.run(compiler,cwd=p,check=True)
+    else:
+        subprocess.run(["docker","build","--platform","linux/amd64","-t","mtube-bube-target",str(docker)],check=True)
+        subprocess.run(["docker","run","--rm","--platform","linux/amd64","--user",str(os.getuid())+":"+str(os.getgid()),"-v",str(p)+":/w","-w","/w","mtube-bube-target"]+compiler,check=True)
+    dest=(root/"local-bube-host"/"m-tube-ytplay") if host else (out/"m-tube-ytplay")
+    dest.parent.mkdir(exist_ok=True)
     shutil.copyfile(p/"m-tube-ytplay",dest)
     dest.chmod(0o755)
+    if host:
+        print("Host derivative built for installed-entry test.")
+        sys.exit(0)
     versions=subprocess.check_output(["readelf","--version-info",str(dest)],text=True)
     glibc=[tuple(map(int,m.split("."))) for m in re.findall(r"GLIBC_([0-9.]+)",versions)]
     assert glibc and max(glibc)<=(2,27),glibc
@@ -55,3 +70,7 @@ static void pl_resolved(const char *line) {''')
     for f in p.iterdir():
         if f.suffix in (".c",".h"): shutil.copyfile(f,snapshot/f.name)
     shutil.copyfile(src.parents[1]/"LICENSE",out/"BUBE-COPYING")
+    (snapshot/"BUILD.md").write_text('''Bube ytplay 0.1.16 derivative for M_Tube. GPL license in COPYING.
+Build on x86-64 Ubuntu 18.04 with GCC:
+gcc -O2 -g0 -Wall -Wextra -Wno-unused-parameter -Werror -std=gnu11 -I. '-DYTPLAY_VERSION="0.1.16-mtube"' -Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2 -o m-tube-ytplay ytplay.c ring.c util.c
+''')

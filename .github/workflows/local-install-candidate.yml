@@ -17,6 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Build and verify host derivative and actual installed-entry transport
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/build-bube-target.py --host
+          node tools/bube-installed-bench.js
       - name: Build app-owned decoder for MGU glibc 2.27
         run: python3 tools/build-bube-target.py
       - name: Build SDK-free OAP package (Store supplies SDK)

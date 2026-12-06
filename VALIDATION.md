@@ -39,3 +39,11 @@ A posição é a do adaptador ativo, não um contador gráfico. A duração real
 ## Temporizador exclusivamente HUD
 
 A preferência `hudMediaVisibility` (sempre, 5/10/15/20/30/60 segundos) limita unicamente o HUD por reprodução. O DKOMBI não tem temporizador: mantém o cartão e a barra de progresso enquanto a sessão toca, mesmo após expiração do HUD ou navegação para outro menu, se o destino DKOMBI estiver ativo e o renderer BMW autorizar a camada. Uma faixa nova rearma o HUD; perder foco visual, alterar posição ou atualizar os metadados não rearma o mesmo cartão. Os dois destinos libertam as respetivas camadas ao terminar a sessão/Shutdown. Regressão adicional verifica a mesma camada DKOMBI durante mais 60 segundos depois de expirar o HUD.
+
+## Visual polish and public previews
+
+Carbon theme now uses graphite bevels and red focus/selection accents. Existing control geometry, sidebar compaction, and permanent Settings are unchanged. Public English guide and gallery differentiate intended features from qualified results. The gallery workflow renders real UI code with offline sample data; it is not a live playback test.
+
+## Provider availability (Bube source comparison)
+
+Original Bube revision 00e3c02: `native/ytplay/src/resolve.py` exports `available_at` and `ytplay.c` waits for provider availability before opening the media. M_Tube now preserves the latest declared availability of selected audio/video formats and defers the first transfer using a cancellable monotonic timer (maximum 120 s, longer waits fail closed). No retry, alternative identity or authorization bypass is introduced. Logs: SOURCE_WAIT, SOURCE_AVAILABLE, SOURCE_WAIT_LIMIT. Tests cover paired streams, expiry, cancellation and HTTP 403 without retry. This is a targeted source compatibility fix, not a full native Bube port or proof of real streaming. The existing native audio route still requires completed AAC preparation; physical validation remains outstanding.

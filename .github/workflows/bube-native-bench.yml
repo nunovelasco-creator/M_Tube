@@ -1,0 +1,28 @@
+name: Bube native decoder integration bench
+on:
+  push:
+    branches: [integration/bube-source-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile original GPL decoder without running a privileged service
+        run: |
+          set -eu
+          cd third_party/bube-review/native/ytplay
+          make build/host/ytplay build/host/test_ring build/host/test_util
+          build/host/test_ring
+          build/host/test_util
+      - name: Exercise original decoder and M_Tube renderer adapter
+        run: node tools/bube-native-bench.js third_party/bube-review/native/ytplay/build/host/ytplay
+      - name: Build current interface for bench only
+        run: python3 kit/tools/build.py --sdk-free m_tube
+      - name: Check release gate
+        run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('m_tube'))"

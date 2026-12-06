@@ -1,4 +1,4 @@
-name: V1.2.1 build and contract validation
+name: V1.2.1 real source and packaging gate
 on:
   push:
     branches: [integration/bube-continuous-v1]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: nunovelasco-creator/M_Tube
@@ -26,14 +26,22 @@ jobs:
           node tests/resolver-source-errors.js
           node tests/google-account.js
           node tests/search-history.js
-      - name: Build app first and test packaged interface
+      - name: Download exact native Player payload and catalogue
+        run: |
+          mkdir -p published
+          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir published
+      - name: Real audio and video metadata gate
+        run: python3 tests/resolver-real.py --player published/m-tube-player@0.1.7.tgz --video aqz-KE-bpKQ
+      - name: Build app and test packaged interface
         run: |
           python3 kit/tools/build.py --sdk-free m_tube
           node tests/window-and-fullscreen.js
           node tests/settings-design.js
           node tests/user-requirements.js
+      - name: Stage both versioned packages and verify their hashes
+        run: python3 tools/stage-app-update.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v121-build-validation
-          path: dist/m_tube@1.2.1.tgz
+          name: m-tube-v121-gated-release
+          path: validation/
           if-no-files-found: error

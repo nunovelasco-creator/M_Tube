@@ -14,10 +14,11 @@ if hashlib.sha256(a.player.read_bytes()).hexdigest()!='cae3d19c736988dfbaddc979d
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)
     with tarfile.open(a.player) as t:
-        for name in ('yt-dlp-py312.zip','m-tube-qjs'):
+        for name in ('yt-dlp-py312.zip','m-tube-qjs','stdlib-overlay.zip','stdlib-overlay.manifest'):
             f=path/name
             f.write_bytes(t.extractfile('files/'+name).read())
             f.chmod(0o700 if name=='m-tube-qjs' else 0o600)
+    failures=[]
     for kind in ('av','audio'):
         start=time.monotonic()
         env={k:v for k,v in os.environ.items() if k in ('PATH','LANG','SSL_CERT_FILE','SSL_CERT_DIR')}
@@ -25,16 +26,26 @@ with tempfile.TemporaryDirectory() as tmp:
         try:
             r=subprocess.run([sys.executable,str(root/'apps/m_tube/bube-authorized-resolver.py'),str(path/'yt-dlp-py312.zip'),'',str(path/'m-tube-qjs'),a.video,'720',kind,tmp],capture_output=True,text=True,timeout=95,env=env)
         except subprocess.TimeoutExpired:
-            sys.exit(kind+': RESOLVER_TIMEOUT')
+            print(kind+': RESOLVER_TIMEOUT',flush=True)
+            failures.append(kind)
+            continue
         for line in r.stderr.splitlines():
             if re.fullmatch(r'MTUBE_STAGE:[A-Z_]{1,60}',line):print(kind,line,flush=True)
         if r.returncode:
             safe={'authentication required','HTTP Error 403','HTTP Error 429','Requested format is not available','timeout','resolver failed'}
             code=next((l for l in reversed(r.stderr.splitlines()) if l in safe),'resolver failed')
-            sys.exit(kind+': '+code+'; '+str(round(time.monotonic()-start,3))+'s')
-        d=json.loads(r.stdout)
-        assert d['id']==a.video and d['duration']>0 and d['formats']
-        if kind=='av':assert any(f['vcodec']!='none' for f in d['formats'])
-        assert any(str(f['acodec']).startswith('mp4a') for f in d['formats'])
+            print(kind+': '+code+'; '+str(round(time.monotonic()-start,3))+'s',flush=True)
+            failures.append(kind)
+            continue
+        try:
+            d=json.loads(r.stdout)
+            assert d['id']==a.video and d['duration']>0 and d['formats']
+            if kind=='av':assert any(f['vcodec']!='none' for f in d['formats'])
+            assert any(str(f['acodec']).startswith('mp4a') for f in d['formats'])
+        except (ValueError,TypeError,KeyError,AssertionError):
+            print(kind+': INVALID_MEDIA_CONTRACT',flush=True)
+            failures.append(kind)
+            continue
         print(kind,'SOURCE_RESOLVED',round(time.monotonic()-start,3),'s; formats:',len(d['formats']),flush=True)
+if failures:sys.exit('REAL_SOURCE_GATE_FAILED: '+','.join(failures))
 print('Metadata test passed. This is not a physical playback test.')

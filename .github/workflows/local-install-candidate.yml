@@ -1,0 +1,28 @@
+name: M_Tube local install candidate
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['tools/stage-local-candidate.py', '.github/workflows/local-install-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build SDK-free OAP package (Store supplies SDK)
+        run: python3 kit/tools/build.py --sdk-free m_tube
+      - name: Stage and validate local catalogue
+        run: python3 tools/stage-local-candidate.py local-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v1-local-validation
+          path: local-candidate/
+          if-no-files-found: error

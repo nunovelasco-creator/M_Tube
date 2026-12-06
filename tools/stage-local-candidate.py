@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Stage a local Store-format validation bundle, not a public release."""
+import hashlib
+import json
+import pathlib
+import tarfile
+import shutil
+import stat
+import sys
+import gzip
+
+root = pathlib.Path(__file__).resolve().parents[1]
+out = pathlib.Path(sys.argv[1]).resolve()
+out.mkdir(parents=True, exist_ok=True)
+app = json.loads((root / "apps/m_tube/app.json").read_text())
+repo = json.loads((root / "mgu-repo.json").read_text())
+assert app["id"] == "m_tube" and app["version"] == "1.0.0" and app["mguHmi"] == ["ID7"]
+assert app["autostart"] is False
+assert "m_tube" in repo["apps"]["exclude"], "Do not publish an unqualified candidate"
+appname = f'{app["id"]}@{app["version"]}.tgz'
+shutil.copyfile(root / "dist" / appname, out / appname)
+with tarfile.open(out / appname, "r:gz") as t:
+    names = t.getnames()
+    assert all(not pathlib.PurePosixPath(n).is_absolute() and ".." not in pathlib.PurePosixPath(n).parts for n in names)
+    assert not any(n == "package/node_modules/oap-sdk" or n.startswith("package/node_modules/oap-sdk/") for n in names)
+    pkg = json.load(t.extractfile("package/package.json"))
+    assert pkg["name"] == app["id"] and pkg["version"] == app["version"]
+    assert pkg["mguHmi"] == ["ID7"] and pkg["mguInternet"] is True
+    assert "package/" + pkg["main"] in names
+    assert "package/rhmiData/application.json" in names
+    assert "package/javascript/bube-ring-port.js" in names
+
+toolroot = root / "native/m-tube-player"
+tool = json.loads((toolroot / "component.json").read_text())
+assert tool["id"] == "m-tube-player"
+assert tool["units"] == [] and tool["enable"] == [] and tool["restart"] == []
+assert repo["apps"]["requires"][tool["id"]] == tool["version"]
+toolname = f'{tool["id"]}@{tool["version"]}.tgz'
+with gzip.GzipFile(out / toolname, "wb", mtime=0) as gz:
+    with tarfile.open(fileobj=gz, mode="w") as t:
+        t.add(toolroot / "component.json", arcname="component.json", recursive=False)
+        for item in tool["files"]:
+            src = toolroot / item["from"]
+            dst = pathlib.PurePosixPath(item["path"])
+            assert not dst.is_absolute() and ".." not in dst.parts
+            assert src.is_file() and not src.is_symlink() and toolroot.resolve() in src.resolve().parents
+            info = t.gettarinfo(str(src), "files/" + str(dst))
+            info.mode = int(item["mode"], 8)
+            info.uid = info.gid = info.mtime = 0
+            info.uname = info.gname = ""
+            with src.open("rb") as f:
+                t.addfile(info, f)
+
+def artifact(name):
+    p = out / name
+    return {"name": name, "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "url": name}
+
+icon = root / "apps/m_tube/icon.png"
+iconfields = {}
+if icon.is_file() and icon.stat().st_size <= 128 * 1024:
+    shutil.copyfile(icon, out / "m_tube.png")
+    iconfields = {"icon": "m_tube.png", "iconSha256": hashlib.sha256(icon.read_bytes()).hexdigest()}
+catalog = {"schema": 2, "components": [
+    {"id": app["id"], "kind": "app", "title": "M_Tube (validation candidate)",
+     "description": "ID7 interface and existing player path; Bube native decoder integration not active. Stationary validation only.",
+     "version": app["version"], "mguHmi": ["ID7"], "uninstallable": True,
+     "requires": repo["apps"]["requires"], "artifact": artifact(appname), **iconfields},
+    {"id": tool["id"], "kind": "tool", "title": tool["title"], "description": tool["description"],
+     "version": tool["version"], "mguHmi": ["ID7"], "uninstallable": True,
+     "requires": {"mgu-python": "1.0.3"}, "artifact": artifact(toolname)}
+]}
+(out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
+(out / "READ-ME-FIRST.txt").write_text("""M_Tube V1.0.0 — local validation candidate
+NOT a public release, NOT the completed Bube integration.
+The OAP package omits BMW's SDK. The MGU Store supplies it from stock firmware.
+The included player is the existing M_Tube component (no new privileged Bube service).
+The original Bube decoder has passed a separate local HTTPS bench test.
+This candidate does not prove live YouTube playback or native Android Auto focus.
+Use only for stationary vehicle validation; do not install if the Store reports
+incompatible firmware or missing dependencies. No forced installation.
+Keep the existing renderer/Python/cluster dependencies on a compatible supported source.
+The folder catalog.json is a local Store source; see Store documentation.
+If an earlier m_tube 1.0.0 is installed, do not force an overwrite.
+The source app is not listed in the public repository catalogue.
+""")
+for a in catalog["components"]:
+    f = a["artifact"]
+    assert artifact(f["name"]) == f
+    print(a["id"], a["version"], f["size"], f["sha256"])
+print("SDK-free OAP package and tool archive validated; local catalog staged.")

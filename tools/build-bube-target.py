@@ -9,6 +9,7 @@ import os
 import sys
 root=Path(__file__).resolve().parents[1]
 src=root/"third_party/bube-review/native/ytplay"
+continuous="--continuous" in sys.argv
 out=root/"native/m-tube-player"
 def replace(s,a,b):
     if s.count(a)!=1: raise RuntimeError("upstream anchor changed: "+a)
@@ -38,6 +39,13 @@ static void pl_resolved(const char *line) {''')
     s=replace(s,'    if (!page && kind != 1 && !(kind == 2 && cfg.allow_file)) return "not a video link";','    if (!page || !is_video_id(target)) return "not a video id";\n    (void)kind;')
     s=replace(s,'    pl.fails++;\n    pl.ff_eof = 0;','    if (pl.media == 3) { pl_fail("local relay ended prematurely"); return; }\n    pl.fails++;\n    pl.ff_eof = 0;')
     s=replace(s,'    if (!cfg.ffmpeg || !cfg.resolver) return usage();','    if (!cfg.ffmpeg || !cfg.resolver || getuid() == 0 || cfg.drop || cfg.audio_helper || cfg.log_shipper || cfg.lease || cfg.resolv || cfg.allow_file) return usage();')
+    if continuous:
+        s=replace(s,'    pl.media = 3;\n    pl.audio_url[0] = 0;', '''    pl.media = 3;
+    if (!json_str(line, "audio_url", pl.audio_url, sizeof pl.audio_url) || !mtube_relay(pl.audio_url)) {
+        pl_fail("missing local audio relay"); return;
+    }''')
+        s=replace(s,'|| cfg.audio_helper || cfg.log_shipper','|| !cfg.audio_helper || cfg.log_shipper')
+        s=replace(s,'    au.on = on;','    if (db > -20) db = -20;\n    au.on = on;')
     f.write_text(s)
     docker=src/"docker"
     host="--host" in sys.argv
@@ -51,6 +59,32 @@ static void pl_resolved(const char *line) {''')
     else:
         subprocess.run(["docker","build","--platform","linux/amd64","-t","mtube-bube-target",str(docker)],check=True)
         subprocess.run(["docker","run","--rm","--platform","linux/amd64","--user",str(os.getuid())+":"+str(os.getgid()),"-v",str(p)+":/w","-w","/w","mtube-bube-target"]+compiler,check=True)
+    if continuous:
+        if not host:
+            raise RuntimeError("Continuous candidate target release is gated on physical audio qualification")
+        a=(src/"src"/"ytaudio.c").read_text()
+        start=a.index("static void lock_prepare(")
+        end=a.index("/* ---- one device, open ---- */",start)
+        a=a[:start]+"""static void lock_prepare(const char *name) { (void)name; }
+static void lock_opened(void) {}
+static void lock_leave(void) {}
+
+"""+a[end:]
+        a=replace(a,'    if (argc < 2) return usage();','''    if (argc < 2 || getuid() == 0) return usage();
+    if (strcmp(argv[1], "play")) return usage();''')
+        a=replace(a,'return cmd_play(device ? device : "auto", (int)db);','''const char *qualified = getenv("MTUBE_PCM_DEVICE");
+        if (locks_fd >= 0 || force || !qualified || strcmp(qualified, "smartx:M_TubeMedia_CF_48_STEREO") ||
+            !device || strcmp(device, "auto") || db > -20) return usage();
+        return cmd_play(qualified, (int)db);''')
+        (p/"ytaudio.c").write_text(a)
+        subprocess.run(["gcc","-O2","-std=gnu11","-I.","-o","m-tube-ytaudio","ytaudio.c","util.c","-ldl","-lm"],cwd=p,check=True)
+        target=root/"local-bube-continuous"
+        target.mkdir(exist_ok=True)
+        for name in ("m-tube-ytplay","m-tube-ytaudio"):
+            shutil.copyfile(p/name,target/name)
+            (target/name).chmod(0o755)
+        print("Continuous derivative compiled; host qualification only.")
+        sys.exit(0)
     dest=(root/"local-bube-host"/"m-tube-ytplay") if host else (out/"m-tube-ytplay")
     dest.parent.mkdir(exist_ok=True)
     shutil.copyfile(p/"m-tube-ytplay",dest)

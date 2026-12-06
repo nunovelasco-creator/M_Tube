@@ -22,7 +22,7 @@ function start(o){
  const done=(async()=>{
   try{
    trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');
-   h=await o.engine.open({id:o.id,allowed:audioAllowed,metadata:o.metadata,quality:o.quality});
+   h=await o.engine.open({id:o.id,allowed:audioAllowed,metadata:o.metadata,quality:o.quality,log:o.log});
    if(!h||typeof h.command!=='function'||typeof h.close!=='function'||typeof h.ownsAudioFocus!=='function'||typeof h.file!=='string')throw Error('bube-engine-contract');
    check();if(!owns())throw Error('bube-audio-route-unavailable');
    picture=ring.create({file:h.file,record:o.record,allowed:displayAllowed,drop:o.drop});
@@ -33,7 +33,7 @@ function start(o){
    const started=Date.now();let healthyAt=started;
    while(!stopped){
     check();const raw=await cmd('status');check();
-    if(raw.state==='error')throw Error('bube-source-error');
+    if(raw.state==='error')throw Error(typeof h.failure==='function'&&h.failure()||'bube-source-error');
     if(raw.audio==='failed')throw Error('bube-audio-output-failed');
     if(raw.state==='ended'&&firstAudio){stop('ended');break;}
     last=clock.update(raw);

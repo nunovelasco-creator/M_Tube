@@ -15,7 +15,12 @@ def main():
         raise ValueError("track")
     if not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/[0-9a-f]{48}", v.get("url", "")):
         raise ValueError("relay")
-    print(json.dumps({k:v[k] for k in ("ok","id","url","width","height","fps","duration","live")}))
+    out={k:v[k] for k in ("ok","id","url","width","height","fps","duration","live")}
+    if "audio_url" in v:
+        if not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/[0-9a-f]{48}",v["audio_url"]):
+            raise ValueError("audio relay")
+        out["audio_url"]=v["audio_url"]
+    print(json.dumps(out))
 
 try:
     main()

@@ -5,7 +5,7 @@ const AM='org.genivi.am.commandinterface.CommandControl';
 function id(n){return Number.isInteger(n)&&n>=0&&n<=65535;}
 function rows(reply,keys){if(!reply||(reply.amError!==0&&reply.amError!=='E_OK'))throw Error('catalog unavailable');for(const k of keys)if(Array.isArray(reply[k])&&reply[k].length<=256)return reply[k];throw Error('catalog unavailable');}
 function type(name){const n=typeof name==='string'?name.replace(/[^a-z0-9]/gi,'').toLowerCase():'';if(!n)return 'UNKNOWN';if(/^(androidauto|aapmedia|aapgenericmedia)/.test(n))return 'ANDROID_AUTO';if(/^carplay/.test(n))return 'CARPLAY';if(/^oapgenericmedia$/.test(n))return 'OAP';return 'OTHER';}
-async function scan(sig){
+async function scan(sig,options){
  if(!sig||typeof sig.proxy!=='function'||typeof sig.call!=='function')return [{code:'ROUTE_CATALOG_UNAVAILABLE',level:'ERROR'}];
  let p;
  try{
@@ -23,7 +23,26 @@ async function scan(sig){
    out.push({code:'ROUTE_'+name+'_S'+c.sourceID+'_D'+c.sinkID,level:'INFO'});
    if(out.length>=12)break;
   }
-  return out.length?out:[{code:'ROUTE_NO_ACTIVE',level:'INFO'}];
+  if(!out.length)out.push({code:'ROUTE_NO_ACTIVE',level:'INFO'});
+  if(options&&options.pcm===true){
+   // A name alone is not proof of a route to the speakers. Only a
+   // dedicated app source can be considered, never a projection or OEM source.
+   const dedicated=sources.filter(s=>s&&typeof s.name==='string'&&/^m[_ -]?tube.?media$/i.test(s.name));
+   const one=dedicated.length===1&&id(dedicated[0].sourceID)&&sources.filter(s=>s&&s.sourceID===dedicated[0].sourceID).length===1;
+   let code='PCM_SOURCE_NOT_ADVERTISED';
+   if(dedicated.length&&!one)code='PCM_SOURCE_AMBIGUOUS';
+   else if(one){
+    const src=dedicated[0],dest=front[0];
+    const available=x=>{const a=x.availability;return (a&&typeof a==='object'?a.availability:a)==='A_AVAILABLE'||(a&&typeof a==='object'?a.availability:a)===1;};
+    if(!available(src)||!available(dest))code='PCM_SOURCE_UNAVAILABLE';
+    else if(links.some(c=>c&&(c.sourceID===src.sourceID||c.sinkID===dest.sinkID)&&c.connectionState!==4&&c.connectionState!=='CS_DISCONNECTED'))code='PCM_FRONT_OCCUPIED';
+    else code='PCM_SOURCE_ADVERTISED';
+   }
+   out.push({code:code,level:code==='PCM_SOURCE_ADVERTISED'?'INFO':'ERROR'});
+   // Always report that a catalogue check is not an output/volume test.
+   out.push({code:'PCM_OUTPUT_UNVERIFIED',level:'INFO'});
+  }
+  return out;
  }catch(e){return [{code:'ROUTE_CATALOG_UNAVAILABLE',level:'ERROR'}];}
  finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
 }

@@ -1,0 +1,18 @@
+name: Dedicated PCM read-only qualification tests
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/pcm-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tests/audio-route-diagnostics.js
+      - run: node tests/search-history.js
+      - run: python3 kit/tools/build.py --sdk-free m_tube
+      - run: node tests/window-and-fullscreen.js

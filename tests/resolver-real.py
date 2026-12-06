@@ -20,7 +20,7 @@ def prepare(path):
     if a.player:
         with tarfile.open(a.player) as t:
             manifest=json.load(t.extractfile('component.json'))
-            if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8'):
+            if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9'):
                 raise ValueError('unsupported Player')
             entries={f['path']:f for f in manifest['files']}
             for name in names:
@@ -33,7 +33,7 @@ def prepare(path):
     else:
         source=root/'native/m-tube-player'
         manifest=json.loads((source/'component.json').read_text())
-        if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8'):
+        if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9'):
             raise ValueError('unsupported local Player')
         for name in names:
             f=source/name

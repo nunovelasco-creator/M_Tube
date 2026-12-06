@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Selection functions from Bube resolve.py at 00e3c02, retained verbatim.
 # See third_party/bube-review/LICENSE. Normal yt-dlp Python API acquisition;
-# Public anonymous acquisition; no account relay or cookies. Each result must
+# Public anonymous acquisition; no account relay or cookies. Client ladder over Each result must
 # satisfy provider availability and format checks.
 import sys
+
+# yt-dlp clients that need no PO token: tv, tv_simply, ios_producer, visionos.
+# web, mweb, android and ios all require one, so they are only a last resort.
 # Like Bube, optionally use precompiled stdlib from the exact Store runtime.
 # A missing or mismatched overlay is harmless: the original zip remains.
 if __name__=='__main__':
@@ -150,29 +153,30 @@ def failure_category(error,logger=None):
         return 'INVALID_RESPONSE'
     return 'FAILED'
 
-def _quick(yt_dlp,opts,vid,cap,kind,proxy):
-    print('MTUBE_STAGE:RESOLVER_QUICK_REQUEST',file=sys.stderr,flush=True)
-    try:
-        visitor=_visitor_data(proxy)
-        print('MTUBE_STAGE:RESOLVER_VISITOR_OK',file=sys.stderr,flush=True)
-    except Exception as e:
-        print('MTUBE_STAGE:RESOLVER_VISITOR_'+failure_category(e),file=sys.stderr,flush=True)
-        print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
-        return None
-    try:
-        quick_opts=dict(opts,extractor_args={'youtube':{
-            'player_client':['visionos'],
-            'player_skip':['webpage','configs','initial_data','js'],
-            'skip':['hls'],
-            'visitor_data':[visitor]}})
-        return _extract(yt_dlp,quick_opts,vid,cap,kind)
-    except Exception as e:
-        print('MTUBE_STAGE:RESOLVER_QUICK_'+failure_category(e,opts['logger']),file=sys.stderr,flush=True)
-        print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
-        return None
+LADDER=('tv','tv_simply','ios_producer','visionos')
+VISITOR_CLIENTS=('ios_producer','visionos')
+MESSAGE={'AUTH_REQUIRED':'authentication required','HTTP_403':'HTTP Error 403',
+         'HTTP_429':'HTTP Error 429','FORMAT':'Requested format is not available',
+         'TIMEOUT':'timeout'}
 
-def _long(yt_dlp,opts,vid,cap,kind):
-    return _extract(yt_dlp,opts,vid,cap,kind)
+def _attempt(yt_dlp,opts,vid,cap,kind,proxy,client):
+    """One client, fail fast. Anonymous: only clients with no PO token requirement."""
+    print('MTUBE_STAGE:RESOLVER_TRY_'+client.upper(),file=sys.stderr,flush=True)
+    o=dict(opts,logger=PublicLogger(),retries=0,extractor_retries=0)
+    args={'player_client':[client],'player_skip':['webpage','initial_data'],'skip':['hls']}
+    if client in VISITOR_CLIENTS:
+        try:
+            args['visitor_data']=[_visitor_data(proxy)]
+            print('MTUBE_STAGE:RESOLVER_VISITOR_OK',file=sys.stderr,flush=True)
+        except Exception as e:
+            print('MTUBE_STAGE:RESOLVER_VISITOR_'+failure_category(e),file=sys.stderr,flush=True)
+    o['extractor_args']={'youtube':args}
+    try:
+        return _extract(yt_dlp,o,vid,cap,kind),''
+    except Exception as e:
+        code=failure_category(e,o['logger'])
+        print('MTUBE_STAGE:RESOLVER_TRY_'+client.upper()+'_'+code,file=sys.stderr,flush=True)
+        return None,code
 
 def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
     opts={'quiet':True,'no_warnings':True,'noprogress':True,'skip_download':True,
@@ -181,24 +185,36 @@ def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
           'js_runtimes':{'quickjs':{'path':qjs}},'proxy':proxy,'format':'all',
           'remote_components':[],'plugin_dirs':[]}
     print('MTUBE_STAGE:RESOLVER_PUBLIC_REQUEST',file=sys.stderr,flush=True)
-    result=_quick(yt_dlp,opts,vid,cap,kind,proxy)
-    how='QUICK'
-    if result is None:
-        first_refusal=opts['logger'].refused
-        opts=dict(opts,logger=PublicLogger())
-        print('MTUBE_STAGE:RESOLVER_LONG_WAY',file=sys.stderr,flush=True)
-        how='LONG'
-        try:
-            result=_long(yt_dlp,opts,vid,cap,kind)
-        except Exception as e:
-            print('MTUBE_STAGE:RESOLVER_LONG_'+failure_category(e,opts['logger']),file=sys.stderr,flush=True)
-            if first_refusal=='authentication required' or opts['logger'].refused=='authentication required':
-                raise ValueError('authentication required') from None
-            raise
-    print('MTUBE_STAGE:RESOLVER_%s_OK'%how,file=sys.stderr,flush=True)
-    print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
-    return result
-
+    seen=[]
+    result,code=_attempt(yt_dlp,opts,vid,cap,kind,proxy,LADDER[0])
+    if result is not None:
+        print('MTUBE_STAGE:RESOLVER_QUICK_OK',file=sys.stderr,flush=True)
+        print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
+        return result
+    seen.append(code)
+    print('MTUBE_STAGE:RESOLVER_QUICK_'+code,file=sys.stderr,flush=True)
+    print('MTUBE_STAGE:RESOLVER_QUICK_FAILED',file=sys.stderr,flush=True)
+    for client in LADDER[1:]:
+        result,code=_attempt(yt_dlp,opts,vid,cap,kind,proxy,client)
+        if result is not None:
+            print('MTUBE_STAGE:RESOLVER_LONG_OK',file=sys.stderr,flush=True)
+            print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
+            return result
+        seen.append(code)
+    # Last resort: default client order, normal retries, no extractor override.
+    print('MTUBE_STAGE:RESOLVER_LONG_WAY',file=sys.stderr,flush=True)
+    o=dict(opts,logger=PublicLogger())
+    try:
+        result=_extract(yt_dlp,o,vid,cap,kind)
+        print('MTUBE_STAGE:RESOLVER_LONG_OK',file=sys.stderr,flush=True)
+        print('MTUBE_STAGE:RESOLVER_PUBLIC_RESPONSE',file=sys.stderr,flush=True)
+        return result
+    except Exception as e:
+        code=failure_category(e,o['logger'])
+        seen.append(code)
+        final='AUTH_REQUIRED' if 'AUTH_REQUIRED' in seen else code
+        print('MTUBE_STAGE:RESOLVER_LONG_'+final,file=sys.stderr,flush=True)
+        raise ValueError(MESSAGE.get(final,'resolver failed')) from None
 def main():
     archive,proxy,qjs,vid,cap,kind,root=sys.argv[1:]
     if not re.fullmatch(r'[-_A-Za-z0-9]{11}',vid) or int(cap) not in (360,480,720) or kind not in ('av','audio'):

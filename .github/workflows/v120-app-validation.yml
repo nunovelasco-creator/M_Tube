@@ -1,4 +1,4 @@
-name: V1.2.1 real source gate and Store publication
+name: V1.2.2 real source gate and Store publication
 on:
   push:
     branches: [integration/bube-continuous-v1]
@@ -47,13 +47,13 @@ jobs:
       - name: Download exact native Player payload and catalogue
         run: |
           mkdir -p published
-          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir published
+          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.8.tgz' --pattern 'm-tube-ytplay-source-0.1.8.tar.gz' --dir published
       - name: Real audio and video metadata gate
         id: gate
         continue-on-error: true
         run: |
           set +e
-          python3 tests/resolver-real.py --player published/m-tube-player@0.1.7.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
+          python3 tests/resolver-real.py --player published/m-tube-player@0.1.8.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
           rc=${PIPESTATUS[0]}
           set -e
           python3 - "$RUNNER_TEMP/mtube-gate.txt" "$rc" <<'PY'
@@ -81,7 +81,7 @@ jobs:
         run: python3 tools/stage-app-update.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v121-gated-release
+          name: m-tube-v122-gated-release
           path: validation/
           if-no-files-found: error
   publish:
@@ -98,7 +98,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: m-tube-v121-gated-release
+          name: m-tube-v122-gated-release
           path: candidate
       - name: Verify the two catalogue entries, manifests and hashes
         run: |
@@ -112,9 +112,9 @@ jobs:
           c=json.loads((root/'catalog.json').read_text())
           old=json.loads(pathlib.Path('previous/catalog.json').read_text())
           assert len(old['components'])==2
-          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.0'),('m-tube-player','0.1.7')},{('m_tube','1.2.1'),('m-tube-player','0.1.8')})
+          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.1'),('m-tube-player','0.1.8')},{('m_tube','1.2.2'),('m-tube-player','0.1.9')})
           assert len(c['components'])==2
-          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.1'),('m-tube-player','0.1.8')}
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.2'),('m-tube-player','0.1.9')}
           for x in c['components']:
               a=x['artifact']
               p=root/a['name']
@@ -123,17 +123,17 @@ jobs:
               assert a['name']==x['id']+'@'+x['version']+'.tgz'
               with tarfile.open(p) as t:
                   if x['id']=='m_tube':
-                      assert x['requires']['m-tube-player']=='0.1.8'
+                      assert x['requires']['m-tube-player']=='0.1.9'
                       manifest=json.load(t.extractfile('package/package.json'))
-                      assert manifest['version']=='1.2.1' and manifest['license']=='GPL-3.0-only'
+                      assert manifest['version']=='1.2.2' and manifest['license']=='GPL-3.0-only'
                       assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
                       assert x['iconSha256']==sha(root/'m_tube.png')
                   else:
                       m=json.load(t.extractfile('component.json'))
-                      assert m['version']=='0.1.8' and not m['units'] and not m['enable'] and not m['restart']
+                      assert m['version']=='0.1.9' and not m['units'] and not m['enable'] and not m['restart']
                       for f in m['files']:
                           assert hashlib.sha256(t.extractfile('files/'+f['path']).read()).hexdigest()==f['sha256']
-          assert sha(root/'m-tube-ytplay-source-0.1.8.tar.gz')=='5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'
+          assert sha(root/'m-tube-ytplay-source-0.1.9.tar.gz')=='5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'
           PY
       - name: Upload immutable packages, then publish the verified catalogue
         env:
@@ -143,7 +143,7 @@ jobs:
         run: |
           set -eu
           mkdir served
-          for name in 'm_tube@1.2.1.tgz' 'm-tube-player@0.1.8.tgz' 'm-tube-ytplay-source-0.1.8.tar.gz' 'm_tube.png'; do
+          for name in 'm_tube@1.2.2.tgz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
             if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
               gh release download catalog --pattern "$name" --dir served
             else
@@ -159,10 +159,10 @@ jobs:
           else
             exit 1
           fi
-          printf '%s\n' 'M_Tube V1.2.1 / Player 0.1.8. Physical playback unverified. Parked video only.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          printf '%s\n' 'M_Tube V1.2.2 / Player 0.1.9. Physical playback unverified. Parked video only.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served
           cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.2.1 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
+          gh release edit catalog --title 'M_Tube V1.2.2 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
           gh release view catalog --json url,assets

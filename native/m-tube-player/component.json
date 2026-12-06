@@ -1,7 +1,7 @@
 {
   "id": "m-tube-player",
   "kind": "tool",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "title": "M_Tube Player",
   "description": "Bube-derived video decoder, native BMW AAC output and exact-runtime Python optimization. No privileged service.",
   "mguHmi": [

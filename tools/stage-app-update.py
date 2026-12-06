@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stage M_Tube 1.2.1 and repackage the pinned Player 0.1.7 as 0.1.8."""
-import gzip,hashlib,io,json,pathlib,shutil,sys,tarfile
+import gzip,hashlib,io,json,os,pathlib,re,shutil,sys,tarfile
 root=pathlib.Path(__file__).resolve().parents[1]
 published=pathlib.Path(sys.argv[1])
 out=pathlib.Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
@@ -63,7 +63,9 @@ def art(n):
  p=out/n
  return dict(name=n,size=p.stat().st_size,sha256=sha(p),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n)
 entry=next(x for x in c['components'] if x['id']=='m_tube')
-entry.update(version='1.2.1',title='M_Tube V1.2.1',description='Quick acquisition and native BMW AAC output. Parked video only.',requires=repo['apps']['requires'],artifact=art(name))
+gate=os.environ.get('MTUBE_GATE_RESULT','av: NOT_RUN UNKNOWN; audio: NOT_RUN UNKNOWN')
+assert re.fullmatch(r'av: [A-Z_0-9]+ [A-Z_0-9]+; audio: [A-Z_0-9]+ [A-Z_0-9]+',gate)
+entry.update(version='1.2.1',title='M_Tube V1.2.1',description='Acquisition implemented. Source metadata test: '+gate+'. Physical playback unverified. Parked video only.',requires=repo['apps']['requires'],artifact=art(name))
 player.update(version='0.1.8',artifact=art(newplayer))
 shutil.copyfile(root/'apps/m_tube/icon.png',out/'m_tube.png')
 assert entry['iconSha256']==sha(out/'m_tube.png')

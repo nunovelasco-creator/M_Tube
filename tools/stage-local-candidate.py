@@ -14,7 +14,7 @@ out = pathlib.Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 app = json.loads((root / "apps/m_tube/app.json").read_text())
 repo = json.loads((root / "mgu-repo.json").read_text())
-assert app["id"] == "m_tube" and app["version"] == "1.0.2" and app["mguHmi"] == ["ID7"]
+assert app["id"] == "m_tube" and app["version"] == "1.0.3" and app["mguHmi"] == ["ID7"]
 assert app["autostart"] is False
 assert "m_tube" in repo["apps"]["exclude"], "Do not publish an unqualified candidate"
 appname = f'{app["id"]}@{app["version"]}.tgz'

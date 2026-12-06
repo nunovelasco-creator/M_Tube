@@ -1,0 +1,74 @@
+name: Publish M_Tube 1.0.3 resolver import cache
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/publish-resolver-cache.yml']
+permissions:
+  contents: write
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test audio and video redirects
+        run: node tests/media-redirect.js
+      - name: Verify actual bundled Python resolver cold and warm starts offline
+        run: |
+          set -eu
+          mkdir -m 700 resolver-test
+          python3 native/m-tube-player/yt-dlp --version > original-version
+          python3 apps/m_tube/resolver-launch.py native/m-tube-player/yt-dlp resolver-test --version > cold-version 2> cold-log
+          python3 apps/m_tube/resolver-launch.py native/m-tube-player/yt-dlp resolver-test --version > warm-version 2> warm-log
+          cmp original-version cold-version
+          cmp original-version warm-version
+          grep -Fx MTUBE_STAGE:RESOLVER_CACHE_MISS cold-log
+          grep -Fx MTUBE_STAGE:RESOLVER_CACHE_HIT warm-log
+          grep -Fx MTUBE_STAGE:RESOLVER_PY_READY warm-log
+          test "$(find resolver-test -name '*.pyc' | wc -l)" -gt 0
+          node tests/resolver-source-errors.js
+      - name: Verify startup and audiovisual integration
+        run: |
+          node tests/bube-startup-phase.js
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/build-bube-target.py --host
+          node tools/bube-installed-bench.js
+      - name: Build SDK-free OAP
+        run: python3 kit/tools/build.py --sdk-free m_tube
+      - name: Check package and update only app catalogue entry
+        run: |
+          set -eu
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 - <<'PY'
+          import json, pathlib, hashlib, tarfile
+          f=pathlib.Path('dist/m_tube@1.0.3.tgz')
+          with tarfile.open(f) as t:
+              p=json.load(t.extractfile('package/package.json'))
+              assert p['version']=='1.0.3' and p['name']=='m_tube'
+              assert 'package/javascript/media-redirect.js' in t.getnames()
+              assert 'package/javascript/resolver-launch.py' in t.getnames()
+              assert 'bube-installed-engine' in t.extractfile('package/javascript/app.js').read().decode()
+          c=json.loads(pathlib.Path('previous/catalog.json').read_text())
+          a=next(x for x in c['components'] if x['id']=='m_tube')
+          assert a['version']=='1.0.2' and a['requires']['m-tube-player']=='0.1.5'
+          a['version']='1.0.3'
+          a['description']='Vehicle validation: cached Python resolver imports, explicit no format probes and bounded acquisition. Parked use only. Live playback unverified.'
+          a['artifact']={'name':f.name,'size':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'url':'https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/m_tube%401.0.3.tgz'}
+          pathlib.Path('dist/catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+          PY
+      - name: Publish new application and verify catalogue bytes
+        run: |
+          set -eu
+          gh release upload catalog dist/m_tube@1.0.3.tgz
+          gh release download catalog --pattern 'm_tube@1.0.3.tgz' --dir served
+          cmp dist/m_tube@1.0.3.tgz served/m_tube@1.0.3.tgz
+          gh release upload catalog dist/catalog.json --clobber
+          gh release download catalog --pattern catalog.json --dir served
+          cmp dist/catalog.json served/catalog.json

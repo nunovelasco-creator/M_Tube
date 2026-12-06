@@ -98,19 +98,22 @@ function resolve(id,o){
  let proc=null,closed=false,reason='resolver-error',timer,guard,settle;
  function stop(r){if(closed)return;closed=true;reason=r||'cancelled';clearTimeout(timer);clearInterval(guard);bridge.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(settle)settle(Error(reason));}
  const promise=new Promise((yes,no)=>{
-  settle=no;timer=setTimeout(()=>stop('resolver-timeout'),45000);
+  settle=no;timer=setTimeout(()=>stop('resolver-timeout'),95000);
   guard=setInterval(()=>{if(!o.allowed())stop('authorization-lost');},100);
   bridge.ready.then(address=>{
    if(closed||!o.allowed()){stop('authorization-lost');return;}
    const cache=o.kind==='av'&&typeof o.root==='string'&&path.isAbsolute(o.root)?['--cache-dir',path.join(o.root,'.m-tube-player-cache')]:['--no-cache-dir'];
-   const args=[d.ydl,'--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id];
+   const cached=typeof o.root==='string'&&path.isAbsolute(o.root);
+   const args=(cached?[path.join(__dirname,'resolver-launch.py'),d.ydl,o.root]:[d.ydl]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
-   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:40000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
+   proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:90000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;
     closed=true;clearTimeout(timer);clearInterval(guard);bridge.stop();
     if(err||!o.allowed()){no(!o.allowed()?Error('authorization-lost'):processFailure(err,stderr));return;}
     try{yes((o.kind==='audio'?chooseAudio:o.kind==='av'?chooseAV:choose)(JSON.parse(stdout),id,o.quality));}catch(e){no(e);}
    });
+   // Only fixed stage markers emitted by the local launcher are persisted.
+   if(proc&&proc.stderr&&typeof o.log==='function'){let tail='';proc.stderr.on('data',chunk=>{tail+=String(chunk);const lines=tail.split('\n');tail=lines.pop().slice(-256);for(const line of lines){const m=/^MTUBE_STAGE:(RESOLVER_CACHE_HIT|RESOLVER_CACHE_MISS|RESOLVER_PY_READY|RESOLVER_CACHE_FALLBACK)$/.exec(line.trim());if(m)try{o.log(o.kind==='audio'?'AUDIO_SOURCE':'VIDEO_SOURCE',m[1],'INFO');}catch(e){}}});}
   },()=>stop('resolver-network'));
  });
  return {promise:promise,cancel:()=>stop('cancelled')};

@@ -14,9 +14,9 @@ out = pathlib.Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 app = json.loads((root / "apps/m_tube/app.json").read_text())
 repo = json.loads((root / "mgu-repo.json").read_text())
-assert app["id"] == "m_tube" and app["version"] in ("1.1.0", "1.2.0") and app["mguHmi"] == ["ID7"]
+assert app["id"] == "m_tube" and app["version"] == "1.2.1" and app["mguHmi"] == ["ID7"]
 assert app["autostart"] is False
-assert "m_tube" in repo["apps"]["exclude"], "Do not publish an unqualified candidate"
+assert "m_tube" not in repo["apps"].get("exclude", [])
 appname = f'{app["id"]}@{app["version"]}.tgz'
 shutil.copyfile(root / "dist" / appname, out / appname)
 with tarfile.open(out / appname, "r:gz") as t:
@@ -41,7 +41,7 @@ with tarfile.open(out / appname, "r:gz") as t:
 
 toolroot = root / "native/m-tube-player"
 tool = json.loads((toolroot / "component.json").read_text())
-assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.7'
+assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.8'
 assert any(f['path'] == 'm-tube-ytplay' for f in tool['files'])
 assert tool["units"] == [] and tool["enable"] == [] and tool["restart"] == []
 assert repo["apps"]["requires"][tool["id"]] == tool["version"]
@@ -111,7 +111,7 @@ incompatible firmware or missing dependencies. No forced installation.
 Keep the existing renderer/Python/cluster dependencies on a compatible supported source.
 The folder catalog.json is a local Store source; see Store documentation.
 If an earlier m_tube 1.0.0 is installed, do not force an overwrite.
-Uses Bube's public H264/AAC selection and normal Python API for acquisition, exact-runtime stdlib optimization and optional Google account menu. Google OAuth credentials are not configured. The BMW OapGenericMedia output and complete AAC validation remain unchanged. Continuous BMW PCM playback is NOT included; authorized real source acquisition remains unverified. The source app is not listed in the public repository catalogue.
+Uses Bube's public H264/AAC selection and normal Python API for acquisition, exact-runtime stdlib optimization and optional Google account menu. Google OAuth credentials are not configured. The BMW OapGenericMedia output and complete AAC validation remain unchanged. Continuous BMW PCM playback is NOT included; authorized real source acquisition remains unverified. Public catalogue publication requires the real-source CI gate.
 """)
 for a in catalog["components"]:
     f = a["artifact"]

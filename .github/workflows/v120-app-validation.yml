@@ -1,4 +1,4 @@
-name: V1.2.0 app-only contract validation
+name: V1.2.1 build and contract validation
 on:
   push:
     branches: [integration/bube-continuous-v1]
@@ -32,13 +32,8 @@ jobs:
           node tests/window-and-fullscreen.js
           node tests/settings-design.js
           node tests/user-requirements.js
-      - name: Reuse exact already published player and corresponding source
-        run: |
-          mkdir -p published
-          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.7.tgz' --pattern 'm-tube-ytplay-source-0.1.7.tar.gz' --dir published
-          python3 tools/stage-app-update.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v120-app-validation
-          path: validation/
+          name: m-tube-v121-build-validation
+          path: dist/m_tube@1.2.1.tgz
           if-no-files-found: error

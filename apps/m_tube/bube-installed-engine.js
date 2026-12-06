@@ -46,7 +46,7 @@ function create(o){
    monitor=setInterval(()=>{if(!allowed()||(lease&&lease.owns()!==true))close().catch(()=>{});},100);
    const q=Number(spec.quality),cap=q===360||q===480?q:720;
    // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
-   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace}));
+   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,bubeApi:continuous}));
    const media=await request.promise;request=null;check();
    trace('VIDEO_SOURCE','SOURCE_READY','INFO');
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');

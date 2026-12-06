@@ -1,0 +1,27 @@
+name: Bube continuous candidate integrated entry
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: |
+          python3 tools/build-bube-target.py --host --continuous
+          make -C third_party/bube-review/native/ytplay build/host/libfakeasound.so
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-source-errors.js
+          node tools/bube-continuous-installed-bench.js
+      - run: |
+          node tests/search-history.js
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
+      - run: node -e "require('assert')(require('./mgu-repo.json').apps.exclude.includes('m_tube'))"

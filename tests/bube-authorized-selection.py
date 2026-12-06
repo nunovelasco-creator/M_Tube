@@ -1,0 +1,13 @@
+import importlib.util
+spec=importlib.util.spec_from_file_location('bube_source','apps/m_tube/bube-authorized-resolver.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+base={'protocol':'https','url':'https://fixture.googlevideo.com/videoplayback?fixture=1'}
+v=dict(base,ext='mp4',vcodec='avc1',acodec='none',height=720,fps=30)
+a=dict(base,ext='m4a',vcodec='none',acodec='mp4a',abr=128)
+info={'id':'DemoVideo01','duration':20,'formats':[v,a,dict(v,has_drm=True),dict(a,url='https://invalid.example/videoplayback')]}
+assert len(m.select(info,'DemoVideo01',720)['formats'])==2
+for field,val in [('has_drm',True),('availability','private'),('age_limit',18)]:
+    try:m.select(dict(info,**{field:val}),'DemoVideo01',720)
+    except ValueError:pass
+    else:raise AssertionError(field)
+print('Upstream Bube selectors with validated public direct source boundary passed.')

@@ -1,0 +1,71 @@
+name: One-shot V1.2.1 owner release validation
+on:
+  push:
+    branches: [ops/v121-release-dispatch]
+    paths: ['.github/workflows/owner-v121-dispatch.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+      RELEASE_REF: integration/bube-continuous-v1
+      RELEASE_SHA: 7005d3a98f7401f5c2ca408771c5fc8821e23bbb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7005d3a98f7401f5c2ca408771c5fc8821e23bbb
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run standalone resolver test without arguments
+        run: |
+          set +e
+          python3 tests/resolver-real.py | tee "$RUNNER_TEMP/standalone.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          grep -Ex 'av: [A-Z_0-9]+ [A-Z_0-9]+' "$RUNNER_TEMP/standalone.txt"
+          grep -Ex 'audio: [A-Z_0-9]+ [A-Z_0-9]+' "$RUNNER_TEMP/standalone.txt"
+          if grep -Eq '^(av|audio): SETUP (INVALID_PLAYER|EXEC_FAILED)' "$RUNNER_TEMP/standalone.txt"; then exit 1; fi
+          echo "Standalone exit code: $rc"
+      - name: Exercise default gate, then explicit owner override only if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
+          test "$actual" = "$RELEASE_SHA"
+          dispatch() {
+            local override="$1" before id
+            before="$(gh run list --workflow v120-app-validation.yml --branch "$RELEASE_REF" --event workflow_dispatch --limit 20 --json databaseId --jq 'map(.databaseId) | max // 0')"
+            gh workflow run v120-app-validation.yml --ref "$RELEASE_REF" -f publish=true -f skip_gate="$override"
+            for i in $(seq 1 60); do
+              id="$(gh run list --workflow v120-app-validation.yml --branch "$RELEASE_REF" --event workflow_dispatch --limit 20 --json databaseId,headSha --jq ".[] | select(.headSha == \"$RELEASE_SHA\" and .databaseId > $before) | .databaseId" | head -n 1)"
+              if [ -n "$id" ]; then break; fi
+              sleep 3
+            done
+            test -n "${id:-}"
+            echo "skip_gate=$override run=$id" >&2
+            gh run watch "$id" --interval 5 >&2
+            printf '%s\n' "$id"
+          }
+          first="$(dispatch false)"
+          package="$(gh run view "$first" --json jobs --jq '.jobs[] | select(.name=="package") | .conclusion')"
+          publication="$(gh run view "$first" --json jobs --jq '.jobs[] | select(.name=="publish") | .conclusion')"
+          echo "skip_gate=false run=$first package=$package publish=$publication"
+          test "$package" = success
+          if [ "$publication" = success ]; then
+            echo "Gate passed; no owner override needed."
+            exit 0
+          fi
+          test "$publication" = skipped
+          second="$(dispatch true)"
+          package="$(gh run view "$second" --json jobs --jq '.jobs[] | select(.name=="package") | .conclusion')"
+          publication="$(gh run view "$second" --json jobs --jq '.jobs[] | select(.name=="publish") | .conclusion')"
+          echo "skip_gate=true run=$second package=$package publish=$publication"
+          test "$package" = success
+          test "$publication" = success

@@ -1,0 +1,79 @@
+name: Publish M_Tube opt-in vehicle validation catalogue
+on:
+  push:
+    branches: [integration/bube-source-v1]
+    paths: ['.github/workflows/publish-vehicle-validation.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Fetch only the exact previously tested package
+        run: |
+          set -eu
+          gh run view 47588117774 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx '383455c278150820d54b88739b1c0cd75913a356 success'
+          gh run view 47588117772 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx '383455c278150820d54b88739b1c0cd75913a356 success'
+          gh run download 47588117774 --name m-tube-v1-local-validation --dir candidate
+      - name: Verify the assets and create opt-in release catalogue
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib, tarfile
+          root=pathlib.Path('candidate')
+          catalog=json.loads((root/'catalog.json').read_text())
+          assert catalog['schema']==2
+          assert {(c['id'],c['version']) for c in catalog['components']}=={('m_tube','1.0.0'),('m-tube-player','0.1.4')}
+          for c in catalog['components']:
+              a=c['artifact']
+              p=root/a['name']
+              assert p.stat().st_size==a['size']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==a['sha256']
+              a['url']='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+a['name']
+              c['optional']=True
+              if c['id']=='m_tube':
+                  c['title']='M_Tube V1 (vehicle validation)'
+                  c['description']='Test candidate: Bube-derived video and BMW AAC audio. Parked use only. Live YouTube and physical MGU playback unverified.'
+                  with tarfile.open(p) as t:
+                      assert 'bube-installed-engine' in t.extractfile('package/javascript/app.js').read().decode()
+                      assert 'package/javascript/bube-local-resolver.py' in t.getnames()
+              else:
+                  with tarfile.open(p) as t:
+                      manifest=json.load(t.extractfile('component.json'))
+                      assert manifest['units']==[] and manifest['restart']==[] and manifest['enable']==[]
+                      assert 'files/m-tube-ytplay' in t.getnames()
+          assert (root/'m-tube-ytplay-source.tar.gz').is_file()
+          (root/'catalog.json').write_text(json.dumps(catalog,indent=2)+'\n')
+          (root/'READ-ME-FIRST.txt').write_text('''M_Tube V1.0.0 — opt-in vehicle validation only.
+          Bube-derived video engine active in the package; existing OapGenericMedia AAC audio.
+          Host tests and target ABI passed. Real YouTube and MGU playback have not been verified.
+          Park safely before using video. Do not disable factory protections or force installation.
+          The Store must resolve compatible renderer, Python and cluster dependencies.
+          No privileged Bube service is installed. No claim of Android Auto audio arbitration.
+          This is not a stable release. Corresponding GPL decoder source is attached.
+          ''')
+          PY
+      - name: Publish new catalogue atomically without overwriting an existing release
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO --jq .private)" = false
+          test "$(gh api --paginate repos/$GH_REPO/releases --jq '.[].tag_name' | grep -c '^catalog$' || true)" = 0
+          cat > notes.md <<'EOF'
+          **Opt-in vehicle validation only — not a stable release.**
+          
+          M_Tube 1.0.0 with M_Tube Player 0.1.4. The installed entry selects the app-owned Bube-derived video engine. BMW's existing OapGenericMedia AAC-file route is preserved. Host integration, decoded frames, simulated audio, cleanup, refusal handling and target ABI passed; physical MGU playback, actual authorized YouTube sources, audio focus arbitration and installation on a vehicle remain unverified. Only use video while parked.
+          
+          Add this repository as a Releases source in MGU Store to see the validation catalogue. Dependencies must be available from compatible sources; do not force installation. No BMW SDK or privileged Bube service included. The corresponding GPL source is attached.
+          
+          Tested revision: 383455c278150820d54b88739b1c0cd75913a356.
+          EOF
+          gh release create catalog candidate/catalog.json candidate/*.tgz candidate/m_tube.png candidate/m-tube-ytplay-source.tar.gz candidate/READ-ME-FIRST.txt --target '383455c278150820d54b88739b1c0cd75913a356' --draft --title 'M_Tube V1.0.0 — vehicle validation catalogue' --notes-file notes.md
+          gh release edit catalog --draft=false --latest=false
+          gh release view catalog --json url,isDraft,tagName,assets

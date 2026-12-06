@@ -53,5 +53,32 @@ function command(line){return new Promise((resolve,reject)=>{let buf='',s=net.co
   assert.equal(record.videoById.size,0);assert.equal(handle.ownsAudioFocus(),false);handle=null;
   const samples=fs.readFileSync(pcm);assert(samples.length>192000);assert(samples.some(b=>b!==0),'nonzero decoded PCM');
   console.log('Original Bube decoder and ytaudio: M_Tube ID7 session, real frames and PCM, position/duration, background continuation, picture recovery and shutdown/route revocation passed against fake ALSA.');
+  // Second route: original Bube video with the existing OapGenericMedia file
+  // player, with actual native-audio logic and a simulated BMW service clock.
+  const aac=require('../apps/m_tube/aac-file'),nativeAudio=require('../apps/m_tube/native-audio'),track=path.join(dir,'track.m4a');
+  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',clip,'-map','0:a:0','-c:a','copy','-movflags','+faststart',track]);
+  const duration=aac.infoFile(track).seconds;assert(Math.abs(duration-12)<.2);
+  let connected=false,played=0,disconnects=0,startTime=0,retireCount=0;allow=true;sessionAllowed=true;opens=closes=0;
+  const am={getValue:async()=>connected?[{mainConnectionID:41,sourceID:1046,sinkID:1024,connectionState:'CS_CONNECTED'}]:[]};
+  const mp={getValue:async f=>f==='playerState'?'PLAYER_STATE_PLAY':{elapsed:Date.now()-startTime}};
+  const sig={proxy:async i=>i.endsWith('CommandControl')?am:mp,call:async(p,m,a)=>{
+   if(m==='getListMainSources')return [{name:'OapGenericMedia',sourceID:1046}];
+   if(m==='getListMainSinks')return [{name:'MediaSinkFront',sinkID:1024}];
+   if(m==='connect'){connected=true;return {amError:'E_OK',mainConnectionID:41};}
+   if(m==='playFile'){assert.equal(a.path,track);played++;startTime=Date.now();return {EntError:'OK'};}
+   if(m==='disconnect'){assert.equal(a.mainConnectionID,41);connected=false;disconnects++;}
+   return {};
+  }};
+  const hybridEngine={verified:true,audioMode:'oap-file',async open(spec){assert(spec.allowed());opens++;return {file,command,close:async()=>{closes++;}};}};
+  const hybridNative=id7.create({displayPort:{verified:true,canPresentVideo:()=>allow},renderer:()=>gpu,visible:()=>allow,audioAllowed:()=>sessionAllowed,bubeEngine:hybridEngine,record,redraw(){},
+   openTrackAudio(item,q){assert.equal(item.id,id);const a=nativeAudio.startNativeAudio({sig,root:dir,file:track,allowed:q.allowed,audioOnly:f=>f===track&&q.allowed(),position:q.position});return Object.assign({},a,{duration:()=>duration});}});
+  handle=hybridNative.open({id,title:'Local sample',author:'Fixture'},{allowed:()=>allow,sessionAllowed:()=>sessionAllowed,onPictureRetired:()=>retireCount++});
+  let drawn=false;for(let i=0;i<120&&!drawn;i++){drawn=handle.draw(cv,rect);if(!drawn)await wait(50);}
+  assert(drawn,'original video drawn against OAP clock');assert(handle.ownsAudioFocus());assert.equal(played,1);assert.equal(opens,1);
+  assert.equal(handle.duration(),duration);assert.equal((await command('status')).sound,'off');
+  const beforeHide=handle.position();allow=false;await wait(1000);assert.equal(retireCount,1);assert(!handle.draw(cv,rect));assert.equal(record.videoById.size,0);assert(handle.position()>beforeHide+.7);assert.equal(disconnects,0);
+  allow=true;assert(handle.resumeVideo());drawn=false;for(let i=0;i<120&&!drawn;i++){drawn=handle.draw(cv,rect);if(!drawn)await wait(50);}assert(drawn,'picture restored against same BMW clock');assert.equal(played,1);assert.equal(opens,1);
+  handle.stop('shutdown');assert.equal((await handle.done).reason,'shutdown');assert.equal(disconnects,1);assert.equal(closes,1);assert.equal(record.videoById.size,0);assert.equal((await command('status')).state,'idle');handle=null;
+  console.log('Hybrid native-file path: Bube video + validated AAC through existing OapGenericMedia adapter, BMW master clock, same audio session on hide/restore and owned route shutdown passed against simulated BMW signals.');
  }catch(e){console.error(stderr);throw e;}finally{if(handle){handle.stop('test-cleanup');await handle.done;}if(port)port.close();if(proc&&!exited){proc.kill('SIGTERM');for(let i=0;i<100&&!exited;i++)await wait(20);if(!exited)proc.kill('SIGKILL');}if(server)server.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

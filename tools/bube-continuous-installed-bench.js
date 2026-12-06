@@ -25,7 +25,7 @@ async function main(){
   assert(e.available());h=p.open({id,title:'Fixture'},{allowed:()=>display,sessionAllowed:()=>true,quality:720});
   let drawn=false;for(let i=0;i<200&&(!drawn||!h.ownsAudioFocus()||pcmBytes()===0);i++){drawn=h.draw({video(){}},{x:0,y:0,w:640,h:360})||drawn;if(!drawn||!h.ownsAudioFocus()||pcmBytes()===0)await wait(50);}
   assert(drawn,'continuous engine must produce a picture');assert(h.ownsAudioFocus(),'continuous engine must own audio focus');assert(pcmBytes()>0,'continuous engine must produce nonempty PCM');assert(requests>=2);
-  const bytes=pcmBytes();display=false;for(let i=0;i<100&&pcmBytes()<=bytes;i++)await wait(50);assert(!h.draw({video(){}},{x:0,y:0,w:640,h:360}));assert(h.ownsAudioFocus());assert(pcmBytes()>bytes,'PCM must advance while the screen is hidden');display=true;assert(h.resumeVideo());assert(h.draw({video(){}},{x:0,y:0,w:640,h:360}));
+  const bytes=pcmBytes();display=false;assert(h.retainAudio());for(let i=0;i<100&&pcmBytes()<=bytes;i++)await wait(50);assert(!h.draw({video(){}},{x:0,y:0,w:640,h:360}));assert(h.ownsAudioFocus());assert(pcmBytes()>bytes,'PCM must advance while the screen is hidden');display=true;assert(h.resumeVideo());assert(h.draw({video(){}},{x:0,y:0,w:640,h:360}));
   h.stop('shutdown');assert.equal((await h.done).reason,'shutdown');h=null;assert.equal(opens,1);assert.equal(release,1);
   console.log('Actual app-owned continuous derivative: paired relays, native Bube PCM and frames, background continuation, picture recovery and lease release passed (simulated audio endpoint).');
  }finally{if(h){h.stop('cleanup');await h.done;}}

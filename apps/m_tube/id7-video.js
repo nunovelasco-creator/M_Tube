@@ -27,6 +27,11 @@ function create(o){
   }
   const blocked=g?sessionReason():reason()||'video-renderer-unavailable';
   if(blocked)throw Error(blocked);
+  if(o.bubeEngine)return require('./bube-session').start({
+   id:item.id,engine:o.bubeEngine,presentationVerified:verified,allowed:()=>sessionReason()==='',
+   audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
+   position:opts.position,quality:opts.quality,metadata:typeof o.nativeMetadata==='function'?o.nativeMetadata(item):{title:item.title,artist:item.author},
+   record:o.record,redraw:o.redraw,drop:id=>g.dropVideo(id),onPictureRetired:opts.onPictureRetired,log:o.log});
   const browser=o.browser;
   if(browser&&browser.verified===true&&typeof browser.source==='function')return require('./browser-session').start({
    presentationVerified:verified,allowed:()=>sessionReason()==='',continueAudioOnHide:typeof opts.sessionAllowed==='function',onPictureRetired:opts.onPictureRetired,audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,

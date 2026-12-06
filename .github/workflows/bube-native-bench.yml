@@ -19,7 +19,7 @@ jobs:
         run: |
           set -eu
           cd third_party/bube-review/native/ytplay
-          make build/host/ytplay build/host/test_ring build/host/test_util
+          make build/host/ytplay build/host/ytaudio build/host/libfakeasound.so build/host/test_ring build/host/test_util
           build/host/test_ring
           build/host/test_util
       - name: Exercise original decoder and M_Tube renderer adapter

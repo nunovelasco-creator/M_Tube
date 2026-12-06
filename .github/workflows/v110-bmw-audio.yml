@@ -1,0 +1,55 @@
+name: V1.1.0 Bube acquisition with retained BMW sound route
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/v110-bmw-audio.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-source-errors.js
+          node tests/search-history.js
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp native/m-tube-player/yt-dlp-py312.zip
+      - run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/build-bube-target.py --host
+          node tools/bube-installed-bench.js
+          make -C third_party/bube-review/native/ytplay build/host/ytplay build/host/ytaudio build/host/libfakeasound.so
+          node tools/bube-native-bench.js third_party/bube-review/native/ytplay/build/host/ytplay
+      - run: |
+          python3 tools/build-bube-target.py
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
+          python3 tools/stage-local-candidate.py local-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v110-bmw-audio-validation
+          path: local-candidate/
+          if-no-files-found: error
+  live-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p resolver-bench
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp resolver-bench/yt-dlp-py312.zip
+          chmod +x native/m-tube-player/m-tube-qjs native/m-tube-player/m-tube-ffmpeg
+          node tools/real-source-bench.js "$(command -v python3)" "$(realpath resolver-bench/yt-dlp-py312.zip)" /etc/ssl/certs/ca-certificates.crt

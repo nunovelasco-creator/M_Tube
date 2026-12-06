@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1 — aplicação multimédia BMW MGU ID7. Candidata de validação; utilização estacionada.",
-  "version": "1.0.4",
+  "description": "M_Tube V1.1 — Bube source selection and native BMW AAC output; vehicle validation only.",
+  "version": "1.1.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

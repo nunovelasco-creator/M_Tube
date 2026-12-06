@@ -10,4 +10,8 @@ for field,val in [('has_drm',True),('availability','private'),('age_limit',18)]:
     try:m.select(dict(info,**{field:val}),'DemoVideo01',720)
     except ValueError:pass
     else:raise AssertionError(field)
-print('Upstream Bube selectors with validated public direct source boundary passed.')
+assert m.select(info,'DemoVideo01',720,'audio')['formats'][0]['ext']=='m4a'
+mux=dict(v,acodec='mp4a')
+assert len(m.select(dict(info,formats=[mux]),'DemoVideo01',720)['formats'])==1
+assert m.select(dict(info,formats=[mux]),'DemoVideo01',720,'audio')['formats'][0]['acodec']=='mp4a'
+print('Bube selection: separate H264/AAC pair, audio-only, muxed compatibility and restricted source rejection passed.')

@@ -111,7 +111,7 @@ function resolve(id,o){
    const cached=!precompiled&&typeof o.root==='string'&&path.isAbsolute(o.root);
    if(precompiled)trace('RESOLVER_PRECOMPILED','INFO');
    const args=(cached?[path.join(__dirname,'resolver-launch.py'),archive,o.root]:[archive]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
-   if(o.bubeApi===true){args.splice(0,args.length,path.join(__dirname,'bube-authorized-resolver.py'),archive,address,d.qjs,id,String(qualityLimit(o.quality)));}
+   if(o.bubeApi===true){args.splice(0,args.length,path.join(__dirname,'bube-authorized-resolver.py'),archive,address,d.qjs,id,String(Math.min(720,qualityLimit(o.quality))),o.kind==='audio'?'audio':'av');}
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:90000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;

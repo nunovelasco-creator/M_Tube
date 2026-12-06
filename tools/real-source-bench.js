@@ -7,7 +7,7 @@ const resolver=require('../apps/m_tube/resolver');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-source-bench-'));
 const started=Date.now();
 let last='';
-const opts={root,python:process.argv[2],ydl:process.argv[3],qjs:path.resolve('native/m-tube-player/m-tube-qjs'),ffmpeg:path.resolve('native/m-tube-player/m-tube-ffmpeg'),ca:process.argv[4],precompiled:true,kind:'av',quality:720,allowed:()=>true,
+const opts={root,python:process.argv[2],ydl:process.argv[3],qjs:path.resolve('native/m-tube-player/m-tube-qjs'),ffmpeg:path.resolve('native/m-tube-player/m-tube-ffmpeg'),ca:process.argv[4],precompiled:true,bubeApi:true,kind:'av',quality:720,allowed:()=>true,
  log(stage,code,level){last=code;console.log((Date.now()-started)+'ms '+stage+' '+level+' '+code);}};
 async function run(){
  const h=resolver.resolve('aqz-KE-bpKQ',opts);

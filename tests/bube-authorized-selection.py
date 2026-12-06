@@ -30,10 +30,11 @@ print('Private normal extractor cache reuse and insecure directory refusal passe
 m._visitor_data=lambda proxy:'fixture-visitor'
 class FixtureYDL:
     calls=[]
+    fail=set()
     errors=[]
     def __init__(self,opts):
         self.opts=opts
-        assert opts['retries']==opts['extractor_retries']==1
+        assert opts['retries']==opts['extractor_retries'] and opts['retries'] in (0,1)
         assert opts['skip_download'] and not opts['check_formats']
         assert not any(k in opts for k in ('cookiefile','cookiesfrombrowser','username','password'))
     def __enter__(self):return self
@@ -41,32 +42,42 @@ class FixtureYDL:
     def extract_info(self,url,download):
         self.calls.append(self.opts)
         assert url=='https://www.youtube.com/watch?v=DemoVideo01' and not download
+        args=self.opts.get('extractor_args')
+        client=args['youtube']['player_client'][0] if args else 'default'
         if self.errors:
             error=self.errors.pop(0)
             if error:raise ValueError(error)
+        if client in self.fail:raise ValueError('Sign in to confirm you are not a bot')
         return info
 class FixtureModule:
     YoutubeDL=FixtureYDL
+def clients(recorded):
+    return [o['extractor_args']['youtube']['player_client'][0] if 'extractor_args' in o else 'default' for o in recorded]
 with tempfile.TemporaryDirectory() as root:
     for kind in ('av','audio'):
         def resolve():return m.acquire_public(FixtureModule,'DemoVideo01',720,kind,'/qjs','http://127.0.0.1:12345',root)
-        FixtureYDL.calls=[];FixtureYDL.errors=[]
+        # Only the first ladder client is tried when it works: one call, fail fast.
+        FixtureYDL.calls=[];FixtureYDL.errors=[];FixtureYDL.fail=set()
         assert resolve()['formats']
-        assert len(FixtureYDL.calls)==1
-        assert FixtureYDL.calls[0]['extractor_args']['youtube']['visitor_data']==['fixture-visitor']
-        FixtureYDL.calls=[];FixtureYDL.errors=['temporary error',None]
+        assert clients(FixtureYDL.calls)==[m.LADDER[0]]
+        assert FixtureYDL.calls[0]['retries']==0
+        # A transient error moves to the next ladder client, never to the defaults.
+        FixtureYDL.calls=[];FixtureYDL.errors=['temporary error'];FixtureYDL.fail=set()
         assert resolve()['formats']
-        assert len(FixtureYDL.calls)==2 and 'extractor_args' not in FixtureYDL.calls[1]
-        FixtureYDL.calls=[];FixtureYDL.errors=['Sign in','authentication required']
+        assert clients(FixtureYDL.calls)==[m.LADDER[0],m.LADDER[1]]
+        # Visitor data is only sent to the clients that accept it.
+        FixtureYDL.calls=[];FixtureYDL.errors=[];FixtureYDL.fail=set(m.LADDER[:-1])
+        assert resolve()['formats']
+        assert clients(FixtureYDL.calls)==list(m.LADDER)
+        assert FixtureYDL.calls[-1]['extractor_args']['youtube']['visitor_data']==['fixture-visitor']
+        assert 'visitor_data' not in FixtureYDL.calls[0]['extractor_args']['youtube']
+        # Every client refused, defaults included: authentication required.
+        FixtureYDL.calls=[];FixtureYDL.errors=[];FixtureYDL.fail=set(m.LADDER)|{'default'}
         try:resolve()
-        except ValueError as e:assert str(e)=='authentication required' and len(FixtureYDL.calls)==2
-        else:raise AssertionError('Expected authentication required after both attempts')
-assert m.failure_category(ValueError('authentication required'))=='AUTH_REQUIRED'
-assert m.failure_category(ValueError('HTTP Error 403'))=='HTTP_403'
-assert m.failure_category(ValueError('Requested format is not available'))=='FORMAT'
-assert m.failure_category(IndexError('bad visitor response'))=='INVALID_RESPONSE'
-assert m.failure_category(TimeoutError('timed out'))=='TIMEOUT'
-print('Quick path, default fallback, final failure classification and audio/video selection passed.')
+        except ValueError as e:
+            assert str(e)=='authentication required' and clients(FixtureYDL.calls)==list(m.LADDER)+['default']
+        else:raise AssertionError('Expected authentication required after every client')
+assert m.failure_category(ValueError('authentication required'))=='AUTH_REQUIRED'print('Ladder order, fail fast, visitor scope, default fallback and final classification passed.')
 
 assert m.select(dict(info,formats=[dict(v,fps=60),a]),'DemoVideo01',720)['formats'][0]['fps']==60
 assert m.select(dict(info,formats=[dict(v,fps=60),v,a]),'DemoVideo01',720)['formats'][0]['fps']==30

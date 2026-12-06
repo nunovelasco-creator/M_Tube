@@ -77,7 +77,8 @@ with tempfile.TemporaryDirectory() as root:
         except ValueError as e:
             assert str(e)=='authentication required' and clients(FixtureYDL.calls)==list(m.LADDER)+['default']
         else:raise AssertionError('Expected authentication required after every client')
-assert m.failure_category(ValueError('authentication required'))=='AUTH_REQUIRED'print('Ladder order, fail fast, visitor scope, default fallback and final classification passed.')
+assert m.failure_category(ValueError('authentication required'))=='AUTH_REQUIRED'
+print('Ladder order, fail fast, visitor scope, default fallback and final classification passed.')
 
 assert m.select(dict(info,formats=[dict(v,fps=60),a]),'DemoVideo01',720)['formats'][0]['fps']==60
 assert m.select(dict(info,formats=[dict(v,fps=60),v,a]),'DemoVideo01',720)['formats'][0]['fps']==30

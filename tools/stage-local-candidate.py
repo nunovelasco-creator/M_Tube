@@ -33,13 +33,15 @@ with tarfile.open(out / appname, "r:gz") as t:
     assert 'package/javascript/bube-native-clock.js' in names
     assert 'package/javascript/bube-local-resolver.py' in names
     assert 'package/javascript/bube-authorized-resolver.py' in names
+    assert 'package/javascript/resolver_stdlib.py' in names
+    assert 'package/javascript/google-account.js' in names
     assert 'bubeApi:true,continuous:false' in t.extractfile('package/javascript/app.js').read().decode('utf-8')
     assert 'package/javascript/search-history.js' in names
     assert 'bube-installed-engine' in t.extractfile('package/javascript/app.js').read().decode('utf-8')
 
 toolroot = root / "native/m-tube-player"
 tool = json.loads((toolroot / "component.json").read_text())
-assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.6'
+assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.7'
 assert any(f['path'] == 'm-tube-ytplay' for f in tool['files'])
 assert tool["units"] == [] and tool["enable"] == [] and tool["restart"] == []
 assert repo["apps"]["requires"][tool["id"]] == tool["version"]
@@ -68,7 +70,7 @@ with gzip.GzipFile(out / toolname, "wb", mtime=0) as gz:
 
 with tarfile.open(out / toolname, "r:gz") as t:
     m=json.load(t.extractfile("component.json"))
-    assert any(f["path"]=="yt-dlp-py312.zip" for f in m["files"])
+    assert {"yt-dlp-py312.zip","stdlib-overlay.zip","stdlib-overlay.manifest","PYTHON-LICENSES.txt"} <= {f["path"] for f in m["files"]}
     for f in m["files"]:
         assert hashlib.sha256(t.extractfile("files/"+f["path"]).read()).hexdigest()==f["sha256"]
 
@@ -109,7 +111,7 @@ incompatible firmware or missing dependencies. No forced installation.
 Keep the existing renderer/Python/cluster dependencies on a compatible supported source.
 The folder catalog.json is a local Store source; see Store documentation.
 If an earlier m_tube 1.0.0 is installed, do not force an overwrite.
-Uses Bube's public H264/AAC selection and normal Python API for acquisition. The BMW OapGenericMedia output and complete AAC validation remain unchanged. Continuous BMW PCM playback is NOT included; authorized real source acquisition remains unverified. The source app is not listed in the public repository catalogue.
+Uses Bube's public H264/AAC selection and normal Python API for acquisition, exact-runtime stdlib optimization and optional Google account menu. Google OAuth credentials are not configured. The BMW OapGenericMedia output and complete AAC validation remain unchanged. Continuous BMW PCM playback is NOT included; authorized real source acquisition remains unverified. The source app is not listed in the public repository catalogue.
 """)
 for a in catalog["components"]:
     f = a["artifact"]

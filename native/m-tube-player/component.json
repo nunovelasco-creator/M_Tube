@@ -1,9 +1,9 @@
 {
   "id": "m-tube-player",
   "kind": "tool",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "title": "M_Tube Player",
-  "description": "App-owned Bube-derived video decoder, independent FFmpeg and authorized media resolver. No privileged playback service.",
+  "description": "Bube-derived video decoder, native BMW AAC output and exact-runtime Python optimization. No privileged service.",
   "mguHmi": [
     "ID7"
   ],
@@ -51,6 +51,21 @@
     {
       "path": "yt-dlp-py312.zip",
       "from": "yt-dlp-py312.zip",
+      "mode": "0644"
+    },
+    {
+      "path": "stdlib-overlay.zip",
+      "from": "stdlib-overlay.zip",
+      "mode": "0644"
+    },
+    {
+      "path": "stdlib-overlay.manifest",
+      "from": "stdlib-overlay.manifest",
+      "mode": "0644"
+    },
+    {
+      "path": "PYTHON-LICENSES.txt",
+      "from": "PYTHON-LICENSES.txt",
       "mode": "0644"
     }
   ],

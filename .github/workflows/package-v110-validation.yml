@@ -1,0 +1,60 @@
+name: Package V1.1.0 opt-in vehicle validation
+on:
+  push:
+    branches: [integration/bube-continuous-v1]
+    paths: ['.github/workflows/package-v110-validation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch tested runtime overlay and verify qualification
+        run: |
+          set -eu
+          gh run view 47683826621 --json headSha,conclusion --jq '.headSha + " " + .conclusion' | grep -Fx 'a869fbbb884950023edc291d9d7d04876f2b2fe9 success'
+          gh run download 47683826621 --name exact-stdlib-overlay-bench --dir overlay
+          cp overlay/stdlib-overlay.zip overlay/stdlib-overlay.manifest overlay/PYTHON-LICENSES.txt native/m-tube-player/
+          python3 - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('native/m-tube-player')
+          version,source,digest=(p/'stdlib-overlay.manifest').read_text().split()
+          assert version=='3.12.15' and len(source)==64
+          assert hashlib.sha256((p/'stdlib-overlay.zip').read_bytes()).hexdigest()==digest
+          PY
+      - name: Verify release functionality and privacy regressions
+        run: |
+          python3 tests/bube-authorized-selection.py
+          node tests/resolver-source-errors.js
+          node tests/google-account.js
+          node tests/search-history.js
+          node tests/audio-route-diagnostics.js
+          python3 tools/precompile-resolver.py native/m-tube-player/yt-dlp native/m-tube-player/yt-dlp-py312.zip
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 tools/build-bube-target.py --host
+          node tools/bube-installed-bench.js
+      - name: Build exact MGU target and complete Store packages
+        run: |
+          python3 tools/build-bube-target.py
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
+          python3 tools/stage-local-candidate.py local-candidate
+          cp V1.1.0-VALIDATION.md local-candidate/
+          cp GOOGLE-ACCOUNT.md local-candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v110-player017-validation
+          path: local-candidate/
+          if-no-files-found: error

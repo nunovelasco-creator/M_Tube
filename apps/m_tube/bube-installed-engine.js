@@ -1,0 +1,65 @@
+'use strict';
+// A single app-owned decoder. No privileged daemon, system configuration,
+// provider credential transfer, account relay or direct network in the decoder.
+const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),cp=require('child_process'),net=require('net');
+const resolver=require('./resolver'),source=require('./player-source'),relay=require('./media-relay');
+const TOOL='/var/opt/m-tube-player/current';
+function create(o){
+ o=o||{};const binary=o.binary||path.join(TOOL,'m-tube-ytplay'),helper=o.helper||path.join(__dirname,'bube-local-resolver.py');
+ const deps=resolver.dependencies(o.dependencies),root=o.tempRoot||os.tmpdir(),shm=o.shmRoot||'/dev/shm';
+ function available(){try{if(process.getuid&&process.getuid()===0&&!o.bench)return false;fs.accessSync(binary,fs.constants.X_OK);fs.accessSync(helper,fs.constants.R_OK);return resolver.ready(o.dependencies);}catch(e){return false;}}
+ let busy=false;
+ async function open(spec){
+  if(busy||!available()||!spec||!/^[-_A-Za-z0-9]{11}$/.test(spec.id)||typeof spec.allowed!=='function'||spec.allowed()!==true)throw Error('bube-runtime-unavailable');
+  busy=true;
+  let dir,file,socket,descriptor,child,request,transfer,monitor,closed=false,exited=false,cleanup;
+  const allowed=()=>{try{return !closed&&spec.allowed()===true;}catch(e){return false;}};
+  const check=()=>{if(!allowed())throw Error('bube-authorization-lost');};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  function close(){
+   if(cleanup)return cleanup;closed=true;clearInterval(monitor);
+   if(request)try{request.cancel();}catch(e){}
+   if(transfer)try{transfer.stop();}catch(e){}
+   cleanup=(async()=>{
+    if(child&&!exited){try{child.kill('SIGTERM');}catch(e){}for(let i=0;i<30&&!exited;i++)await sleep(50);if(!exited){try{child.kill('SIGKILL');}catch(e){}for(let i=0;i<20&&!exited;i++)await sleep(50);}}
+    for(const f of [file,socket,descriptor])if(f)try{fs.unlinkSync(f);}catch(e){}
+    if(dir)try{fs.rmdirSync(dir);}catch(e){}
+    busy=false;
+   })();return cleanup;
+  }
+  function command(line){
+   if(!allowed()||exited||typeof line!=='string'||!(/^(status|stop|sound off|quality (360|480|720)|seek \d+(\.\d{1,3})?|play [-_A-Za-z0-9]{11} \d+(\.\d{1,3})?)$/.test(line)))return Promise.reject(Error('bube-command-denied'));
+   if(line.startsWith('play ')&&line.split(' ')[1]!==spec.id)return Promise.reject(Error('bube-track-mismatch'));
+   return new Promise((resolve,reject)=>{
+    let buf='',done=false;const s=net.connect(socket),timer=setTimeout(()=>end(Error('bube-command-timeout')),3000);
+    function end(e,v){if(done)return;done=true;clearTimeout(timer);s.destroy();e?reject(e):resolve(v);}
+    s.setEncoding('utf8');s.on('error',()=>end(Error('bube-socket-error')));s.on('end',()=>end(Error('bube-socket-ended')));
+    s.on('connect',()=>{if(!allowed())end(Error('bube-authorization-lost'));else s.write(line+'\n');});
+    s.on('data',d=>{buf+=d;if(buf.length>32768){end(Error('bube-reply-limit'));return;}const i=buf.indexOf('\n');if(i>=0){try{end(null,JSON.parse(buf.slice(0,i)));}catch(e){end(Error('bube-invalid-reply'));}}});
+   });
+  }
+  try{
+   monitor=setInterval(()=>{if(!allowed())close();},100);
+   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:spec.quality}));
+   const media=await request.promise;request=null;check();
+   if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
+   resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
+   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent});const url=await transfer.ready;check();
+   dir=fs.mkdtempSync(path.join(root,'mtube-'));fs.chmodSync(dir,0o700);
+   socket=path.join(dir,'ctl');descriptor=path.join(dir,'source.json');
+   file=path.join(shm,'mgu-video-m-tube-'+crypto.randomBytes(12).toString('hex'));
+   const height=Math.max(16,Math.min(4320,Math.round(media.height))),width=Math.max(16,Math.min(7680,Math.round(Number(media.width)||height*16/9)));
+   fs.writeFileSync(descriptor,JSON.stringify({ok:true,id:spec.id,url,width,height,fps:Math.min(30,Math.max(1,Number(media.fps)||30)),duration:media.duration,live:false}),{flag:'wx',mode:0o600});
+   if([deps.python,helper,descriptor].some(x=>!/^[A-Za-z0-9_./-]+$/.test(x)))throw Error('bube-runtime-path');
+   child=cp.spawn(binary,['--ctl',socket,'--ring',file,'--ffmpeg',deps.ffmpeg,'--resolver',[deps.python,helper,descriptor].join(' ')],{stdio:['ignore','ignore','ignore'],env:{PATH:'/usr/bin:/bin',HOME:dir,LANG:'C',PYTHONNOUSERSITE:'1'}});
+   child.once('exit',()=>{exited=true;});child.once('error',()=>{exited=true;});
+   for(let i=0;i<60&&!fs.existsSync(socket);i++){check();if(exited)throw Error('bube-decoder-exited');await sleep(50);}
+   check();if(exited||!fs.existsSync(socket))throw Error('bube-socket-timeout');
+   const q=Number(spec.quality),cap=q===360||q===480?q:720;
+   if(!(await command('quality '+cap)).ok)throw Error('bube-quality-failed');
+   return {file,source:media,command,close,failure:()=>transfer&&transfer.failure()};
+  }catch(e){await close();throw e;}
+ }
+ return {verified:true,audioMode:'oap-file',available,open};
+}
+module.exports={create:create};

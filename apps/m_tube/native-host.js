@@ -25,9 +25,14 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  }
  uplink.configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
+ function openResolvedAudio(item,source,permit,position){
+  trace('AUDIO','TRANSFER_START','INFO');
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+ }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
   if(!allowed())throw Error('audio-route-unavailable');
+  if(o.source)return openResolvedAudio(item,o.source,allowed,o.position);
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
   const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');

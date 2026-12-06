@@ -2,7 +2,7 @@ name: M_Tube local install candidate
 on:
   push:
     branches: [integration/bube-source-v1]
-    paths: ['tools/stage-local-candidate.py', '.github/workflows/local-install-candidate.yml']
+    paths: ['apps/m_tube/**', 'tools/build-bube-target.py', 'tools/stage-local-candidate.py', '.github/workflows/local-install-candidate.yml', 'native/m-tube-player/component.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Build app-owned decoder for MGU glibc 2.27
+        run: python3 tools/build-bube-target.py
       - name: Build SDK-free OAP package (Store supplies SDK)
         run: python3 kit/tools/build.py --sdk-free m_tube
       - name: Stage and validate local catalogue

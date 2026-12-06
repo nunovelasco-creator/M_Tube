@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Build a narrow GPL Bube derivative for the app-owned local media relay."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import re
+root=Path(__file__).resolve().parents[1]
+src=root/"third_party/bube-review/native/ytplay"
+out=root/"native/m-tube-player"
+def replace(s,a,b):
+    if s.count(a)!=1: raise RuntimeError("upstream anchor changed: "+a)
+    return s.replace(a,b)
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d)
+    for name in ("ytplay.c","ring.c","ring.h","util.c","util.h"):
+        shutil.copyfile(src/"src"/name,p/name)
+    f=p/"ytplay.c"
+    s=f.read_text()
+    # The decoder may ONLY consume the existing app relay. Remote HTTPS
+    # remains validated by media-relay.js; no provider credentials in C.
+    s=replace(s,'static void pl_resolved(const char *line) {', '''static int mtube_relay(const char *s) {
+    const char prefix[] = "http://127.0.0.1:";
+    if (strncmp(s, prefix, sizeof prefix - 1)) return 0;
+    const char *p = s + sizeof prefix - 1;
+    unsigned port = 0, digits = 0;
+    while (*p >= '0' && *p <= '9' && digits < 5) { port = port * 10 + (unsigned)(*p++ - '0'); digits++; }
+    if (!digits || !port || port > 65535 || *p++ != '/' || strlen(p) != 48) return 0;
+    for (; *p; p++) if (!((*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f'))) return 0;
+    return 1;
+}
+static void pl_resolved(const char *line) {''')
+    s=replace(s,'media_kind(pl.url) != 1)', '!mtube_relay(pl.url))')
+    s=replace(s,'    pl.media = 1;\n    if (!json_str(line, "audio_url", pl.audio_url, sizeof pl.audio_url) || media_kind(pl.audio_url) != 1) pl.audio_url[0] = 0;','    pl.media = 3;\n    pl.audio_url[0] = 0;')
+    s=replace(s,'    if (pl.media == 1) {\n        argv[n++] = "-protocol_whitelist";','    if (pl.media == 3) {\n        argv[n++] = "-protocol_whitelist"; argv[n++] = "http,tcp";\n        argv[n++] = "-rw_timeout"; argv[n++] = "10000000";\n    } else if (pl.media == 1) {\n        argv[n++] = "-protocol_whitelist";')
+    s=replace(s,'    if (!page && kind != 1 && !(kind == 2 && cfg.allow_file)) return "not a video link";','    if (!page || !is_video_id(target)) return "not a video id";\n    (void)kind;')
+    s=replace(s,'    pl.fails++;\n    pl.ff_eof = 0;','    if (pl.media == 3) { pl_fail("local relay ended prematurely"); return; }\n    pl.fails++;\n    pl.ff_eof = 0;')
+    s=replace(s,'    if (!cfg.ffmpeg || !cfg.resolver) return usage();','    if (!cfg.ffmpeg || !cfg.resolver || getuid() == 0 || cfg.drop || cfg.audio_helper || cfg.log_shipper || cfg.lease || cfg.resolv || cfg.allow_file) return usage();')
+    f.write_text(s)
+    docker=src/"docker"
+    subprocess.run(["docker","build","--platform","linux/amd64","-t","mtube-bube-target",str(docker)],check=True)
+    subprocess.run(["docker","run","--rm","--platform","linux/amd64","-v",str(p)+":/w","-w","/w","mtube-bube-target","sh","-ec",'gcc -O2 -g0 -Wall -Wextra -Wno-unused-parameter -Werror -std=gnu11 -I. -DYTPLAY_VERSION=\\\"0.1.16-mtube\\\" -Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2 -o m-tube-ytplay ytplay.c ring.c util.c; strip m-tube-ytplay; readelf -h m-tube-ytplay; readelf -l m-tube-ytplay; readelf --version-info m-tube-ytplay'],check=True)
+    dest=out/"m-tube-ytplay"
+    shutil.copyfile(p/"m-tube-ytplay",dest)
+    dest.chmod(0o755)
+    versions=subprocess.check_output(["readelf","--version-info",str(dest)],text=True)
+    glibc=[tuple(map(int,m.split("."))) for m in re.findall(r"GLIBC_([0-9.]+)",versions)]
+    assert glibc and max(glibc)<=(2,27),glibc
+    assert "Advanced Micro Devices X86-64" in subprocess.check_output(["readelf","-h",str(dest)],text=True)
+    assert "/lib/ld-linux-x86-64.so.2" in subprocess.check_output(["readelf","-l",str(dest)],text=True)
+    print("Target ABI verified: x86-64, glibc <= 2.27, MGU loader.")
+    # Keep exact modified corresponding sources beside the CI package.
+    snapshot=root/"local-bube-source"
+    snapshot.mkdir(exist_ok=True)
+    for f in p.iterdir():
+        if f.suffix in (".c",".h"): shutil.copyfile(f,snapshot/f.name)
+    shutil.copyfile(src.parents[1]/"LICENSE",out/"BUBE-COPYING")

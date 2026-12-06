@@ -1,0 +1,5 @@
+M_Tube native decoder derives from Bube ytplay 0.1.16, source revision 00e3c02, GPL.
+Original archive: https://github.com/Drake1804/bube-releases/releases/download/catalog/bube-source-00e3c02.tar.gz
+SHA-256: feec375d27f8bba7e21ff99594a5ab0ea6f5023c6baceb08f04278636fb16f5a
+Corresponding sources: third_party/bube-review/native/ytplay and tools/build-bube-target.py in https://github.com/nunovelasco-creator/M_Tube/tree/integration/bube-source-v1.
+Changes: app-owned loopback relay only; no root mode, audio helper, remote log shipping, local-file mode or premature-stream retries. Build with GCC in Ubuntu 18.04.

@@ -28,11 +28,14 @@ with tarfile.open(out / appname, "r:gz") as t:
     assert pkg["mguHmi"] == ["ID7"] and pkg["mguInternet"] is True
     assert "package/" + pkg["main"] in names
     assert "package/rhmiData/application.json" in names
-    assert "package/javascript/bube-ring-port.js" in names
+    assert 'package/javascript/bube-ring-port.js' in names
+    assert 'package/javascript/bube-installed-engine.js' in names
+    assert 'package/javascript/bube-native-clock.js' in names
 
 toolroot = root / "native/m-tube-player"
 tool = json.loads((toolroot / "component.json").read_text())
-assert tool["id"] == "m-tube-player"
+assert tool['id'] == 'm-tube-player' and tool['version'] == '0.1.4'
+assert any(f['path'] == 'm-tube-ytplay' for f in tool['files'])
 assert tool["units"] == [] and tool["enable"] == [] and tool["restart"] == []
 assert repo["apps"]["requires"][tool["id"]] == tool["version"]
 toolname = f'{tool["id"]}@{tool["version"]}.tgz'
@@ -62,7 +65,7 @@ if icon.is_file() and icon.stat().st_size <= 128 * 1024:
     iconfields = {"icon": "m_tube.png", "iconSha256": hashlib.sha256(icon.read_bytes()).hexdigest()}
 catalog = {"schema": 2, "components": [
     {"id": app["id"], "kind": "app", "title": "M_Tube (validation candidate)",
-     "description": "ID7 interface and existing player path; Bube native decoder integration not active. Stationary validation only.",
+     "description": "ID7 Bube-derived video decoder with BMW native AAC route. Stationary vehicle validation only.",
      "version": app["version"], "mguHmi": ["ID7"], "uninstallable": True,
      "requires": repo["apps"]["requires"], "artifact": artifact(appname), **iconfields},
     {"id": tool["id"], "kind": "tool", "title": tool["title"], "description": tool["description"],
@@ -71,9 +74,9 @@ catalog = {"schema": 2, "components": [
 ]}
 (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
 (out / "READ-ME-FIRST.txt").write_text("""M_Tube V1.0.0 — local validation candidate
-NOT a public release, NOT the completed Bube integration.
+NOT a public release. Integrated engine candidate; vehicle playback unverified.
 The OAP package omits BMW's SDK. The MGU Store supplies it from stock firmware.
-The included player is the existing M_Tube component (no new privileged Bube service).
+The included player launches the Bube-derived decoder as an app-owned process; no privileged service.
 The original Bube decoder has passed a separate local HTTPS bench test.
 This candidate does not prove live YouTube playback or native Android Auto focus.
 Use only for stationary vehicle validation; do not install if the Store reports

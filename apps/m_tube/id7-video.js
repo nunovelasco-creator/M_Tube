@@ -13,6 +13,7 @@ function create(o){
    if((expected&&g!==expected)||!g||g.ready!==true||g.native!==true||g.onScreen!==true||g.front!==true||!g.info||
       g.info.frontGate!==true||g.info.video!==true||typeof g.dropVideo!=='function')return 'video-renderer-unavailable';
    if(o.audioAllowed()!==true)return 'audio-route-unavailable';
+   if(o.bubeEngine&&typeof o.bubeEngine.available==='function'&&!o.bubeEngine.available())return 'bube-runtime-unavailable';
    return '';
   }catch(e){return 'video-display-revoked';}
  }

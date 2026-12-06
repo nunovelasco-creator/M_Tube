@@ -30,7 +30,7 @@ function start(o){
    check();await cmd('sound off');check();
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});
    const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
-   audio=o.openAudio({allowed:audioAllowed,position:startAt});
+   audio=o.openAudio({allowed:audioAllowed,position:startAt,source:decoder.source});
    if(!audio||typeof audio.stop!=='function'||!audio.done||typeof audio.position!=='function'||typeof audio.duration!=='function'||typeof audio.ownsAudioFocus!=='function')throw Error('bube-audio-contract');
    Promise.resolve(audio.done).then(r=>stop(r&&r.reason||'bube-audio-ended'),()=>stop('bube-audio-output-failed'));
    const deadline=Date.now()+MAX_START;
@@ -41,7 +41,7 @@ function start(o){
    await cmd('play '+o.id+' '+position().toFixed(3));lastSeek=Date.now();
    let lastGood=Date.now();
    while(!stopped){
-    check();const raw=await cmd('status');if(stopped)break;check();
+    check();const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();

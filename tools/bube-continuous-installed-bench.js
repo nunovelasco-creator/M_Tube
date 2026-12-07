@@ -10,14 +10,23 @@ async function main(){
  const pictureData=fs.readFileSync(clip),soundData=fs.readFileSync(audio),fake=path.resolve('third_party/bube-review/native/ytplay/build/host/libfakeasound.so');
  assert(pictureData.length>1000000&&soundData.length>500000,'separate fixtures large enough to exercise progressive delivery');
  const rateAudio=32*1024,rateVideo=296*1024;
- let display=true,lease=true,release=0,opens=0,h,requests=0;const completed=new Set();
+ let display=true,release=0,opens=0,h,requests=0,connections=[];const completed=new Set();
  const transport={get(opts,receive){assert(opts.rejectUnauthorized);assert.equal(opts.hostname,'fixture.googlevideo.com');requests++;
   const req=new EventEmitter();let timer,res,destroyed=false;req.setTimeout=()=>{};req.destroy=()=>{if(destroyed)return;destroyed=true;clearTimeout(timer);if(res)res.destroy();req.emit('close');};
   process.nextTick(()=>{if(destroyed)return;const s=res=new stream.PassThrough(),range=opts.headers.Range,start=range?Number(range.slice(6).split('-')[0]):0,key=opts.path.includes('a=1')?'audio':'video',data=key==='audio'?soundData:pictureData,b=data.slice(start),rate=key==='audio'?rateAudio:rateVideo,step=Math.floor(rate/10);s.statusCode=range?206:200;s.headers={'content-type':key==='audio'?'audio/mp4':'video/mp4','content-length':String(b.length)};if(range)s.headers['content-range']='bytes '+start+'-'+(data.length-1)+'/'+data.length;receive(s);
    let pos=0;function pump(){if(destroyed||s.destroyed)return;if(pos>=b.length){if(start===0)completed.add(key);s.end();return;}const end=Math.min(b.length,pos+step),ok=s.write(b.subarray(pos,end));pos=end;if(ok)timer=setTimeout(pump,100);else s.once('drain',()=>{if(!destroyed)timer=setTimeout(pump,100);});}pump();s.once('end',()=>req.emit('close'));});return req;
  }};
+ const route=require('../apps/m_tube/carlife-pcm-lease').create({qualified:true,permitted:()=>true,sig:{
+   proxy:async()=>({getValue:async()=>connections.slice(),shutdown:async()=>{}}),
+   call:async(p,m,a)=>{if(m==='getListMainSources')return [{name:'CarLifeMedia',sourceID:287,availability:1}];
+    if(m==='getListMainSinks')return [{name:'MediaSink_Front',sinkID:1024,availability:1}];
+    if(m==='connect'){opens++;connections=[{mainConnectionID:41,sourceID:287,sinkID:1024,connectionState:2}];return {amError:0,mainConnectionID:41};}
+    if(m==='disconnect'){assert.equal(a.mainConnectionID,41);connections=[];release++;return {amError:0};}
+    throw Error('unexpected operation');
+   }
+ }});
  const e=engine.create({bench:true,continuous:true,binary:path.resolve('local-bube-continuous/m-tube-ytplay'),audioHelper:path.resolve('local-bube-continuous/m-tube-ytaudio'),root,tempRoot:root,shmRoot:root,
-  audioRoute:{verified:true,async acquire(){opens++;return {device:'plug:smartx:CarLifeMedia_CF_48_STEREO',owns:()=>lease,release:async()=>{release++;}};}},
+  audioRoute:route,
   benchEnvironment:{YTAUDIO_ALSA_LIB:fake,FAKE_ALSA_PCM:pcm,FAKE_ALSA_LOG:path.join(root,'alsa.log')},
   dependencies:{python:'/usr/bin/python3',ffmpeg:'/usr/bin/ffmpeg',qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
   resolve(media,kind,opts){assert.equal(media,id);assert.equal(kind,'av');assert(opts.bubeApi);return {promise:Promise.resolve({id,url:'https://fixture.googlevideo.com/videoplayback?v=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?a=1',width:320,height:180,fps:25,duration:90}),cancel(){}};}

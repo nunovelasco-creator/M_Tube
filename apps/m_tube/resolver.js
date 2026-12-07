@@ -40,10 +40,10 @@ function chooseAudio(v,id){
  const list=Array.isArray(v.formats)?v.formats:[v],limit=require('./audio-spool').MAX_BYTES;
  const usable=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='m4a'&&f.vcodec==='none'&&/^(?:mp4a|aac)/.test(f.acodec||'')&&(!Number.isFinite(f.filesize)||(f.filesize>0&&f.filesize<=limit))&&(!Number.isFinite(f.filesize_approx)||f.filesize_approx<=limit));
  usable.sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
- for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
+ for(const f of usable){try{const u=streamURL(f.url),size=Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;return {id:id,audio:u,audioUrl:u,audioFormat:'m4a',bytes:size,duration:Number(v.duration)||0,audioBitrate:Number(f.abr)||undefined,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
  const muxed=list.filter(f=>f&&!f.has_drm&&f.protocol==='https'&&f.ext==='mp4'&&codec(f)&&/^(?:mp4a|aac)/.test(f.acodec||''));
  muxed.sort((a,b)=>(Number(a.filesize||a.filesize_approx)||Infinity)-(Number(b.filesize||b.filesize_approx)||Infinity)||(Number(a.height)||0)-(Number(b.height)||0));
- for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
+ for(const f of muxed){try{const u=streamURL(f.url);return {id:id,audio:u,audioUrl:u,audioFormat:'mp4',muxed:true,duration:Number(v.duration)||0,userAgent:agent(v,f),availableAt:availability(v,[f])};}catch(e){}}
  throw Error('No compatible unprotected AAC audio stream');
 }
 function qualityLimit(q){const n=Number(q);return [360,480,720,1080,1440,2160].indexOf(n)>=0?n:2160;}
@@ -92,7 +92,7 @@ function shape(payload,id,kind,quality){
  const bytes=f=>Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;
  if(kind==='audio'&&list.length===1&&(audio(list[0])||mux(list[0]))){
   const f=list[0],u=streamURL(f.url);
-  return {id,duration:payload.duration,audio:u,audioUrl:u,audioFormat:f.ext,bytes:audio(f)?bytes(f):undefined,muxed:mux(f),userAgent:agent(payload,f),availableAt:availability(payload,[f])};
+  return {id,duration:payload.duration,audio:u,audioUrl:u,audioFormat:f.ext,bytes:audio(f)?bytes(f):undefined,audioBitrate:audio(f)?bitrate(f,true):undefined,muxed:mux(f),userAgent:agent(payload,f),availableAt:availability(payload,[f])};
  }
  if(kind==='av'){
   if(list.length===1&&mux(list[0]))return meta(list[0],list[0]);

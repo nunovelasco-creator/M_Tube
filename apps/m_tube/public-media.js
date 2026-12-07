@@ -71,7 +71,7 @@ function selectAudio(html,id){
  // Only an already supplied, unencrypted, AAC audio-only URL; no deciphering or fallback identity.
  const candidates=a.filter(f=>f&&typeof f.url==='string'&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&typeof f.mimeType==='string'&&/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&/^\d+$/.test(String(f.contentLength||''))&&Number(f.contentLength)>0&&Number(f.contentLength)<=require('./audio-spool').MAX_BYTES);
  candidates.sort((a,b)=>(Number(b.bitrate)||0)-(Number(a.bitrate)||0));
- for(const f of candidates){try{return {id:id,audio:mediaUrl(f.url),audioUrl:mediaUrl(f.url),audioFormat:'m4a',bytes:Number(f.contentLength)};}catch(e){}}
+ for(const f of candidates){try{return {id:id,audio:mediaUrl(f.url),audioUrl:mediaUrl(f.url),audioFormat:'m4a',bytes:Number(f.contentLength),duration:Number(p.videoDetails&&p.videoDetails.lengthSeconds)||0,audioBitrate:Number(f.bitrate)>0?Number(f.bitrate)/1000:undefined};}catch(e){}}
  throw Error('No compatible unprotected public audio format');
 }
 // Prefer a single muxed stream (H.264/AAC) so audio and video share a media timeline.

@@ -34,6 +34,7 @@ function start(o){
  }
  function report(force){
   const now=Date.now();if(!force&&now-lastReport<1000)return;lastReport=now;
+  if(accepted>0&&firstAt&&now-firstAt>=5000&&!report.sampled){report.sampled=true;measure();}
   if(accepted>0&&firstAt&&now-firstAt>=15000&&total<Math.max(1,declared||expected||0)){const p=progress();if(p.etaSeconds!==null&&p.etaSeconds>180&&!report.slow){report.slow=true;trace('AUDIO_SLOW_TRANSFER','INFO');measure();}}
   if(o.onProgress)try{o.onProgress(progress());}catch(e){}
  }

@@ -5,7 +5,7 @@ const v={url,protocol:'https',ext:'mp4',vcodec:'avc1',acodec:'none',width:1280,h
 const a={url:url+'&a=1',protocol:'https',ext:'m4a',vcodec:'none',acodec:'mp4a.40.2',filesize:900,abr:128,available_at:123,http_headers:{'User-Agent':'Fixture'}};
 const payload=(formats,extra)=>Object.assign({id,duration:20,formats},extra);
 const audio=r.shape(payload([a]),id,'audio');
-assert.equal(audio.audioFormat,'m4a');assert.equal(audio.audioUrl,a.url);assert.equal(audio.bytes,900);assert.equal(audio.duration,20);assert.equal(audio.availableAt,123);assert.equal(audio.userAgent,'Fixture');
+assert.equal(audio.audioFormat,'m4a');assert.equal(audio.audioUrl,a.url);assert.equal(audio.bytes,900);assert.equal(audio.duration,20);assert.equal(audio.audioBitrate,128);const legacy=r.chooseAudio(payload([a]),id);assert.equal(legacy.duration,20);assert.equal(legacy.audioBitrate,128);assert.equal(audio.availableAt,123);assert.equal(audio.userAgent,'Fixture');
 const pair=r.shape(payload([v,a]),id,'av',720);
 assert.equal(pair.codec,'h264');assert.equal(pair.audioUrl,a.url);assert.equal(pair.bytes,900);assert.equal(pair.availableAt,123);
 const mux={...v,acodec:'mp4a.40.2'};

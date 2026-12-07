@@ -29,6 +29,9 @@ jobs:
           node tests/hud-alignment.js
           node tests/wheel-native-binding.js
           node tests/audio-route-diagnostics.js
+          node tests/carlife-pcm-lease.js
+          node tests/resolver-shape-contract.js
+          node tools/compare-audio-consumers.js
           node tests/oap-aac-head.js
           node tests/aac-normalization.js
       - name: Validate licence metadata inside the offline build

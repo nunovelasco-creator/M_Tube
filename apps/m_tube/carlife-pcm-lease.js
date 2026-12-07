@@ -1,0 +1,52 @@
+'use strict';
+// Candidate adapter. Qualification and authorization must come from the
+// platform, not the mere existence of a matching source or a binary.
+const DEVICE='plug:smartx:CarLifeMedia_CF_48_STEREO';
+const AM='org.genivi.am.commandinterface.CommandControl';
+function id(n){return Number.isInteger(n)&&n>=0&&n<=65535;}
+function rows(reply,keys){if(Array.isArray(reply)&&reply.length<=256)return reply;if(!reply||reply.amError!==undefined&&reply.amError!==0&&reply.amError!=='E_OK')throw Error('bube-audio-route-unavailable');for(const k of keys)if(Array.isArray(reply[k])&&reply[k].length<=256)return reply[k];throw Error('bube-audio-route-unavailable');}
+function avail(r){const a=r.availability;return [1,'A_AVAILABLE'].includes(a&&typeof a==='object'?a.availability:a);}
+function live(r){return ![4,'CS_DISCONNECTED'].includes(r.connectionState);}
+function create(o){
+ if(!o||o.qualified!==true||typeof o.permitted!=='function'||!o.sig)return null;
+ let busy=false;
+ async function acquire(spec){
+  if(busy||!spec||typeof spec.allowed!=='function'||spec.usage!=='music')throw Error('bube-audio-route-unavailable');
+  const permitted=()=>{try{return o.permitted()===true&&spec.allowed()===true;}catch(e){return false;}};
+  if(!permitted())throw Error('bube-audio-route-unavailable');
+  busy=true;let p,src,dst,conn=null,timer=null,stamp=0,closed=false,checking=false,lost=false,cleanup;
+  const call=(m,a)=>o.sig.call(p,m,a||{},2000);
+  const check=()=>{if(closed||!permitted())throw Error('bube-audio-route-unavailable');};
+  async function current(){let v;
+   if(p&&typeof p.getValue==='function')try{v=rows(await p.getValue('listOfMainConnections',1200),['listOfMainConnections','listConnections','listMainConnections']);}catch(e){}
+   if(!v)v=rows(await call('getListMainConnections'),['listOfMainConnections','listConnections','listMainConnections']);
+   if(v.some(r=>!r||!id(r.sourceID)||!id(r.sinkID)||!id(r.mainConnectionID)||r.connectionState===undefined))throw Error('bube-audio-route-unavailable');return v;
+  }
+  const same=r=>r.mainConnectionID===conn&&r.sourceID===src&&r.sinkID===dst;
+  const connected=r=>same(r)&&[2,'CS_CONNECTED'].includes(r.connectionState);
+  const foreign=rs=>rs.some(r=>live(r)&&!same(r)&&(r.sourceID===src||r.sinkID===dst));
+  function owns(){return !closed&&!lost&&permitted()&&conn!==null&&stamp>0&&Date.now()-stamp<1500;}
+  function release(){if(cleanup)return cleanup;closed=true;stamp=0;clearInterval(timer);
+   cleanup=(async()=>{try{if(p&&conn!==null&&!lost){const rs=await current();if(rs.some(same)){await call('disconnect',{mainConnectionID:conn});}}}finally{if(p&&typeof p.shutdown==='function')await Promise.resolve(p.shutdown()).catch(()=>{});busy=false;}})();return cleanup;
+  }
+  async function poll(){if(checking||closed)return;checking=true;try{if(!permitted()){stamp=0;return;}const rs=await current();if(!rs.some(connected)||foreign(rs)){stamp=0;if(!rs.some(same))lost=true;return;}stamp=Date.now();}catch(e){stamp=0;}finally{checking=false;}}
+  try{
+   p=await o.sig.proxy(AM,'1');check();
+   const sources=rows(await call('getListMainSources'),['listMainSources']);check();const sinks=rows(await call('getListMainSinks'),['listMainSinks']);check();
+   const ss=sources.filter(r=>r&&r.name==='CarLifeMedia'),ds=sinks.filter(r=>r&&/^mediasink.?front$/i.test(r.name||''));
+   if(ss.length!==1||ds.length!==1||!id(ss[0].sourceID)||!id(ds[0].sinkID)||!avail(ss[0])||!avail(ds[0]))throw Error('bube-audio-route-unavailable');
+   src=ss[0].sourceID;dst=ds[0].sinkID;
+   if(sources.filter(r=>r&&r.sourceID===src).length!==1||sinks.filter(r=>r&&r.sinkID===dst).length!==1||foreign(await current()))throw Error('bube-audio-route-unavailable');check();
+   const r=await call('connect',{sourceID:src,sinkID:dst});
+   if(!r||![0,'E_OK'].includes(r.amError)||!id(r.mainConnectionID))throw Error('bube-audio-route-unavailable');
+   conn=r.mainConnectionID;check();
+   for(let i=0;i<20;i++){const rs=await current();check();if(rs.some(x=>x.mainConnectionID===conn&&!same(x))){lost=true;throw Error('bube-audio-route-unavailable');}
+    if(foreign(rs))throw Error('bube-audio-route-unavailable');
+    if(rs.some(connected)){stamp=Date.now();timer=setInterval(poll,200);return {device:DEVICE,owns,release};}
+    await new Promise(r=>setTimeout(r,150));
+   }throw Error('bube-audio-route-unavailable');
+  }catch(e){await release().catch(()=>{});throw Error('bube-audio-route-unavailable');}
+ }
+ return {verified:true,acquire};
+}
+module.exports={create,DEVICE};

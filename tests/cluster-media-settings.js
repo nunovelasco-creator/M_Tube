@@ -10,8 +10,7 @@ assert.equal(c.content(prefs,'panel',{...session,duration:60}).ratio,.5);
 assert.equal(c.content(prefs,'hud',{...session,duration:60}).duration,60);
 for(const x of [-250,-120,0,120,250])for(const y of [-250,-120,0,120,250])for(const size of ['20%','40%','60%','120%']){
  const r=c.box('hud',{w:800,h:480},{...prefs,hudMediaX:String(x),hudMediaY:String(y),hudMediaSize:size});
- assert(c.hudRectAllowed(r),'HUD upper area or right-side corridor');
- assert(r.y+r.h<=310||r.x>=362,'never intersect the reference speed area');
+ assert(c.hudRectAllowed(r),'card fits full logical HUD scene');
 }
 assert.equal(c.content(prefs,'panel',{...session,item:{...session.item,localProbe:true}}),null);
 assert.equal(c.content(prefs,'panel',{...session,state:'idle'}),null);
@@ -31,12 +30,12 @@ assert(m.valid('hudMediaX','250')&&m.valid('hudMediaY','-250')&&m.valid('hudMedi
 const far=m.values({hudMediaSize:'20%',hudMediaX:'250',hudMediaY:'250'});
 const old=c.box('hud',{w:800,h:480},{...far,hudMediaX:'120',hudMediaY:'120'}),next=c.box('hud',{w:800,h:480},far);
 assert(next.x>old.x&&next.y>old.y,'extended range produces actual diagonal movement at smaller sizes');
-assert.equal(next.y+next.h,378);assert.equal(next.x+next.w,605);
+assert.equal(next.y+next.h,480);assert.equal(next.x+next.w,800);
 const side=c.box('hud',{w:800,h:480},m.values({hudMediaSize:'60%',hudMediaX:'250',hudMediaY:'250'}));
-assert(side.x>=362&&side.y+side.h===378&&side.y>238,'60% card moves below old boundary on the right');
+assert(side.x>=362&&side.y+side.h===480,'60% card reaches bottom right');
 const leftLow=c.box('hud',{w:800,h:480},m.values({hudMediaSize:'60%',hudMediaX:'-250',hudMediaY:'250'}));
-assert(leftLow.y+leftLow.h===310,'left side keeps original speed clearance');
-assert(c.hudOffset(far,'hudMediaY')<250);
+assert(leftLow.x===0&&leftLow.y+leftLow.h===480,'left side reaches bottom left');
+assert(c.hudOffset(far,'hudMediaY')>250);
 assert(m.available('hudMediaSize',{clusterMedia:true}));
 assert(!m.available('hudMediaSize',{}));
 console.log('Cluster/HUD: independent destination and display options; playback-only, bounded placement.');

@@ -22,12 +22,13 @@ const app=createApplication({dir:dir,search:()=>Promise.resolve([clip]),openAudi
  }}});
 function paint(){
  last=display.canvas(1600,520);
- const targets=app.draw(last);
+ const targets=app.draw(last);last.pageController=(step,current)=>app.controller(step,current);
  targets.forEach(t=>last.target(t.x,t.y,t.w,t.h,()=>app.activate(t.id),t.id,10));
  display.present('MAIN_GFX',last,()=>Promise.resolve());
  return targets;
 }
 function knob(v){display._dispatchAppController({frontRotaryEncoderOperation:30,frontRotaryEncoderPushButton:v,frontRotaryEncoderDeflection:0});}
+function tilt(d){display._dispatchAppController({frontRotaryEncoderOperation:30,frontRotaryEncoderPushButton:0,frontRotaryEncoderDeflection:d});}
 function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
 (async()=>{
  assert.deepStrictEqual([display.place.x,display.place.y,display.place.w,display.place.h,display.place.immersive],[0,0,1920,720,true]);
@@ -43,6 +44,9 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-zoom','video-window']);
  assert.deepStrictEqual(draws[draws.length-1],{rect:{x:0,y:0,w:1920,h:720},pos:18});
  assert.strictEqual(last.chrome,null);
+ tilt(1);paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'on');assert.equal(draws[draws.length-1].rect.zoom,true);
+ tilt(2);paint();assert.equal(app.data().prefs.fullscreenZoom,'on','holding upward must not toggle');tilt(0);tilt(7);paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'off');assert(!draws[draws.length-1].rect.zoom);tilt(0);
+ app.move('N');paint();assert.equal(app.data().prefs.fullscreenZoom,'on','fallback controller path');app.move('S');paint();assert.equal(app.data().prefs.fullscreenZoom,'off');
  const z=buttons.find(b=>b.id==='video-zoom');
  // The device only delivers touch inside a renderer claim. Direct _touch calls
  // alone previously hid the fact that the entire zoom button was unclaimed.
@@ -53,7 +57,7 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  const zx=z.x+z.w/2,zy=z.y+z.h/2;assert(ownsPoint(zx,zy));touch(zx,zy);buttons=paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'on');assert.equal(draws[draws.length-1].rect.zoom,true);assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'preferences-v3.json'),'utf8')).fullscreenZoom,'on');
  assert(app.activate('video-zoom'));paint();assert.equal(app.data().prefs.fullscreenZoom,'off');assert(!draws[draws.length-1].rect.zoom);assert(app.activate('video-window'));paint();assert(app.activate('video-window'));paint();display.focusKey='tgt:video-window';
  knob(0);knob(1);buttons=paint();assert(!app.fullScreen());assert.deepStrictEqual(draws[draws.length-1].rect,normal);
- assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');
+ assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');tilt(1);paint();tilt(0);tilt(7);paint();tilt(0);assert(!app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'off','ordinary navigation does not change zoom');
  touch(normal.x+20,normal.y+20);paint();assert(app.fullScreen());
  touch(1599,599);paint();assert(!app.fullScreen(),'touch at far edge exits full-screen');
  assert.strictEqual(opened,1);assert.strictEqual(stopped,0);

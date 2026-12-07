@@ -25,10 +25,10 @@ async function run(){
   dependencies:{python:'/usr/bin/python3',ffmpeg:'/usr/bin/ffmpeg',qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
   resolve(media,kind,opts){resolves++;assert.equal(media,id);assert.equal(kind,'av');assert(opts.allowed());return {promise:Promise.resolve({id,url:video,audioUrl:audio,height:180,width:320,fps:25,duration:5}),cancel(){}};}});
  try{
-  assert(e.available());h=await e.open({id,allowed:()=>active,quality:720});assert.equal(h.source.audioUrl,audio);assert.equal(resolves,1);
+  assert(e.available());h=await e.open({id,allowed:()=>active,quality:720,videoCacheFrames:'36'});assert.equal(h.source.audioUrl,audio);assert.equal(resolves,1);
   assert((await h.command('sound off')).ok);assert((await h.command('play '+id+' 0.000')).ok);
   let s;for(let i=0;i<100;i++){s=await h.command('status');if(s.state==='playing'&&s.frames>2)break;await wait(50);}
-  assert(s.state==='playing'&&s.frames>2,JSON.stringify(s));assert.equal(s.id,id);assert.equal(s.dur,5);
+  assert(s.state==='playing'&&s.frames>2,JSON.stringify(s));assert.equal(s.id,id);assert.equal(s.dur,5);if(process.env.MTUBE_ADAPTIVE_BENCH==='1'){assert.equal(s.cacheMax,36);assert(s.cacheFrames>=12&&s.cacheFrames<=36);assert(s.buffered>=0&&s.buffered<=36/s.fps+.01);console.log('Player 1.2 real decoder status: '+JSON.stringify({frames:s.frames,dropped:s.dropped,buffered:s.buffered,cacheFrames:s.cacheFrames,cacheMax:s.cacheMax}));}
   const rec={videoById:new Map(),setVideo(i,f){this.videoById.set(i,f);}};
   port=ring.create({file:h.file,record:rec,allowed:()=>active,drop(){}});
   assert(port.draw({video(){}},{x:0,y:0,w:640,h:360}));const p=h.file;

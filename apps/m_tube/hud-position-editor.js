@@ -20,7 +20,8 @@ function draw(cv,prefs,v,label,pt){
  fill(116,320,236,48,'#713c42');
  label(pt?'Velocidade BMW':'BMW speed',v.x+120*v.k,v.y+349*v.k,Math.max(10,Math.round(20*v.k)),'#fff0f0');
  const r=rect(prefs);fill(r.x,r.y,r.w,r.h,'#4e98c2');fill(r.x+2,r.y+2,r.w-4,r.h-4,'#193d56');
- label('HUD',v.x+(r.x+5)*v.k,v.y+(r.y+r.h*.65)*v.k,Math.max(8,Math.min(20,Math.round(r.h*v.k*.48))),'#ffffff');
+ const p=Math.max(2,Math.round(r.h*.025)),arm=Math.min(Math.floor(r.h*.25),Math.floor(r.w*.15));
+ if(arm>p){for(const x of [r.x,r.x+r.w-arm])for(const y of [r.y,r.y+r.h-arm]){fill(x,y===r.y?r.y:r.y+r.h-p,arm,p,'#f5f7ff');fill(x===r.x?r.x:r.x+r.w-p,y,p,arm,'#f5f7ff');}const x=r.x+Math.floor(r.w/2),y=r.y+Math.floor(r.h/2);fill(x-arm,y,arm*2,p,'#6ec6ff');fill(x,y-arm,p,arm*2,'#6ec6ff');}
  return r;
 }
 module.exports={viewport,rect,coordinates,begin,drag,draw};

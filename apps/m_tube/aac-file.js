@@ -185,7 +185,7 @@ function start(o){
  }
  const done=(async()=>{
   try{
-   if(o.progressive!==true)trace('OAP_HEAD_DISABLED');
+   if(o.progressive!==true&&o.client!=='ffmpeg')trace('OAP_HEAD_DISABLED');
    else if(o.muxed)trace('OAP_HEAD_MUXED_FALLBACK');
    else if(o.position>0)trace('OAP_HEAD_RESUME_FALLBACK');
    else if(!Number.isFinite(o.sourceDuration)||o.sourceDuration<20)trace('OAP_HEAD_DURATION_FALLBACK');
@@ -212,12 +212,12 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,client:o.client,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
+    request=(o.client==='ffmpeg'?require('./bube-ffmpeg-audio'):spool).start({ffmpeg:o.ffmpeg,url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,client:o.client,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
     let transferResult=null;
     transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
     // Candidate accepts separate clear AAC with complete initial metadata at
     // position zero. Other containers or resume requests keep the proven path.
-    if(o.progressive===true&&typeof o.ffmpeg==='string'&&Number.isFinite(o.sourceDuration)&&o.sourceDuration>=20&&!(o.position>0)){
+    if((o.progressive===true||o.client==='ffmpeg')&&typeof o.ffmpeg==='string'&&Number.isFinite(o.sourceDuration)&&o.sourceDuration>=20&&!(o.position>0)){
      const head=require('./oap-aac-head');
      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      let previous=0,attempts=0,headInfo=null,headFailure=null;
@@ -346,7 +346,7 @@ function start(o){
      try{fs.unlinkSync(headFile);}catch(e){}
     }
     const t=await transferTask;request=null;if(!t.ok)throw t.error;
-    if(!allowed())return {reason};duration=await validate();
+    if(!allowed())return {reason};duration=await validate();if(o.client==='ffmpeg'&&Number.isFinite(o.sourceDuration)&&Math.abs(duration-o.sourceDuration)>Math.max(1.5,o.sourceDuration*.02))throw Error('audio-duration-mismatch');
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }

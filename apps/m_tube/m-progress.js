@@ -9,7 +9,7 @@ function draw(cv,x,y,w,h,ratio,rgba,scheme){
  const bands=Math.min(48,full);
  for(let i=0;i<bands;i++){
   const a=Math.floor(full*i/bands),b=Math.floor(full*(i+1)/bands),t=bands===1?0:i/(bands-1)*2,k=Math.min(1,Math.floor(t)),f=t-k;
-  const c=colors[k].map((v,j)=>Math.round(v+(colors[k+1][j]-v)*f));
+  const c=colors[k].slice(0,3).map((v,j)=>Math.round(v+(colors[k+1][j]-v)*f));
   cv.fillRect(x+a,y,b-a,h,rgba?c.concat(255):'#'+c.map(n=>('0'+n.toString(16)).slice(-2)).join(''));
  }
 }

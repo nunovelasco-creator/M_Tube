@@ -42,7 +42,7 @@ function start(o){
  const done=(async()=>{
   try{
    trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');sourceAt=Date.now();
-   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,preferMuxed:o.preferMuxed===true,preparedSource:o.preparedSource,log:o.log,onSourceReady:source=>{elapsed('VIDEO','BUBE_SOURCE_READY_MS_',sourceAt);startAudio(source);},onProgress:p=>{muxedProgress=Object.assign({},p,{stage:'muxed-transfer'});phase='audio';redraw();}});muxedProgress=null;
+   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,videoCacheFrames:o.videoCacheFrames,preferMuxed:o.preferMuxed===true,preparedSource:o.preparedSource,log:o.log,onSourceReady:source=>{elapsed('VIDEO','BUBE_SOURCE_READY_MS_',sourceAt);startAudio(source);},onProgress:p=>{muxedProgress=Object.assign({},p,{stage:'muxed-transfer'});phase='audio';redraw();}});muxedProgress=null;
    if(!decoder||typeof decoder.command!=='function'||typeof decoder.close!=='function'||typeof decoder.file!=='string')throw Error('bube-engine-contract');
    check();decoderAt=Date.now();elapsed('VIDEO','BUBE_DECODER_OPEN_MS_',sourceAt);await cmd('sound off');check();
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});

@@ -35,20 +35,49 @@ function generate(w,h,key){
  }
  return rgba;
 }
+// The installed renderer accepts picture textures up to 1024 pixels per side.
+// Keep the original aspect ratio and split large pictures into seamless tiles.
+const MAX_SIDE=1024;
+function fit(x,y,w,h,sw,sh){
+ if(![x,y,w,h,sw,sh].every(Number.isFinite)||w<=0||h<=0||sw<=0||sh<=0)return null;
+ const scale=Math.min(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+ return {x:x+(w-dw)/2,y:y+(h-dh)/2,w:dw,h:dh};
+}
+function tiles(data,w,h){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||data.length!==w*h*4)throw Error('Invalid wallpaper pixels');
+ const result=[],cols=Math.ceil(w/MAX_SIDE),rows=Math.ceil(h/MAX_SIDE);
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=Math.floor(col*w/cols),y=Math.floor(row*h/rows),tw=Math.floor((col+1)*w/cols)-x,th=Math.floor((row+1)*h/rows)-y;
+  let pixels=data;
+  if(tw!==w||th!==h){pixels=Buffer.alloc(tw*th*4);for(let j=0;j<th;j++)pixels.set(data.subarray(((y+j)*w+x)*4,((y+j)*w+x+tw)*4),j*tw*4);}
+  result.push({x,y,w:tw,h:th,data:pixels});
+ }
+ return result;
+}
 function create(record,drop){
  const cache=new Map();
- function remove(key){const id=cache.get(key);if(id===undefined)return;cache.delete(key);record.imageById.delete(id);if(drop)try{drop(id);}catch(e){}}
- function render(cv,key,x,y,w,h,preview){if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.image!=='function'&&typeof cv.nativeImage!=='function')return false;
-  key=style(key);const cacheKey=(preview?'preview:':'full:')+key;let id=cache.get(cacheKey);
-  if(id===undefined){
+ function remove(key){const entry=cache.get(key);if(!entry)return;cache.delete(key);for(const t of entry.tiles){record.imageById.delete(t.id);if(drop)try{drop(t.id);}catch(e){}}}
+ function render(cv,key,x,y,w,h,preview){
+  if(!record||!record.imageById||typeof record.setImage!=='function'||typeof cv.image!=='function'&&typeof cv.nativeImage!=='function')return false;
+  key=style(key);const cacheKey=(preview?'preview:':'full:')+key;let entry=cache.get(cacheKey);
+  if(!entry){
    if(!preview)Array.from(cache.keys()).filter(k=>k.indexOf('full:')===0).forEach(remove);
-   id=0x43415242;while(record.imageById.has(id))id=(id+1)>>>0;
-   const photo=key==='m-dashboard'&&hasPhoto();
-   const W=preview?320:photo?1600:800,H=preview?120:photo?600:300;
-   try{record.setImage(id,W,H,generate(W,H,key));cache.set(cacheKey,id);}catch(e){return false;}
+   const photo=key==='m-dashboard'&&hasPhoto(),W=preview?320:photo?1600:800,H=preview?120:photo?600:300;
+   entry={w:W,h:H,tiles:[]};
+   try{
+    for(const t of tiles(generate(W,H,key),W,H)){
+     let id=0x43415242;while(record.imageById.has(id))id=(id+1)>>>0;
+     entry.tiles.push({id,x:t.x,y:t.y,w:t.w,h:t.h});
+     record.setImage(id,t.w,t.h,t.data);
+    }
+    cache.set(cacheKey,entry);
+   }catch(e){cache.set(cacheKey,entry);remove(cacheKey);return false;}
   }
-  (cv.image||cv.nativeImage).call(cv,id,x,y,w,h);return true;
+  const r=fit(x,y,w,h,entry.w,entry.h);if(!r)return false;
+  const draw=cv.image||cv.nativeImage;
+  for(const t of entry.tiles)draw.call(cv,t.id,r.x+t.x*r.w/entry.w,r.y+t.y*r.h/entry.h,t.w*r.w/entry.w,t.h*r.h/entry.h);
+  return true;
  }
- return {draw:(cv,w,h,key)=>render(cv,key,0,0,w,h,false),preview:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,true),close:()=>Array.from(cache.keys()).forEach(remove)};
+ return {draw:(cv,w,h,key)=>render(cv,key,0,0,w,h,false),wallpaper:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,false),preview:(cv,key,x,y,w,h)=>render(cv,key,x,y,w,h,true),close:()=>Array.from(cache.keys()).forEach(remove)};
 }
-module.exports={styles:styles,generate:generate,create:create,hasPhoto:hasPhoto};
+module.exports={styles,generate,create,hasPhoto,fit,tiles,MAX_SIDE};

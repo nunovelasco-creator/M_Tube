@@ -205,7 +205,7 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update('transfer',p)});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
     let transferResult=null;
     transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
     // Candidate accepts separate clear AAC with complete initial metadata at

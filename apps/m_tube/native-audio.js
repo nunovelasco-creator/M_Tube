@@ -9,9 +9,11 @@ function startNativeAudio(o){
  if(!o.sig||typeof o.allowed!=='function'||typeof o.audioOnly!=='function'||o.allowed()!==true)throw Error('Native audio authorization required');
  const root=fs.realpathSync(o.root),file=fs.realpathSync(o.file),rel=path.relative(root,file);
  if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)||!fs.statSync(file).isFile()||o.audioOnly(file)!==true)throw Error('Validated audio-only file required');
- let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null,focusAt=0;
+ let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null,focusAt=0,sourceID=null,sinkID=null;
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
- const connected=c=>c&&c.mainConnectionID===conn&&(c.connectionState==='CS_CONNECTED'||c.connectionState===2);
+ const same=c=>c&&conn!==null&&c.mainConnectionID===conn&&c.sourceID===sourceID&&c.sinkID===sinkID;
+ const connected=c=>same(c)&&(c.connectionState==='CS_CONNECTED'||c.connectionState===2);
+ const occupied=(rows,src)=>rows.some(c=>c&&c.sourceID===src&&c.connectionState!==4&&c.connectionState!=='CS_DISCONNECTED');
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function position(){if(stopped||!clock)return null;const age=Date.now()-clock.at;return age>=0&&age<=1000?(clock.ms+age)/1000:null;}
  const done=new Promise(resolve=>{finish=resolve;});
@@ -55,8 +57,25 @@ function startNativeAudio(o){
  async function release(){
   if(cleanup)return cleanup;
   cleanup=(async()=>{
-   if(mp&&playRequested&&conn!==null){try{const current=await connections();if(current.some(connected)){await call(mp,'sendButtonEvent',{button:'PAUSE',action:'PRESS'});await call(mp,'sendButtonEvent',{button:'PAUSE',action:'RELEASE'});}}catch(e){}}
-   if(am&&conn!==null){const c=conn;conn=null;try{await call(am,'disconnect',{mainConnectionID:c});}catch(e){reason='release-error';}}
+   if(am&&conn!==null){
+    try{
+     if((await connections()).some(connected)&&mp&&playRequested){
+      try{await call(mp,'sendButtonEvent',{button:'PAUSE',action:'PRESS'});await call(mp,'sendButtonEvent',{button:'PAUSE',action:'RELEASE'});}catch(e){}
+     }
+     if((await connections()).some(same)){
+      const answer=await call(am,'disconnect',{mainConnectionID:conn});
+      if(answer&&answer.amError!==undefined&&answer.amError!==0&&answer.amError!=='E_OK')throw Error('disconnect rejected');
+      const until=Date.now()+5000;
+      for(;;){
+       const rows=await connections();
+       if(!rows.some(c=>same(c)&&c.connectionState!==4&&c.connectionState!=='CS_DISCONNECTED')){trace('OAP_RELEASE_CONFIRMED');break;}
+       if(Date.now()>until){trace('OAP_RELEASE_PENDING','ERROR');break;}
+       await wait(200);
+      }
+     }
+    }catch(e){trace('OAP_RELEASE_UNVERIFIED','ERROR');}
+    finally{conn=null;focusAt=0;}
+   }
    if(watch)clearInterval(watch);watch=null;
    for(const p of [mp,am]){if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
   })();return cleanup;
@@ -66,8 +85,16 @@ function startNativeAudio(o){
  async function run(){
   try{
    check();am=await o.sig.proxy(AM,'1');check();await readyProxy(am);check();
-   const route=await discoverRoute();check();trace('OAP_ROUTE_READY');
-   if(route.current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
+   const route=await discoverRoute();check();sourceID=route.src;sinkID=route.sink;trace('OAP_ROUTE_READY');
+   async function awaitFree(current){
+    const until=Date.now()+5000;
+    while(occupied(current,route.src)){
+     check();
+     if(Date.now()>until)throw Error('OAP audio already owned by another session');
+     await wait(200);check();current=await connections();
+    }
+   }
+   await awaitFree(route.current);check();
    mp=await o.sig.proxy(MP,'OapGenericMedia');check();await readyProxy(mp);check();
    const connect=()=>call(am,'connect',{sourceID:route.src,sinkID:route.sink});
    let answer=await connect();
@@ -76,7 +103,7 @@ function startNativeAudio(o){
    if(answer&&(answer.amError==='E_NOT_POSSIBLE'||answer.amError===7)){
     check();await wait(1000);check();
     const current=await connections();check();
-    if(current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
+    await awaitFree(current);check();
     answer=await connect();
    }
    if(!answer||(answer.amError!==undefined&&answer.amError!==0&&answer.amError!=='E_OK')||!id(answer.mainConnectionID))throw Error('Audio manager refused connection');
@@ -96,7 +123,7 @@ function startNativeAudio(o){
      try{
       const current=await connections();
       if(stopped)return;
-      if(!current.some(c=>c.mainConnectionID===conn)){conn=null;clock=null;stopped=true;reason='audio-focus-lost';return;}
+      if(!current.some(same)){conn=null;clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(!current.some(connected)){clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(mp&&typeof mp.getValue==='function'){
        const v=JSON.stringify(await mp.getValue('playerState',3000));if(stopped)return;

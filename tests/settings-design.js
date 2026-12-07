@@ -31,6 +31,7 @@ assert(text.includes('Versão instalada'));
 assert(!targets.includes('option-version'));
 assert(targets.includes('option-audioProbe'));ui.activate('option-audioProbe');
 assert.deepStrictEqual(calls,['font','audioProbe']);
+assert(targets.includes('option-userManual'));ui.activate('option-userManual');targets=frame({},ui);assert(text.includes('Primeiros passos'));assert(targets.includes('manual-next'));ui.activate('manual-next');frame({},ui);assert(text.includes('Ecrã inteiro e zoom'));ui.activate('manual-close');frame({},ui);
 data.capabilities.audioProbe=false;
 assert(!frame({},ui).includes('option-audioProbe'));
 console.log('Packaged PT-PT settings, visible focus, native bounds, functional rows and read-only version passed.');

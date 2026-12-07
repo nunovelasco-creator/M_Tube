@@ -28,7 +28,7 @@ function create(o){
     const picture=sample?{w:3,h:3,data:new Uint8Array([37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255])}:!calibrating&&art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
     if(!calibrating&&!track.progress&&!track.showTitle&&!track.showArtist&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
-    const mediaLabel=[track.showTitle===false?null:(track.progress||track.showTitle?track.title:null),track.showArtist===false?null:(track.progress||track.showArtist?track.artist:null),track.progress?track.duration:null,track.progress?Math.floor(track.position):null];
+    const mediaLabel=[track.showTitle===false?null:(track.progress||track.showTitle?track.title:null),track.showArtist===false?null:(track.progress||track.showArtist?track.artist:null),track.progress?track.duration:null,track.progress?Math.floor(track.position):null,track.progress?track.cache:null,track.progressColor,track.bufferColor,track.textColor];
     const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.progress,track.showTitle,track.showArtist,track.textSize,picture&&(sample?0:art.version)]);
     let l=layers[target];
     if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(target);l=null;}

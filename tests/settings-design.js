@@ -38,9 +38,7 @@ console.log('Packaged PT-PT settings, visible focus, native bounds, functional r
 const allCaps={audioProbe:true,region:true,engine:true,provider:true,googleAccount:true,videoQuality:true,clusterMedia:true,mguDiagnostics:true,audioRoutes:true};
 const fullNav=navigation.createNavigation(),fullUI=screen.createScreen({navigation:fullNav,search:()=>{},shutdown:()=>{},option:k=>calls.push(k)});
 fullNav.open('settings');data.capabilities=allCaps;
-let ids=frame({},fullUI);assert(ids.includes('settings-about'),'About must remain on first page with all capabilities');assert(ids.includes('categories-next'),'overflow categories must be reachable');
-const allIds=new Set(ids);assert(fullUI.activate('categories-next'));ids=frame({},fullUI);ids.forEach(x=>allIds.add(x));assert(ids.includes('categories-prev'));
-assert(allIds.has('settings-data'));assert(fullUI.activate('categories-prev'));frame({},fullUI);assert(fullUI.activate('settings-about'));ids=frame({},fullUI);assert(ids.includes('option-audioProbe'));assert(ids.includes('option-mguDiagnostics'));assert(fullUI.activate('back'));frame({},fullUI);assert(fullUI.activate('settings-player'));ids=frame({},fullUI);
+let ids=frame({},fullUI);assert(ids.includes('settings-about'));assert(ids.includes('settings-data'));assert(!ids.includes('categories-next'),'all available folders on one settings page');assert(!ids.some(id=>id.startsWith('option-')));assert(fullUI.activate('settings-about'));ids=frame({},fullUI);assert(ids.includes('option-audioProbe'));assert(ids.includes('option-mguDiagnostics'));assert(fullUI.activate('back'));frame({},fullUI);assert(fullUI.activate('settings-player'));ids=frame({},fullUI);
 assert(ids.includes('option-pcmProgressive'));assert(ids.includes('option-oapProgressive'));assert(ids.includes('option-muxedTrial'));assert.equal(model.values().muxedTrial,'off');assert(fullUI.activate('option-muxedTrial'));assert.equal(calls[calls.length-1],'muxedTrial');
 assert(text.includes('PCM CarLife (teste experimental)'));assert(text.includes('Áudio OAP progressivo (experimental)'));
 assert(fullUI.activate('option-pcmProgressive'));assert.equal(calls[calls.length-1],'pcmProgressive');

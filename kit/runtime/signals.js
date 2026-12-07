@@ -87,23 +87,24 @@ async function watch(iface, instance, handlers, log, opts) {
         // (the poll stopped too: it went on asking a proxy that was shut down)
         res.shutdown = () => { down = true; uncount(); if (poll) { clearInterval(poll); poll = null; } return Promise.resolve().then(() => p.shutdown && p.shutdown()).catch(() => {}); };
         const fields = Object.keys(handlers || {});
-        const fetchAll = () => fields.forEach((f) => {
+        const fetchAll = () => { if (down || opts && opts.notificationsOnly) return; fields.forEach((f) => {
             if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter) {
-                p.getValue(f, 3000).then((v) => handlers[f](v)).catch(() => {});
+                p.getValue(f, 3000).then((v) => {if(!down)handlers[f](v);}).catch(() => {});
             }
-        });
+        }); };
         await nativeTick(() => {
             try { return p.subscribeToAvailability((a) => { res.available = !!a; if (a) setImmediate(fetchAll); }); } catch (e) { return null; /* older binding */ }
         });
         for (const f of fields) {
             try {
-                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => { try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); } } }));
+                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => { if(down)return; try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); } } }));
             } catch (e) {
                 if (log) log.warn('subscribe ' + iface + '.' + f + ': ' + e);
+                if(opts && opts.strictSubscribe) { await res.shutdown(); throw e; }
             }
         }
         if (p.isAvailable && p.isAvailable()) { res.available = true; fetchAll(); }
-        if (opts && opts.pollMs && !down) poll = setInterval(() => { if (res.available) setImmediate(fetchAll); }, opts.pollMs);
+        if (opts && opts.pollMs && !opts.notificationsOnly && !down) poll = setInterval(() => { if (res.available) setImmediate(fetchAll); }, opts.pollMs);
     } catch (e) {
         uncount();
         res.error = String(e);

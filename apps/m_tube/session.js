@@ -59,7 +59,7 @@ function createSession(o){
   const item=queue.set(items,id);
   return request(item,kind||'audio',resume);
  }
- function step(delta){if(closed||!ownsAudioFocus()||!permitted(active.kind))return Promise.resolve(false);const kind=active.kind;const next=queue.step(delta);return next?request(next,kind,0):Promise.resolve(false);}
+ function step(delta){if(closed||!ownsAudioFocus()){log('WHEEL','WHEEL_NO_FOCUS','INFO');return Promise.resolve(false);}const kind=active.kind;if(!permitted(kind)){log('WHEEL','WHEEL_PRESENTATION_UNAVAILABLE','INFO');return Promise.resolve(false);}const next=queue.step(delta);if(!next){log('WHEEL','WHEEL_QUEUE_BOUNDARY','INFO');return Promise.resolve(false);}return request(next,kind,0);}
  function ownsAudioFocus(){try{return !!(active&&active.token===revision&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
  // Rendering is a view operation only; no decoder restart or audio renegotiation.
  function drawVideo(cv,rect){

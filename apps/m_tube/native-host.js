@@ -95,6 +95,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  if(ctx.onLayout)ctx.onLayout(()=>{displayPriority.sync();dirty();});
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
+ if(!closed&&!panic)wheel.start().catch(logError);
  visibility(isVisible());displayPriority.sync();
  ctx.loop('MAIN',4,()=>{if(closed||panic){displayPriority.close();return;}displayPriority.sync();if(keyboard||!isVisible()||(ui.hasFocus&&ui.hasFocus('MAIN')!==true))return;if(!kitOwns()&&focused())grab();else release();// The native compositor requires a heartbeat even on a static page.
  const keepAlive=ctx.display&&ctx.display.active('MAIN')===true&&Date.now()-paintedAt>=850;

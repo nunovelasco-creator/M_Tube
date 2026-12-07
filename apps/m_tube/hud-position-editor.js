@@ -12,6 +12,13 @@ function coordinates(prefs,x,y){
  nearest('hudMediaX',x,'x');nearest('hudMediaY',y,'y');
  return {hudMediaX:p.hudMediaX,hudMediaY:p.hudMediaY};
 }
+// Scale both axes in equal percentage steps and retain the card centre where permitted.
+function resize(prefs,step){
+ const r=rect(prefs),pct=k=>{const n=parseFloat(prefs[k]);return Number.isFinite(n)?n:parseFloat(prefs.hudMediaSize)||60;};
+ const w=pct('hudMediaWidth'),h=pct('hudMediaHeight'),d=clamp(step*10,20-Math.min(w,h),120-Math.max(w,h));
+ const sizes={hudMediaWidth:(w+d)+'%',hudMediaHeight:(h+d)+'%'},next={...prefs,...sizes},nr=rect(next);
+ return {...sizes,...coordinates(next,r.x+(r.w-nr.w)/2,r.y+(r.h-nr.h)/2)};
+}
 function begin(prefs,v,x,y){const r=rect(prefs),px=(x-v.x)/v.k,py=(y-v.y)/v.k;if(px<r.x||px>r.x+r.w||py<r.y||py>r.y+r.h)return null;return {dx:px-r.x,dy:py-r.y};}
 function drag(prefs,v,anchor,x,y){return coordinates(prefs,clamp((x-v.x)/v.k-anchor.dx,0,800),clamp((y-v.y)/v.k-anchor.dy,0,480));}
 function draw(cv,prefs,v,label,pt){
@@ -24,4 +31,4 @@ function draw(cv,prefs,v,label,pt){
  if(arm>p){for(const x of [r.x,r.x+r.w-arm])for(const y of [r.y,r.y+r.h-arm]){fill(x,y===r.y?r.y:r.y+r.h-p,arm,p,'#f5f7ff');fill(x===r.x?r.x:r.x+r.w-p,y,p,arm,'#f5f7ff');}const x=r.x+Math.floor(r.w/2),y=r.y+Math.floor(r.h/2);fill(x-arm,y,arm*2,p,'#6ec6ff');fill(x,y-arm,p,arm*2,'#6ec6ff');}
  return r;
 }
-module.exports={viewport,rect,coordinates,begin,drag,draw};
+module.exports={viewport,rect,coordinates,resize,begin,drag,draw};

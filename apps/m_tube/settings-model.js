@@ -799,6 +799,7 @@ const rows={
     ]
   ]
 };
+rows.player.unshift(['muxedTrial','Fonte MP4 combinada (teste)','Combined MP4 source (test)',['off','on'],'off']);
 rows.player.unshift(['pcmProgressive','PCM CarLife (teste experimental)','CarLife PCM (experimental test)',['off','on'],'off']);
 rows.player.unshift(['oapProgressive','Áudio OAP progressivo (experimental)','Progressive OAP audio (experimental)',['off','on'],'off']);
 rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe'],['mguDiagnostics','Diagnóstico MGU (leitura)','MGU diagnostics (read-only)',null,null,'mguDiagnostics']);

@@ -83,3 +83,13 @@ print('Ladder order, fail fast, visitor scope, default fallback and final classi
 assert m.select(dict(info,formats=[dict(v,fps=60),a]),'DemoVideo01',720)['formats'][0]['fps']==60
 assert m.select(dict(info,formats=[dict(v,fps=60),v,a]),'DemoVideo01',720)['formats'][0]['fps']==30
 print('60 fps source accepted if necessary; 30 fps preferred for target.')
+
+# Opt-in combined source uses the provider's original selected URL unchanged.
+combined=dict(v,acodec='mp4a',height=360,filesize=2000000,url=base['url']+'&combined=1')
+trial=m.select(dict(info,formats=[v,a,combined]),'DemoVideo01',720,'av-muxed')
+assert trial['muxedTrial'] and trial['formats'][0]['url']==combined['url']
+assert len(m.select(info,'DemoVideo01',720,'av-muxed')['formats'])==2
+assert not m.select(dict(info,duration=181,formats=[v,a,combined]),'DemoVideo01',720,'av-muxed')['muxedTrial']
+assert not m.select(dict(info,formats=[v,a,dict(combined,filesize=100000000)]),'DemoVideo01',720,'av-muxed')['muxedTrial']
+assert len(m.select(dict(info,formats=[v,a,combined]),'DemoVideo01',720)['formats'])==2
+print('Explicit combined MP4 selection, unchanged URL, ordinary fallback and bounded trial passed.')

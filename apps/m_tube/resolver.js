@@ -95,7 +95,7 @@ function shape(payload,id,kind,quality){
   return {id,duration:payload.duration,audio:u,audioUrl:u,audioFormat:f.ext,bytes:audio(f)?bytes(f):undefined,audioBitrate:audio(f)?bitrate(f,true):undefined,muxed:mux(f),userAgent:agent(payload,f),availableAt:availability(payload,[f])};
  }
  if(kind==='av'){
-  if(list.length===1&&mux(list[0]))return meta(list[0],list[0]);
+  if(list.length===1&&mux(list[0]))return Object.assign(meta(list[0],list[0]),{muxedBytes:bytes(list[0]),muxedTrial:payload.muxedTrial===true&&payload.duration<=180&&['filesize','filesize_approx'].every(k=>list[0][k]==null||Number.isFinite(list[0][k])&&list[0][k]>0&&list[0][k]<=limit)});
   if(list.length===2&&picture(list[0])&&list[0].acodec==='none'&&audio(list[1]))return Object.assign(meta(list[0],list[1]),{bytes:bytes(list[1])});
  }
  throw Error('No compatible unprotected picture and AAC stream');
@@ -137,7 +137,7 @@ function resolve(id,o){
    const cached=!precompiled&&typeof o.root==='string'&&path.isAbsolute(o.root);
    if(precompiled)trace('RESOLVER_PRECOMPILED','INFO');
    const args=(cached?[path.join(__dirname,'resolver-launch.py'),archive,o.root]:[archive]).concat(['--ignore-config',...cache,'--no-plugin-dirs','--no-cookies','--no-cookies-from-browser','--no-playlist','--no-warnings','--no-progress','--skip-download','--no-check-formats','--dump-single-json','--no-remote-components','--no-js-runtimes','--js-runtimes','quickjs:'+d.qjs,'--proxy',address,'--socket-timeout','12','--retries','0','--extractor-retries','0','--format',o.kind==='audio'?'bestaudio[ext=m4a][vcodec=none][acodec^=mp4a]/best[ext=mp4][vcodec^=avc1][acodec^=mp4a]':o.kind==='av'?('bestvideo[height<='+qualityLimit(o.quality)+'][vcodec~="^(avc1|h264|vp09|vp9|av01|av1)"]+bestaudio[ext=m4a][acodec^=mp4a]/best[ext=mp4][height<='+qualityLimit(o.quality)+'][vcodec^=avc1][acodec^=mp4a]'):'best[ext=mp4][height<=720][vcodec^=avc1][acodec^=mp4a]','--','https://www.youtube.com/watch?v='+id]);
-   if(o.bubeApi===true){args.splice(0,args.length,path.join(__dirname,'bube-authorized-resolver.py'),archive,address,d.qjs,id,String(Math.min(720,qualityLimit(o.quality))),o.kind==='audio'?'audio':'av',typeof o.root==='string'&&path.isAbsolute(o.root)?o.root:'');}
+   if(o.bubeApi===true){args.splice(0,args.length,path.join(__dirname,'bube-authorized-resolver.py'),archive,address,d.qjs,id,String(Math.min(720,qualityLimit(o.quality))),o.kind==='audio'?'audio':o.preferMuxed===true?'av-muxed':'av',typeof o.root==='string'&&path.isAbsolute(o.root)?o.root:'');}
    const env={PATH:'/usr/bin:/bin',HOME:o.root||'/tmp',SSL_CERT_FILE:d.ca,PYTHONNOUSERSITE:'1',LANG:'C.UTF-8'};
    proc=(o.execFile||child.execFile)(d.python,args,{env:env,timeout:90000,maxBuffer:2*1024*1024,killSignal:'SIGKILL'},(err,stdout,stderr)=>{
     proc=null;if(closed)return;

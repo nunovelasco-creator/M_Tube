@@ -193,13 +193,20 @@ function start(o){
    if(o.muxed){
     update('remux');trace('AAC_REMUX_START');
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
-    const remote=require('./media-relay');
-    relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
-    const url=await relay.ready;if(!allowed())return {reason:reason};
+    let url;
+    if(o.muxedLocalUrl!==undefined){
+     if(typeof o.muxedLocalUrl!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/[0-9a-f]{48}$/.test(o.muxedLocalUrl))throw Error('audio-source-unavailable');
+     url=o.muxedLocalUrl;trace('MUXED_LOCAL_DEMUX');
+    }else{
+     const remote=require('./media-relay');
+     relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
+     url=await relay.ready;
+    }
+    if(!allowed())return {reason:reason};
     await new Promise((resolve,reject)=>{
-     proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-f','mov','-i',url,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs','67108864','-f','mp4',file],{timeout:120000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(e):resolve();});
+     proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','http,tcp,file,pipe','-enable_drefs','0','-use_absolute_path','0','-f','mov','-i',url,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-movflags','+faststart','-fs','67108864','-f','mp4',file],{timeout:120000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(e):resolve();});
     });
-    relay.stop();relay=null;
+    if(relay){relay.stop();relay=null;}
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
     duration=await validate();
     tagFile(file,stagedTags,o.nativeMetadata);

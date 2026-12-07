@@ -14,7 +14,7 @@ function create(o){
  async function open(spec){
   if(busy||!available()||!spec||!/^[-_A-Za-z0-9]{11}$/.test(spec.id)||typeof spec.allowed!=='function'||spec.allowed()!==true)throw Error('bube-runtime-unavailable');
   busy=true;
-  let dir,file,socket,descriptor,child,request,transfer,audioTransfer,lease,monitor,closed=false,exited=false,cleanup;
+  let dir,file,socket,descriptor,child,request,transfer,audioTransfer,muxedCache,lease,monitor,closed=false,exited=false,cleanup;
   const allowed=()=>{try{return !closed&&spec.allowed()===true;}catch(e){return false;}};
   const check=()=>{if(!allowed())throw Error('bube-authorization-lost');};
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -25,6 +25,7 @@ function create(o){
    if(transfer)try{transfer.stop();}catch(e){}
    if(audioTransfer)try{audioTransfer.stop();}catch(e){}
    cleanup=(async()=>{
+    if(muxedCache)try{await muxedCache.stop();}catch(e){}
     if(child&&!exited){try{child.kill('SIGTERM');}catch(e){}for(let i=0;i<30&&!exited;i++)await sleep(50);if(!exited){try{child.kill('SIGKILL');}catch(e){}for(let i=0;i<20&&!exited;i++)await sleep(50);}}
     for(const f of [file,socket,descriptor])if(f)try{fs.unlinkSync(f);}catch(e){}
     if(dir)try{fs.rmdirSync(dir);}catch(e){}
@@ -46,7 +47,8 @@ function create(o){
    monitor=setInterval(()=>{if(!allowed()||(lease&&lease.owns()!==true))close().catch(()=>{});},100);
    const q=Number(spec.quality),cap=q===360||q===480?q:720;
    // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
-   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,bubeApi:continuous||o.bubeApi===true}));
+   const preferMuxed=!continuous&&typeof o.preferMuxed==='function'&&o.preferMuxed()===true;
+   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,preferMuxed,bubeApi:continuous||o.bubeApi===true}));
    const media=await request.promise;request=null;check();
    trace('VIDEO_SOURCE','SOURCE_READY','INFO');
    const metric=(stage,key,n)=>{if(Number.isFinite(n)&&n>0)trace(stage,key+Math.min(999999,Math.round(n)),'INFO');};
@@ -56,7 +58,16 @@ function create(o){
    metric('AUDIO_SOURCE','SOURCE_SIZE_KB_',media.bytes/1024);
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
-   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});const url=await transfer.ready;check();
+   let url;
+   if(preferMuxed&&media.muxed===true&&media.muxedTrial===true){
+    trace('AUDIO_SOURCE','MUXED_TRIAL_SELECTED','INFO');
+    metric('VIDEO_SOURCE','MUXED_HEIGHT_',media.height);
+    muxedCache=require('./muxed-local-cache').start({root,url:media.url,bytes:media.muxedBytes,userAgent:media.userAgent,allowed,transport:o.transport,onProgress:spec.onProgress,log:(code,level)=>trace('AUDIO_SOURCE',code,level)});
+    url=await muxedCache.ready;check();media.muxedLocalUrl=url;
+   }else{
+    if(preferMuxed)trace('AUDIO_SOURCE','MUXED_TRIAL_UNAVAILABLE','INFO');
+    transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});url=await transfer.ready;check();
+   }
    let audioUrl;
    if(continuous){
     const acquired=await route.acquire({allowed,usage:'music',log:code=>trace('AUDIO_ROUTE',code,'INFO')});

@@ -1,7 +1,7 @@
-name: V1.4.9 real source gate and Store publication
+name: V1.5.0 real source gate and Store publication
 on:
   push:
-    branches: [integration/relay-cancel-v149]
+    branches: [integration/muxed-audio-v150]
   workflow_dispatch:
     inputs:
       skip_gate:
@@ -93,6 +93,7 @@ jobs:
           node tests/aac-normalization.js
           node tests/audio-and-close.js
           node tests/direct-relay-status.js
+          node tests/muxed-local-cache.js
           node tests/oap-aac-head.js
           node tests/bube-startup-phase.js
           node tests/bube-prebuffer.js
@@ -111,10 +112,10 @@ jobs:
       - name: Stage both versioned packages and verify their hashes
         env:
           MTUBE_GATE_RESULT: ${{ steps.gate.outputs.result }}
-        run: python3 tools/stage-v149-oap.py published validation
+        run: python3 tools/stage-v150-oap.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v149-gated-release
+          name: m-tube-v150-gated-release
           path: validation/
           if-no-files-found: error
   publish:
@@ -131,7 +132,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: m-tube-v149-gated-release
+          name: m-tube-v150-gated-release
           path: candidate
       - name: Verify the two catalogue entries, manifests and hashes
         run: |
@@ -145,9 +146,9 @@ jobs:
           c=json.loads((root/'catalog.json').read_text())
           old=json.loads(pathlib.Path('previous/catalog.json').read_text())
           assert len(old['components'])==2
-          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.8'),('m-tube-player','0.1.9')},{('m_tube','1.2.9'),('m-tube-player','0.1.9')},{('m_tube','1.3.0'),('m-tube-player','0.1.9')},{('m_tube','1.3.1'),('m-tube-player','0.1.9')},{('m_tube','1.3.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.0'),('m-tube-player','0.1.9')},{('m_tube','1.4.1'),('m-tube-player','0.1.9')},{('m_tube','1.4.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.3'),('m-tube-player','0.1.10')},{('m_tube','1.4.4'),('m-tube-player','0.1.10')},{('m_tube','1.4.5'),('m-tube-player','0.1.10')},{('m_tube','1.4.6'),('m-tube-player','0.1.10')},{('m_tube','1.4.7'),('m-tube-player','0.1.10')},{('m_tube','1.4.8'),('m-tube-player','0.1.10')},{('m_tube','1.4.9'),('m-tube-player','0.1.10')})
+          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.8'),('m-tube-player','0.1.9')},{('m_tube','1.2.9'),('m-tube-player','0.1.9')},{('m_tube','1.3.0'),('m-tube-player','0.1.9')},{('m_tube','1.3.1'),('m-tube-player','0.1.9')},{('m_tube','1.3.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.0'),('m-tube-player','0.1.9')},{('m_tube','1.4.1'),('m-tube-player','0.1.9')},{('m_tube','1.4.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.3'),('m-tube-player','0.1.10')},{('m_tube','1.4.4'),('m-tube-player','0.1.10')},{('m_tube','1.4.5'),('m-tube-player','0.1.10')},{('m_tube','1.4.6'),('m-tube-player','0.1.10')},{('m_tube','1.4.7'),('m-tube-player','0.1.10')},{('m_tube','1.4.8'),('m-tube-player','0.1.10')},{('m_tube','1.4.9'),('m-tube-player','0.1.10')},{('m_tube','1.5.0'),('m-tube-player','0.1.10')})
           assert len(c['components'])==2
-          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.4.9'),('m-tube-player','0.1.10')}
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.5.0'),('m-tube-player','0.1.10')}
           for x in c['components']:
               a=x['artifact']
               p=root/a['name']
@@ -158,7 +159,7 @@ jobs:
                   if x['id']=='m_tube':
                       assert x['requires']['m-tube-player']=='0.1.10'
                       manifest=json.load(t.extractfile('package/package.json'))
-                      assert manifest['version']=='1.4.9' and manifest['license']=='GPL-3.0-only'
+                      assert manifest['version']=='1.5.0' and manifest['license']=='GPL-3.0-only'
                       assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
                       assert x['iconSha256']==sha(root/'m_tube.png')
                   else:
@@ -178,7 +179,7 @@ jobs:
         run: |
           set -eu
           mkdir served
-          for name in 'm_tube@1.4.9.tgz' 'm-tube-player@0.1.10.tgz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
+          for name in 'm_tube@1.5.0.tgz' 'm-tube-player@0.1.10.tgz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
             if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
               gh release download catalog --pattern "$name" --dir served
             else
@@ -194,10 +195,10 @@ jobs:
           else
             exit 1
           fi
-          printf '%s\n' 'M_Tube V1.4.9 / Player 0.1.10. SmartX permission diagnostics and ordinary and fragmented progressive OAP improvements; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          printf '%s\n' 'M_Tube V1.5.0 / Player 0.1.10. SmartX permission diagnostics and ordinary and fragmented progressive OAP improvements; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served
           cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.4.9 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
+          gh release edit catalog --title 'M_Tube V1.5.0 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
           gh release view catalog --json url,assets

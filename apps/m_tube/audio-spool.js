@@ -89,14 +89,14 @@ function start(o){
  // Retain the independent 30-second idle timeout and storage bounds.
  deadline=setTimeout(()=>finish(fault('audio-transfer-deadline')),900000);activity();
  try{
-  const headers={Accept:'audio/mp4, audio/x-m4a','Accept-Encoding':'identity'};
+  const headers={Accept:o.muxed===true?'video/mp4':'audio/mp4, audio/x-m4a','Accept-Encoding':'identity'};
   const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
   req=transport.get(uplink.addTrustedCA({hostname:u.hostname,port:443,path:u.pathname+u.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup,method:'GET'}),r=>{
    res=r;if(closed||terminating){r.destroy();return;}if(!allowed()){finish(fault('audio-cancelled'));return;}
    trace('HTTP_'+r.statusCode);
    if(r.statusCode!==200){finish(Object.assign(Error('Audio HTTP refusal'),{code:'HTTP_'+r.statusCode}));return;}
    const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase();
-   if(['audio/mp4','audio/x-m4a'].indexOf(mime)<0||r.headers['content-encoding']&&r.headers['content-encoding']!=='identity'){finish(fault('audio-response-format'));return;}
+   if((o.muxed===true?['video/mp4']:['audio/mp4','audio/x-m4a']).indexOf(mime)<0||r.headers['content-encoding']&&r.headers['content-encoding']!=='identity'){finish(fault('audio-response-format'));return;}
    if(r.headers['content-length']!==undefined){
     const value=String(r.headers['content-length']);declared=Number(value);
     if(!/^\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(fault('audio-length-mismatch'));return;}

@@ -60,8 +60,12 @@ def select(info, vid, cap, kind='av'):
     # upstream separate AAC track; a normal muxed public MP4 can be
     # demuxed by our existing audio-file adapter when necessary.
     muxed=pick_video([f for f in formats if f.get('ext')=='mp4' and _is_aac(f) and 0<(f.get('fps') or 30)<=60],cap)
+    trial=kind=='av-muxed' and 0< (info.get('duration') or 0)<=180
+    bounded=pick_video([f for f in formats if f.get('ext')=='mp4' and _is_aac(f) and 0<(f.get('fps') or 30)<=60 and all(f.get(k) is None or 0<f[k]<=64*1024*1024 for k in ('filesize','filesize_approx'))],cap) if trial else None
     if kind=='audio':
         selected=[a or muxed]
+    elif bounded:
+        selected=[bounded]
     elif v and a:
         selected=[v,a]
     else:
@@ -73,7 +77,7 @@ def select(info, vid, cap, kind='av'):
         out={k:f[k] for k in keys if k in f}
         out['http_headers']={'User-Agent':(f.get('http_headers') or {}).get('User-Agent','')}
         return out
-    return {'id':vid,'duration':info.get('duration'),'availability':info.get('availability'),'age_limit':info.get('age_limit'),'formats':[item(f) for f in selected],'available_at':info.get('available_at')}
+    return {'id':vid,'duration':info.get('duration'),'availability':info.get('availability'),'age_limit':info.get('age_limit'),'formats':[item(f) for f in selected],'muxedTrial':bool(bounded),'available_at':info.get('available_at')}
 
 def normal_cache(root):
     """Reuse only normal extractor cache, never account or session credentials."""
@@ -217,7 +221,7 @@ def acquire_public(yt_dlp,vid,cap,kind,qjs,proxy,root):
         raise ValueError(MESSAGE.get(final,'resolver failed')) from None
 def main():
     archive,proxy,qjs,vid,cap,kind,root=sys.argv[1:]
-    if not re.fullmatch(r'[-_A-Za-z0-9]{11}',vid) or int(cap) not in (360,480,720) or kind not in ('av','audio'):
+    if not re.fullmatch(r'[-_A-Za-z0-9]{11}',vid) or int(cap) not in (360,480,720) or kind not in ('av','audio','av-muxed'):
         raise ValueError('Invalid request')
     sys.path.insert(0,archive)
     import yt_dlp

@@ -65,7 +65,8 @@ function create(client,grant){
   function stillGranted(){return refs.get(id)===l&&validScene(l)&&canShow(l.target,l.rect)&&refs.get(id)===l;}
   if(!stillGranted()||!(bytes instanceof Uint8Array)||bytes.length!==l.rect.w*l.rect.h*4)return retire();
   try{
-   if(client.pixels(id,null,Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength))!==true)return retire();
+   const pixels=l.target==='hud'&&l.scene.w===800&&l.scene.h===480?require('./cluster-media').protectHudPixels(l.rect,bytes):bytes;
+   if(client.pixels(id,null,Buffer.from(pixels.buffer,pixels.byteOffset,pixels.byteLength))!==true)return retire();
    if(!stillGranted())return retire();
    if(client.set(id,{visible:1})===false||!stillGranted())return retire();
    return true;

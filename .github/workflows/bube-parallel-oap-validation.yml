@@ -1,7 +1,7 @@
-name: V1.5.5 parallel Bube OAP candidate validation
+name: V1.5.6 parallel Bube OAP candidate validation
 on:
   push:
-    branches: [candidate/bube-parallel-oap-v155]
+    branches: [candidate/bube-ffmpeg-oap-v156]
 permissions:
   contents: read
 jobs:
@@ -13,11 +13,14 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          node --check apps/m_tube/bube-ffmpeg-audio.js
           node --check apps/m_tube/bube-installed-engine.js
           node --check apps/m_tube/bube-native-clock.js
           node tests/bube-prebuffer.js
           node tests/bube-startup-phase.js
           python3 kit/tools/build.py --sdk-free m_tube
+          node tests/bube-ffmpeg-audio.js
+          node tests/oap-aac-head.js
           node tests/audio-python-transport.js
           node tests/audio-python-diagnostics.js
           node tests/hud-position-editor.js
@@ -27,6 +30,6 @@ jobs:
           node tests/progressive-playback.js
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v155-candidate-not-store
-          path: dist/m_tube@1.5.5.tgz
+          name: m-tube-v156-candidate-not-store
+          path: dist/m_tube@1.5.6.tgz
           if-no-files-found: error

@@ -54,7 +54,7 @@ function createScreen(o){
    return v?v[1]:'';
   }
   const v=prefs[k];
-  if(k==='audioTransport')return v==='python'?'Python HTTPS':'Node.js HTTPS';
+  if(k==='audioTransport')return v==='ffmpeg'?'Bube FFmpeg / OAP':v==='python'?'Python HTTPS':'Node.js HTTPS';
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaWidth'||k==='hudMediaHeight')return v==='auto'?(pt()?'Herdado ('+prefs.hudMediaSize+')':'Inherited ('+prefs.hudMediaSize+')'):v;
   if(k==='hudMediaText')return ({normal:pt()?'Normal':'Normal',large:pt()?'Grande':'Large',extra:pt()?'Muito grande':'Extra large'})[v]||v;

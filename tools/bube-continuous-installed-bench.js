@@ -5,26 +5,28 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-cont-')),clip=path.join(r
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),id='DemoVideo01';
 function pcmBytes(){try{return fs.statSync(pcm).size;}catch(e){if(e.code==='ENOENT')return 0;throw e;}}
 async function main(){
- cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=20','-f','lavfi','-i','sine=frequency=440:duration=20','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',clip]);
+ cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=90','-f','lavfi','-i','sine=frequency=440:duration=90','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',clip]);
  const data=fs.readFileSync(clip),fake=path.resolve('third_party/bube-review/native/ytplay/build/host/libfakeasound.so');
- let display=true,lease=true,release=0,opens=0,h,requests=0;
+ assert(data.length>1000000,'fixture large enough to exercise progressive delivery');
+ let display=true,lease=true,release=0,opens=0,h,requests=0;const completed=new Set();
  const transport={get(opts,receive){assert(opts.rejectUnauthorized);assert.equal(opts.hostname,'fixture.googlevideo.com');requests++;
-  const req=new EventEmitter();req.setTimeout=()=>{};req.destroy=()=>{};
-  process.nextTick(()=>{const s=new stream.PassThrough(),range=opts.headers.Range,start=range?Number(range.slice(6).split('-')[0]):0,b=data.slice(start);s.statusCode=range?206:200;s.headers={'content-type':'video/mp4','content-length':String(b.length)};if(range)s.headers['content-range']='bytes '+start+'-'+(data.length-1)+'/'+data.length;receive(s);s.end(b);s.once('end',()=>req.emit('close'));});return req;
+  const req=new EventEmitter();let timer,res,destroyed=false;req.setTimeout=()=>{};req.destroy=()=>{if(destroyed)return;destroyed=true;clearTimeout(timer);if(res)res.destroy();req.emit('close');};
+  process.nextTick(()=>{if(destroyed)return;const s=res=new stream.PassThrough(),range=opts.headers.Range,start=range?Number(range.slice(6).split('-')[0]):0,b=data.slice(start),key=opts.path.includes('a=1')?'audio':'video';s.statusCode=range?206:200;s.headers={'content-type':'video/mp4','content-length':String(b.length)};if(range)s.headers['content-range']='bytes '+start+'-'+(data.length-1)+'/'+data.length;receive(s);
+   let pos=0;function pump(){if(destroyed||s.destroyed)return;if(pos>=b.length){if(start===0)completed.add(key);s.end();return;}const end=Math.min(b.length,pos+32768),ok=s.write(b.subarray(pos,end));pos=end;if(ok)timer=setTimeout(pump,100);else s.once('drain',()=>{if(!destroyed)timer=setTimeout(pump,100);});}pump();s.once('end',()=>req.emit('close'));});return req;
  }};
  const e=engine.create({bench:true,continuous:true,binary:path.resolve('local-bube-continuous/m-tube-ytplay'),audioHelper:path.resolve('local-bube-continuous/m-tube-ytaudio'),root,tempRoot:root,shmRoot:root,
   audioRoute:{verified:true,async acquire(){opens++;return {device:'smartx:M_TubeMedia_CF_48_STEREO',owns:()=>lease,release:async()=>{release++;}};}},
   benchEnvironment:{YTAUDIO_ALSA_LIB:fake,FAKE_ALSA_PCM:pcm,FAKE_ALSA_LOG:path.join(root,'alsa.log')},
   dependencies:{python:'/usr/bin/python3',ffmpeg:'/usr/bin/ffmpeg',qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
-  resolve(media,kind,opts){assert.equal(media,id);assert.equal(kind,'av');assert(opts.bubeApi);return {promise:Promise.resolve({id,url:'https://fixture.googlevideo.com/videoplayback?v=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?a=1',width:320,height:180,fps:25,duration:20}),cancel(){}};}
+  resolve(media,kind,opts){assert.equal(media,id);assert.equal(kind,'av');assert(opts.bubeApi);return {promise:Promise.resolve({id,url:'https://fixture.googlevideo.com/videoplayback?v=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?a=1',width:320,height:180,fps:25,duration:90}),cancel(){}};}
  });
  const record={videoById:new Map(),setVideo(i,f){this.videoById.set(i,f);}};
  const gpu={ready:true,native:true,front:true,onScreen:true,info:{frontGate:true,video:true},dropVideo(){}};
  const p=id7.create({displayPort:{verified:true,canPresentVideo:()=>display},renderer:()=>gpu,visible:()=>display,audioAllowed:()=>true,bubeEngine:e,record,redraw(){}});
  try{
-  assert(e.available());h=p.open({id,title:'Fixture'},{allowed:()=>display,sessionAllowed:()=>true,quality:720});
+  assert(e.available());const start=Date.now();h=p.open({id,title:'Fixture'},{allowed:()=>display,sessionAllowed:()=>true,quality:720});
   let drawn=false;for(let i=0;i<200&&(!drawn||!h.ownsAudioFocus()||pcmBytes()===0);i++){drawn=h.draw({video(){}},{x:0,y:0,w:640,h:360})||drawn;if(!drawn||!h.ownsAudioFocus()||pcmBytes()===0)await wait(50);}
-  assert(drawn,'continuous engine must produce a picture');assert(h.ownsAudioFocus(),'continuous engine must own audio focus');assert(pcmBytes()>0,'continuous engine must produce nonempty PCM');assert(requests>=2);
+  assert(drawn,'continuous engine must produce a picture');assert(h.ownsAudioFocus(),'continuous engine must own audio focus');assert(pcmBytes()>0,'continuous engine must produce nonempty PCM');assert(requests>=2);assert(!completed.has('audio'),'PCM must start before full audio input');assert(!completed.has('video'),'image must start before full video input');console.log('PROGRESSIVE_START_MS '+(Date.now()-start)+'; both inputs incomplete');
   const bytes=pcmBytes();display=false;assert(h.retainAudio());for(let i=0;i<100&&pcmBytes()<=bytes;i++)await wait(50);assert(!h.draw({video(){}},{x:0,y:0,w:640,h:360}));assert(h.ownsAudioFocus());assert(pcmBytes()>bytes,'PCM must advance while the screen is hidden');display=true;assert(h.resumeVideo());assert(h.draw({video(){}},{x:0,y:0,w:640,h:360}));
   h.stop('shutdown');assert.equal((await h.done).reason,'shutdown');h=null;assert.equal(opens,1);assert.equal(release,1);
   console.log('Actual app-owned continuous derivative: paired relays, native Bube PCM and frames, background continuation, picture recovery and lease release passed (simulated audio endpoint).');

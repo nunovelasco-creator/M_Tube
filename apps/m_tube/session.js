@@ -7,7 +7,7 @@ function createSession(o){
  const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null;
  function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
   if(active&&state==='playing')s.playbackId=active.token;
-  if(active&&typeof active.handle.phase==='function'){try{s.phase=active.handle.phase();if(s.phase==='source'||s.phase==='audio')s.state='opening';}catch(e){}}
+  if(active&&typeof active.handle.phase==='function'){try{s.phase=active.handle.phase();if(['source','audio','buffering','resolving','recovering','stalled'].includes(s.phase))s.state='opening';}catch(e){}}
   try{const p=active&&typeof active.handle.progress==='function'?active.handle.progress():null;if(p)s.progress=p;}catch(e){}
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }

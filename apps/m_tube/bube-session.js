@@ -6,7 +6,7 @@ const status=require('./bube-status-contract'),ring=require('./bube-ring-port');
 function start(o){
  if(!o||o.presentationVerified!==true||!o.engine||o.engine.verified!==true||typeof o.engine.open!=='function'||typeof o.allowed!=='function'||typeof o.audioAllowed!=='function'||o.allowed()!==true||o.audioAllowed()!==true)throw Error('bube-engine-unqualified');
  const clock=status.create(o.id);
- let h=null,picture=null,stopped=false,retired=false,why='stopped',last=null,firstAudio=false,firstFrame=false,finish;
+ let h=null,picture=null,stopped=false,retired=false,why='stopped',last=null,firstAudio=false,firstFrame=false,finish,phase='source',lastPosition=null,lastDuration=null,buffered=null,startedAt=Date.now();
  const cancel=new Promise(r=>{finish=r;});
  const sleep=ms=>Promise.race([new Promise(r=>setTimeout(r,ms)),cancel]);
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
@@ -30,16 +30,18 @@ function start(o){
    // sign-in, account relay, remote logs or device-selection commands here.
    const seek=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
    await cmd('play '+o.id+' '+seek.toFixed(3));check();
-   const started=Date.now();let healthyAt=started;
+   const started=Date.now();let healthyAt=started;phase='buffering';
    while(!stopped){
     check();const raw=await cmd('status');check();
-    if(raw.state==='error')throw Error(typeof h.failure==='function'&&h.failure()||'bube-source-error');
+    const failure=typeof h.failure==='function'&&h.failure();if(failure)throw Error(failure);
+    if(raw.state==='error')throw Error('bube-source-error');
     if(raw.audio==='failed')throw Error('bube-audio-output-failed');
     if(raw.state==='ended'&&firstAudio){stop('ended');break;}
-    last=clock.update(raw);
+    last=clock.update(raw);if(last&&last.position!==null)lastPosition=last.position;if(last&&last.duration!==null)lastDuration=last.duration;
+    buffered=Number.isFinite(raw.buffered)&&raw.buffered>=0?raw.buffered:null;phase=raw.state==='playing'&&last&&last.hasAudio?'playing':raw.state==='stalled'?'buffering':raw.state==='playing'?'buffering':raw.state;
     if(last&&last.hasAudio&&owns()){healthyAt=Date.now();if(!firstAudio){firstAudio=true;trace('AUDIO','BUBE_AUDIO_ACTIVE','INFO');}}
     else if(firstAudio&&!owns())throw Error('bube-audio-focus-lost');
-    if(last&&last.pictureReady&&firstAudio&&!firstFrame){firstFrame=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');}
+    if(last&&last.pictureReady&&firstAudio&&!firstFrame){firstFrame=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');trace('VIDEO','BUBE_START_MS_'+Math.min(999999,Date.now()-startedAt),'INFO');}
     if(Date.now()-healthyAt>120000)throw Error('bube-buffer-timeout');
     redraw();await sleep(100);
    }
@@ -49,9 +51,9 @@ function start(o){
    if(h){try{await h.command('stop');}catch(e){}try{await h.close();}catch(e){why='bube-release-failed';}}
    clock.clear();last=null;redraw();
   }
-  return {reason:why};
+  return {reason:why,position:lastPosition,duration:lastDuration,started:firstAudio};
  })();
- return {done:done,stop:stop,position:()=>firstAudio&&owns()?clock.position():null,duration:()=>clock.duration(),
+ return {done:done,stop:stop,phase:()=>phase,progress:()=>({stage:'progressive',buffered:buffered}),position:()=>firstAudio&&owns()?clock.position():null,duration:()=>clock.duration(),
   ownsAudioFocus:()=>!!(firstAudio&&last&&last.hasAudio&&owns()),retainAudio:retainAudio,resumeVideo:resumeVideo,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>!!(firstAudio&&last&&last.pictureReady&&displayAllowed()&&picture&&picture.draw(cv,r))};
 }

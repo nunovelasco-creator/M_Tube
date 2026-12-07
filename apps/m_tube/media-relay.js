@@ -9,6 +9,7 @@ function start(o){
  const sockets=new Set(),pending=new Set();let closed=false,server,timer,rejectReady,failure=null;
  // Only sanitized upstream status is retained, never headers, URLs or response bodies.
  function failed(status){if(!failure&&Number.isInteger(status)&&status>=300&&status<=599)failure='media-http-'+status;}
+ function interrupted(e){if(!failure&&e&&['ECONNRESET','ETIMEDOUT','EPIPE','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH'].includes(e.code))failure='media-network-interrupted';}
  const allowed=()=>{try{return !closed&&o.allowed()===true;}catch(e){return false;}};
  function stop(){if(closed)return;closed=true;clearInterval(timer);if(rejectReady)rejectReady(Error('Media relay unavailable'));pending.forEach(q=>q.destroy());sockets.forEach(s=>s.destroy());if(server)server.close();}
  const ready=new Promise((yes,no)=>{
@@ -33,9 +34,9 @@ function start(o){
     const validRange=r.statusCode===206&&m&&Number(m[1])===requested&&Number(m[2])>=Number(m[1])&&Number(m[3])>Number(m[2])&&Number(m[2])-Number(m[1])+1===length;
     if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','video/webm','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
     const h={'Content-Type':mime,'Content-Length':String(length),'Accept-Ranges':'bytes','Connection':'close'};if(validRange)h['Content-Range']=cr;
-    s.writeHead(r.statusCode,h);r.on('error',()=>s.destroy());r.on('aborted',()=>s.destroy());s.on('close',()=>r.destroy());
+    s.writeHead(r.statusCode,h);r.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});r.on('aborted',()=>{if(allowed()&&!s.destroyed)interrupted({code:'ECONNRESET'});s.destroy();});s.on('close',()=>r.destroy());
     r.pipe(s);
-   });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',()=>s.destroy());req.setTimeout(30000,()=>req.destroy());s.on('close',()=>req.destroy());
+   });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});req.setTimeout(30000,()=>{if(allowed()&&!s.destroyed)interrupted({code:'ETIMEDOUT'});req.destroy();});s.on('close',()=>req.destroy());
    }catch(e){s.destroy();}
   });
   server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>s.destroy());if(!allowed()||sockets.size>6)s.destroy();});

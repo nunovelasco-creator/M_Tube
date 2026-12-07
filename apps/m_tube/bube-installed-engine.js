@@ -50,8 +50,10 @@ function create(o){
    // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
    const preferMuxed=!continuous&&spec.preferMuxed===true;
    trace('VIDEO_SOURCE',preferMuxed?'MUXED_MODE_REQUESTED':'MUXED_MODE_STANDARD','INFO');
-   request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,preferMuxed,bubeApi:continuous||o.bubeApi===true}));
-   const media=await request.promise;request=null;check();
+   let media;
+   if(!continuous&&!preferMuxed&&spec.preparedSource&&spec.preparedSource.id===spec.id&&!spec.preparedSource.muxed){media=spec.preparedSource;trace('VIDEO_SOURCE','NEXT_SOURCE_USED','INFO');}
+   else{request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,preferMuxed,bubeApi:continuous||o.bubeApi===true}));media=await request.promise;request=null;}
+   check();
    trace('VIDEO_SOURCE','SOURCE_READY','INFO');
    const metric=(stage,key,n)=>{if(Number.isFinite(n)&&n>0)trace(stage,key+Math.min(999999,Math.round(n)),'INFO');};
    metric('VIDEO_SOURCE','SOURCE_DURATION_S_',media.duration);

@@ -19,6 +19,6 @@ function press(id){app.draw(cv);assert(app.activate(id),id);}
  const v=e.viewport(t),before={...projected},x=v.x+(before.x+before.w/2)*v.k,y=v.y+(before.y+before.h/2)*v.k,old=fs.readFileSync(file,'utf8');
  assert(app.touch(1,x,y));assert(app.touch(2,x+30,y+20));assert(projected.x>before.x);assert(projected.y>before.y);assert.equal(fs.readFileSync(file,'utf8'),old);
  app.draw(cv);assert(app.touch(3,x+30,y+20));assert.notEqual(fs.readFileSync(file,'utf8'),old);assert.deepEqual(projected,e.rect(app.data().prefs));
- press('hud-position-close');assert.equal(projected,null);
+ const beforeZoom={...projected};press('hud-zoom-in');assert(projected.w>beforeZoom.w&&projected.h>beforeZoom.h);assert(model.hudRectAllowed(projected));assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).hudMediaWidth,'30%');press('hud-zoom-out');assert.equal(projected.w,beforeZoom.w);assert.equal(projected.h,beforeZoom.h);press('hud-position-close');assert.equal(projected,null);
  console.log('HUD position editor: shared geometry, live movement, commit on release, protected region and cleanup.');
 }finally{await app.shutdown();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,12 +1,12 @@
-name: V1.6.1 and Player 1.2 candidate qualification
+name: V1.6.1 and V1.6.G dual edition qualification
 on:
   push:
-    branches: [candidate/player-adaptive-v161]
+    branches: [candidate/google-edition-v16g]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: mtube-player-v12-candidate
+  group: mtube-google-v16g-candidate
   cancel-in-progress: true
 jobs:
   bench:
@@ -75,6 +75,11 @@ jobs:
           node tests/audio-route-diagnostics.js
           node tests/carlife-pcm-lease.js
           node tools/compare-audio-consumers.js
+      - name: Build isolated Google edition and validate authorization UI
+        run: |
+          python3 tools/build-google-edition.py
+          node tests/google-account.js
+          node tests/google-edition-v16g.js
       - name: Build and exercise adaptive host decoder
         run: |
           python3 tools/build-bube-target.py --host --adaptive-v12
@@ -86,10 +91,10 @@ jobs:
           mkdir -p published candidate
           gh release download catalog --pattern 'm-tube-player@0.1.10.tgz' --pattern 'm-tube-pcm-source-0.1.10.tar.gz' --dir published
           python3 tools/stage-player-v12-candidate.py published/m-tube-player@0.1.10.tgz candidate
-          cp dist/m_tube@1.6.1.tgz published/m-tube-pcm-source-0.1.10.tar.gz candidate/
+          cp dist/m_tube@1.6.1.tgz dist/m_tube_g@1.6.1.tgz dist/m_tube_g.png published/m-tube-pcm-source-0.1.10.tar.gz candidate/
           (cd candidate && sha256sum *.tgz *.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v161-player-v12-candidate-not-store
+          name: m-tube-v161-v16g-player-v12-candidate-not-store
           path: candidate/
           if-no-files-found: error

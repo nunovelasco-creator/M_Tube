@@ -9,6 +9,11 @@ function start(o){
  const clock=status.create(o.id);
  let muxedProgress=null,phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
+ let releasePrepare;const prepareGate=new Promise(r=>{releasePrepare=r;});
+ const beforePlay=()=>Promise.race([prepareGate,cancel.then(()=>{throw Error('bube-session-stopped');})]);
+ const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
+ let audioStartedAt=0,sourceAt=0,decoderAt=0;
+ const elapsed=(stage,key,t)=>{if(t)trace(stage,key+Math.min(999999,Math.max(0,Date.now()-t)),'INFO');};
  const wait=ms=>Promise.race([new Promise(r=>setTimeout(r,ms)),cancel]);
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const displayAllowed=()=>{try{return !stopped&&!retired&&o.allowed()===true;}catch(e){return false;}};
@@ -21,18 +26,24 @@ function start(o){
  function retire(){if(!owns()||position()===null)return false;if(!retired){retired=true;frameReady=false;if(picture)picture.unpresent();if(o.onPictureRetired)try{o.onPictureRetired();}catch(e){}redraw();}return true;}
  function restore(){if(!retired||!owns()||o.allowed()!==true)return false;retired=false;frameReady=false;redraw();return true;}
  function check(){if(!audioAllowed())throw Error('bube-audio-authorization-lost');if(!retired&&!displayAllowed()&&!retire())throw Error('bube-display-revoked');}
+ function startAudio(source){
+  if(audio)return;if(!audioAllowed())throw Error('bube-audio-authorization-lost');
+  phase='audio';audioStartedAt=Date.now();trace('AUDIO','OAP_TRANSFER_PARALLEL_START','INFO');redraw();
+  audio=o.openAudio({allowed:audioAllowed,position:startAt,source,beforePlay});
+  if(!audio||typeof audio.stop!=='function'||!audio.done||typeof audio.position!=='function'||typeof audio.duration!=='function'||typeof audio.ownsAudioFocus!=='function')throw Error('bube-audio-contract');
+  Promise.resolve(audio.done).then(r=>stop(r&&r.reason||'bube-audio-ended'),()=>stop('bube-audio-output-failed'));
+ }
  async function cmd(line){const r=await decoder.command(line);if(!r||r.ok!==true)throw Error('bube-command-failed');return r;}
  const done=(async()=>{
   try{
-   trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');
-   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,preferMuxed:o.preferMuxed===true,log:o.log,onProgress:p=>{muxedProgress=Object.assign({},p,{stage:'muxed-transfer'});phase='audio';redraw();}});muxedProgress=null;
+   trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');sourceAt=Date.now();
+   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,preferMuxed:o.preferMuxed===true,log:o.log,onSourceReady:source=>{elapsed('VIDEO','BUBE_SOURCE_READY_MS_',sourceAt);startAudio(source);},onProgress:p=>{muxedProgress=Object.assign({},p,{stage:'muxed-transfer'});phase='audio';redraw();}});muxedProgress=null;
    if(!decoder||typeof decoder.command!=='function'||typeof decoder.close!=='function'||typeof decoder.file!=='string')throw Error('bube-engine-contract');
-   check();await cmd('sound off');check();
+   check();decoderAt=Date.now();elapsed('VIDEO','BUBE_DECODER_OPEN_MS_',sourceAt);await cmd('sound off');check();
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});
-   const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
    phase='audio';redraw();
-   // Prepare video concurrently with the complete AAC file, then hold the
-   // first frame before the native BMW player is allowed to start.
+   // Prepare the first frame concurrently with OAP transfer; the existing
+   // native audio adapter retains its validation and waits for this frame.
    const prepare=(async()=>{
     trace('VIDEO','BUBE_PREBUFFER_START','INFO');
     await cmd('play '+o.id+' '+startAt.toFixed(3));check();
@@ -46,7 +57,7 @@ function start(o){
      if(raw.state!==lastState){lastState=raw.state;if(['resolving','buffering','stalled','paused','playing'].includes(lastState))trace('VIDEO','BUBE_PRE_'+lastState.toUpperCase(),'INFO');}
      if(raw.id===o.id&&raw.state==='paused'&&Number.isInteger(raw.frames)&&raw.frames>0){
       const h=picture.read();if(!h||!h.seq)throw Error('bube-ring-not-ready');
-      prepared=true;trace('VIDEO','BUBE_PREBUFFER_READY','INFO');return;
+      prepared=true;trace('VIDEO','BUBE_PREBUFFER_READY','INFO');elapsed('VIDEO','BUBE_PREBUFFER_MS_',decoderAt);releasePrepare();return;
      }
      if(Date.now()>until)throw Error('bube-prebuffer-timeout');
      await wait(100);
@@ -54,14 +65,13 @@ function start(o){
     throw Error('bube-session-stopped');
    })();
    prepare.catch(e=>{if(!stopped)stop(String(e&&e.message||'bube-prebuffer-failed'));});
-   audio=o.openAudio({allowed:audioAllowed,position:startAt,source:decoder.source,beforePlay:()=>prepare});
-   if(!audio||typeof audio.stop!=='function'||!audio.done||typeof audio.position!=='function'||typeof audio.duration!=='function'||typeof audio.ownsAudioFocus!=='function')throw Error('bube-audio-contract');
-   Promise.resolve(audio.done).then(r=>stop(r&&r.reason||'bube-audio-ended'),()=>stop('bube-audio-output-failed'));
+   // Older engines and the explicit muxed-cache experiment notify only here.
+   if(!audio)startAudio(decoder.source);
    const deadline=Date.now()+MAX_START;
    while(!stopped&&position()===null){check();if(Date.now()>deadline)throw Error('bube-audio-start-timeout');await wait(100);}
    if(stopped)return {reason:why};
    check();if(duration()===null)throw Error('bube-audio-duration-unavailable');
-   clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');redraw();
+   clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');elapsed('AUDIO','OAP_FIRST_CLOCK_MS_',audioStartedAt);elapsed('AUDIO','OAP_START_TOTAL_MS_',sourceAt);redraw();
    if(!prepared)throw Error('bube-prebuffer-unverified');
    await cmd('resume');lastSeek=Date.now();trace('VIDEO','BUBE_RESUME','INFO');
    let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0,switchingVideo=false;

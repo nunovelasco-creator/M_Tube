@@ -81,7 +81,7 @@ function start(o){
     const h=picture.read();frameBeforeSeek=h?h.seq:0;waitingFresh=true;recoveryAt=Date.now();lastSeek=recoveryAt;recoveryAttempts++;frameReady=false;picture.unpresent();phase='video';
     if(!Number.isFinite(d)||d<=0)throw Error('bube-audio-duration-unavailable');
     const target=Math.max(0,Math.min(p+lead,Math.max(0,d-1)));
-    trace('VIDEO','BUBE_SYNC_ATTEMPT_'+recoveryAttempts,'INFO');await cmd('seek '+target.toFixed(3));await cmd('resume');redraw();
+    trace('VIDEO','BUBE_SYNC_ATTEMPT_'+recoveryAttempts,'INFO');trace('VIDEO','BUBE_SYNC_LEAD_MS_'+Math.round(lead*1000),'INFO');await cmd('seek '+target.toFixed(3));await cmd('resume');redraw();
    }
    while(!stopped){
     check();if(retired){phase='playing';lastGood=Date.now();redraw();await wait(100);continue;}
@@ -112,7 +112,7 @@ function start(o){
       // Seek is asynchronous. Let the decoder buffer before another recovery;
       // compensate measured seek-to-first-frame delay when the video is behind.
       const due=state==='paused'&&elapsedRecovery>1500||state==='playing'&&Number.isFinite(delta)&&delta>MAX_DRIFT&&Date.now()-driftSince>1000&&elapsedRecovery>2500||
-       ['buffering','stalled'].includes(state)&&elapsedRecovery>12000;
+       ['buffering','stalled'].includes(state)&&elapsedRecovery>12000||!fresh&&['playing','paused'].includes(state)&&elapsedRecovery>8000;
       if(due&&recoveryAttempts<4&&p<d-1){
        const lead=Number.isFinite(signed)&&signed>MAX_DRIFT?Math.min(3,Math.max(recoveryLead, recoveryAttempts?Math.min(2,signed):0)):0;
        await align(p,d,lead);driftSince=0;continue;

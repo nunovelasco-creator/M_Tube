@@ -109,12 +109,13 @@ function tagFile(file,stagedTags,values){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),normalized=path.join(dir,'normalized.m4a'),stagedTags=path.join(dir,'metadata.m4a');
- let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null;
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null,headControl=null,transferTask=null,handoff=false,headPlaying=false;
+ const headFile=path.join(dir,'head.m4a');
  function update(next,p){stage=next;if(p)stats=p;if(o.onProgress)try{o.onProgress();}catch(e){}}
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
  function progress(){return Object.assign({},stats||{received:0,total:null,percent:null,bytesPerSecond:0},{stage:stage});}
  const allowed=()=>!stopped&&o.allowed()===true;
- function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
+ function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(headControl)headControl.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
  async function validate(){
   update('validate');trace('AAC_VALIDATE_START');
   try{return infoFile(file).seconds;}catch(e){
@@ -152,8 +153,83 @@ function start(o){
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
     request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update('transfer',p)});
-    await request.promise;request=null;
-    if(!allowed())return {reason:reason};duration=await validate();
+    let transferResult=null;
+    transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
+    // Candidate is deliberately limited to separate clear fragmented AAC at
+    // position zero. Other containers or resume requests keep the proven path.
+    if(o.progressive===true&&typeof o.ffmpeg==='string'&&Number.isFinite(o.sourceDuration)&&o.sourceDuration>=20&&!(o.position>0)){
+     const head=require('./oap-aac-head');
+     const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+     let previous=0,attempts=0,headInfo=null;
+     while(allowed()&&!transferResult&&attempts<8){
+      const p=request.progress();
+      if(p.received>=65536&&p.received-previous>=65536){
+       previous=p.received;attempts++;
+       headControl=head.build({file,output:headFile,committed:p.received,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
+       try{headInfo=await headControl.promise;}catch(e){if(e&&e.message==='audio-head-unsupported')break;}
+       finally{headControl=null;}
+       if(headInfo&&headInfo.seconds>=8&&headInfo.seconds<o.sourceDuration-3&&!transferResult)break;
+       headInfo=null;try{fs.unlinkSync(headFile);}catch(e){}
+      }
+      await sleep(250);
+     }
+     if(headInfo&&allowed()&&!transferResult){
+      duration=o.sourceDuration;
+      fs.chmodSync(dir,0o711);fs.chmodSync(headFile,0o644);
+      tagFile(headFile,stagedTags,o.nativeMetadata);
+      if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();}
+      if(!allowed())return {reason};
+      if(!transferResult){
+       trace('OAP_HEAD_READY');update('oap');
+       handle=o.open({root:dir,file:headFile,allowed,audioOnly:f=>f===headFile&&allowed(),position:0});
+       headPlaying=true;let headResult=null,headPos=0;
+       const headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
+       const fullReady=(async()=>{
+        const t=await transferTask;request=null;if(!t.ok)throw t.error;
+        if(!allowed())throw Error('audio-cancelled');
+        const d=await validate();if(!Number.isFinite(d)||d<=0||Math.abs(d-duration)>Math.max(1.5,d*.02))throw Error('audio-duration-mismatch');
+        tagFile(file,stagedTags,o.nativeMetadata);fs.chmodSync(file,0o644);return d;
+       })();
+       // Mark the outcome immediately; no unhandled rejection while playing.
+       const ready=fullReady.then(d=>({ok:true,d}),error=>({ok:false,error}));
+       let result=null;ready.then(r=>{result=r;});
+       while(allowed()&&!result&&!headResult){
+        const p=handle.position&&handle.position();if(Number.isFinite(p)&&p>=0)headPos=Math.min(headInfo.seconds,p);
+        await sleep(100);
+       }
+       if(!allowed()){handle.stop(reason);await headDone;await ready;return {reason};}
+       if(headResult&&headResult.reason!=='ended'){await ready;return headResult;}
+       if(result&&!result.ok){handle.stop('audio-transfer-io');await headDone;throw result.error;}
+       handoff=true;headPlaying=false;trace('OAP_HEAD_SWITCH');
+       update('switching');
+       if(!headResult){
+        const p=handle.position&&handle.position();if(Number.isFinite(p)&&p>=0)headPos=Math.min(headInfo.seconds,p);
+        handle.stop('audio-head-switch');
+       }else headPos=headInfo.seconds;
+       await headDone;handle=null;
+       const final=await ready;
+       if(!allowed())return {reason};
+       if(!final.ok)throw final.error;
+       duration=final.d;const target=Math.max(0,Math.min(headPos,duration-.1));
+       handle=o.open({root:dir,file,allowed,audioOnly:f=>f===file&&allowed(),position:target});
+       let finished=null;const fullDone=Promise.resolve(handle.done).then(r=>(finished=r||{reason:'audio-output-failed'}),()=>finished={reason:'audio-output-failed'});
+       const until=Date.now()+15000;
+       while(allowed()&&!finished){
+        const p=handle.position&&handle.position();
+        if(handle.ownsAudioFocus&&handle.ownsAudioFocus()===true&&Number.isFinite(p)&&p>=Math.max(0,target-1)&&p<=target+5){
+         handoff=false;trace('OAP_HEAD_SWITCH_READY');update('oap');break;
+        }
+        if(Date.now()>until){handle.stop('audio-head-switch-timeout');break;}
+        await sleep(100);
+       }
+       if(!allowed())handle.stop(reason);
+       return await fullDone;
+      }
+     }
+     try{fs.unlinkSync(headFile);}catch(e){}
+    }
+    const t=await transferTask;request=null;if(!t.ok)throw t.error;
+    if(!allowed())return {reason};duration=await validate();
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
@@ -164,8 +240,8 @@ function start(o){
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='video-buffer'?'bube-prebuffer-failed':stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
-  finally{if(relay)relay.stop();for(const f of [file,normalized,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+  finally{if(headControl)headControl.cancel();if(request)request.cancel();if(transferTask)await transferTask;if(relay)relay.stop();for(const f of [file,normalized,stagedTags,headFile])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop,progress:progress,phase:()=>handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
+ return {done:done,stop:stop,progress:progress,phase:()=>handoff?'switching':handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(!handoff&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>!handoff&&handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }
 module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe,tagFile:tagFile};

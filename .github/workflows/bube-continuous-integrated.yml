@@ -1,7 +1,7 @@
 name: Bube continuous candidate integrated entry
 on:
   push:
-    branches: [integration/progressive-v140]
+    branches: [integration/oap-progressive-v141]
 permissions:
   contents: read
 jobs:
@@ -28,13 +28,15 @@ jobs:
           node tests/cluster-settings-navigation.js
           node tests/hud-alignment.js
           node tests/wheel-native-binding.js
+          node tests/oap-aac-head.js
+          node tests/aac-normalization.js
       - name: Validate licence metadata inside the offline build
         run: |
           python3 - <<'PY'
           import json,tarfile,pathlib
-          with tarfile.open('dist/m_tube@1.4.0.tgz') as t:
+          with tarfile.open('dist/m_tube@1.4.1.tgz') as t:
               m=json.load(t.extractfile('package/package.json'))
-              assert m['version']=='1.4.0' and m['license']=='GPL-3.0-only'
+              assert m['version']=='1.4.1' and m['license']=='GPL-3.0-only'
               for n in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
                   assert t.extractfile('package/'+n).read()==pathlib.Path(n).read_bytes()
           print('Offline package licence metadata and bundled notices verified.')

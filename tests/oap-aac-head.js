@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process'),E=require('events');
+const aac=require('../dist/m_tube/source/javascript/aac-file'),head=require('../dist/m_tube/source/javascript/oap-aac-head');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-head-'));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{try{
+ const source=path.join(root,'source.m4a');
+ cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=45','-ac','2','-ar','48000','-c:a','aac','-b:a','96k','-movflags','empty_moov+default_base_moof','-frag_duration','1000000','-f','mp4',source]);
+ const data=fs.readFileSync(source);
+ let end=0;
+ for(let p=65536;p<data.length;p+=32768){const b=head.completePrefix(data.subarray(0,p));if(!b)continue;const tmp=path.join(root,'test-head.m4a');const h=head.build({file:source,output:tmp,committed:p,ffmpeg:'ffmpeg',allowed:()=>true,validate:aac.infoFile});const info=await h.promise;if(info){end=p;assert(info.seconds>=8&&info.seconds<45);fs.unlinkSync(tmp);break;}}
+ assert(end>0&&end<data.length);
+ const bad=Buffer.from(data.subarray(0,end)),i=bad.indexOf(Buffer.from('tfdt'));assert(i>0);bad.write('senc',i,4,'ascii');const badFile=path.join(root,'bad.m4a');fs.writeFileSync(badFile,bad);
+ await assert.rejects(head.build({file:badFile,output:path.join(root,'bad-head.m4a'),committed:bad.length,ffmpeg:'ffmpeg',allowed:()=>true,validate:aac.infoFile}).promise);
+ let response,opened=[],logs=[],finishedTransfer=false,requests=0;
+ const transport={get(o,cb){requests++;const q=new E();q.destroy=()=>{};setImmediate(()=>{response=new E();response.statusCode=200;response.headers={'content-type':'audio/mp4','content-length':String(data.length)};response.destroy=()=>{};response.pause=()=>{};response.resume=()=>{};cb(response);response.emit('data',data.subarray(0,end));});return q;}};
+ const session=aac.start({root,url:'https://fixture.invalid/media',bytes:data.length,sourceDuration:45,progressive:true,allowed:()=>true,ffmpeg:'ffmpeg',transport,log:c=>logs.push(c),open:o=>{
+  const info=aac.infoFile(o.file);assert(info.seconds>0&&o.audioOnly(o.file));const row={file:o.file,position:o.position,seconds:info.seconds};opened.push(row);let finish;return {done:new Promise(r=>{finish=r;}),stop:reason=>finish({reason}),position:()=>o.position||2,ownsAudioFocus:()=>true};
+ }});
+ try{
+  for(let n=0;n<100&&opened.length===0;n++)await sleep(50);
+  assert.equal(opened.length,1);assert(opened[0].file.endsWith('head.m4a'));assert(!finishedTransfer);
+  for(let p=end;p<data.length;p+=65536)response.emit('data',data.subarray(p,p+65536));
+  finishedTransfer=true;response.emit('end');
+  for(let n=0;n<160&&opened.length<2;n++)await sleep(50);
+  assert.equal(opened.length,2);assert(opened[1].file.endsWith('track.m4a'));assert(opened[1].position>=1);assert.equal(requests,1);
+  assert(logs.includes('OAP_HEAD_SWITCH'));assert(logs.includes('OAP_HEAD_READY'));
+  console.log('OAP progressive candidate: validated initial AAC before complete download, one transfer, position-preserving full-file handoff; simulated native player.');
+ }finally{session.stop('test');await session.done;}
+ }finally{fs.rmSync(root,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -64,14 +64,17 @@ function start(o){
    clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');redraw();
    if(!prepared)throw Error('bube-prebuffer-unverified');
    await cmd('resume');lastSeek=Date.now();trace('VIDEO','BUBE_RESUME','INFO');
-   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0;
+   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0,switchingVideo=false;
    while(!stopped){
     check();const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
-    if(p===null){frameReady=false;if(picture)picture.unpresent();if(Date.now()-lastGood>3000)throw Error('bube-audio-focus-lost');}
+    if(audio.phase&&audio.phase()==='switching'){
+     frameReady=false;if(picture)picture.unpresent();if(!switchingVideo){await cmd('pause');switchingVideo=true;}phase='buffering';lastGood=Date.now();
+    }else if(p===null){frameReady=false;if(picture)picture.unpresent();if(Date.now()-lastGood>3000)throw Error('bube-audio-focus-lost');}
     else{
+     if(switchingVideo){await cmd('seek '+p.toFixed(3));await cmd('resume');switchingVideo=false;phase='video';lastSeek=Date.now();firstFrameDeadline=Date.now()+45000;firstFrame=false;driftSince=0;redraw();await wait(100);continue;}
      lastGood=Date.now();
      if(snap&&snap.duration!==null&&d!==null&&Math.abs(snap.duration-d)>Math.max(1.5,d*.02))throw Error('bube-track-duration-mismatch');
      const delta=snap&&snap.position!==null?Math.abs(snap.position-p):Infinity;

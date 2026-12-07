@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.4.0 — Independent HUD dimensions and text size, wheel event handling; native OAP playback. Progressive PCM not enabled.",
-  "version": "1.4.0",
+  "description": "M_Tube V1.4.1 — Independent HUD dimensions and text size, wheel event handling; native OAP playback. Progressive PCM not enabled.",
+  "version": "1.4.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

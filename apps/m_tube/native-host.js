@@ -27,7 +27,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function openResolvedAudio(item,source,permit,position,beforePlay){
   trace('AUDIO','TRANSFER_START','INFO');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,beforePlay:beforePlay,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,beforePlay:beforePlay,sourceDuration:source.duration,progressive:false,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();

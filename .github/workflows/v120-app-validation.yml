@@ -72,6 +72,8 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('result='+'; '.join(result)+'\n')
           if sys.argv[2]!='0' or not all(s.endswith(' CONTRACT SOURCE_RESOLVED') for s in result):sys.exit(1)
           PY
+      - name: Install host FFmpeg for AAC normalization test
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Build app and test packaged interface
         run: |
           python3 kit/tools/build.py --sdk-free m_tube

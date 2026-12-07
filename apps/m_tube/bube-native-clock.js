@@ -3,13 +3,13 @@
 // is authoritative. This is a finite-track adapter, not progressive PCM.
 // A qualified app-owned decoder port is still required on the real vehicle.
 const status=require('./bube-status-contract'),ring=require('./bube-ring-port');
-const MAX_START=180000,MAX_DRIFT=.85;
+const MAX_START=180000,START_DRIFT=1.2,DRIFT_ENTER=1.8,DRIFT_EXIT=.65,DRIFT_HOLD=3000,SEEK_COOLDOWN=10000;
 function start(o){
  if(!o||o.presentationVerified!==true||!o.engine||o.engine.verified!==true||o.engine.audioMode!=='oap-file'||typeof o.engine.open!=='function'||typeof o.openAudio!=='function'||typeof o.allowed!=='function'||typeof o.audioAllowed!=='function'||o.allowed()!==true||o.audioAllowed()!==true)throw Error('bube-engine-unqualified');
  const clock=status.create(o.id);
  let muxedProgress=null,phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
- let retryPicture=false;
+ let retryPicture=false,lastVerified=null,lastVerifiedAt=0;
  let releasePrepare;const prepareGate=new Promise(r=>{releasePrepare=r;});
  const beforePlay=()=>Promise.race([prepareGate,cancel.then(()=>{throw Error('bube-session-stopped');})]);
  const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
@@ -19,7 +19,11 @@ function start(o){
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
  const displayAllowed=()=>{try{return !stopped&&!retired&&o.allowed()===true;}catch(e){return false;}};
  function owns(){try{return !!(audioAllowed()&&audio&&audio.ownsAudioFocus()===true);}catch(e){return false;}}
- function position(){try{const p=owns()?audio.position():null;return Number.isFinite(p)&&p>=0?p:null;}catch(e){return null;}}
+ function position(){try{const p=owns()?audio.position():null;if(Number.isFinite(p)&&p>=0){lastVerified=p;lastVerifiedAt=Date.now();return p;}return null;}catch(e){return null;}}
+ function switching(){try{return !!(audio&&audio.phase&&audio.phase()==='switching');}catch(e){return false;}}
+ // Metadata may retain the last real sample during a known same-track OAP
+ // handoff. This is not audio focus, a synthetic clock or a permission grant.
+ function clusterPosition(){const p=position();if(p!==null)return p;if(!clockReady||!audioAllowed()||lastVerified===null)return null;const age=Date.now()-lastVerifiedAt;return age>=0&&(switching()&&age<=20000||owns()&&age<=1500)?lastVerified:null;}
  function duration(){try{const d=audio&&audio.duration();return Number.isFinite(d)&&d>0?d:null;}catch(e){return null;}}
  function trace(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function redraw(){if(o.redraw)try{o.redraw();}catch(e){}}
@@ -75,10 +79,10 @@ function start(o){
    clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');elapsed('AUDIO','OAP_FIRST_CLOCK_MS_',audioStartedAt);elapsed('AUDIO','OAP_START_TOTAL_MS_',sourceAt);redraw();
    if(!prepared)throw Error('bube-prebuffer-unverified');
    await cmd('resume');lastSeek=Date.now();trace('VIDEO','BUBE_RESUME','INFO');
-   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0,switchingVideo=false,recoveryAttempts=0,recoveryAt=0,recoveryLead=0,waitingFresh=false,frameBeforeSeek=0;
-   function resetPicture(){firstFrame=false;frameReady=false;firstFrameDeadline=Date.now()+45000;driftSince=0;recoveryAttempts=0;recoveryAt=0;recoveryLead=0;waitingFresh=false;phase='video';}
+   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0,switchingVideo=false,recoveryAttempts=0,recoveryAt=0,recoveryLead=0,waitingFresh=false,frameBeforeSeek=0,stableSince=0;
+   function resetPicture(){firstFrame=false;frameReady=false;firstFrameDeadline=Date.now()+45000;driftSince=0;stableSince=0;recoveryAttempts=0;recoveryAt=0;waitingFresh=false;phase='video';}
    async function align(p,d,lead){
-    const h=picture.read();frameBeforeSeek=h?h.seq:0;waitingFresh=true;recoveryAt=Date.now();lastSeek=recoveryAt;recoveryAttempts++;frameReady=false;picture.unpresent();phase='video';
+    const h=picture.read();frameBeforeSeek=h?h.seq:0;waitingFresh=true;recoveryAt=Date.now();lastSeek=recoveryAt;recoveryAttempts++;stableSince=0;if(!firstFrame){frameReady=false;phase='video';}else phase='playing';
     if(!Number.isFinite(d)||d<=0)throw Error('bube-audio-duration-unavailable');
     const target=Math.max(0,Math.min(p+lead,Math.max(0,d-1)));
     trace('VIDEO','BUBE_SYNC_ATTEMPT_'+recoveryAttempts,'INFO');trace('VIDEO','BUBE_SYNC_LEAD_MS_'+Math.round(lead*1000),'INFO');await cmd('seek '+target.toFixed(3));await cmd('resume');redraw();
@@ -89,12 +93,27 @@ function start(o){
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
-    if(audio.phase&&audio.phase()==='switching'){
-     // Wait for a freshly owned OAP clock; never use the retired clock to present a picture.
-     frameReady=false;if(picture)picture.unpresent();if(!switchingVideo){if(['playing','buffering','stalled','resolving'].includes(raw.state))await cmd('pause');switchingVideo=true;}phase='buffering';lastGood=Date.now();
-    }else if(p===null){frameReady=false;if(picture)picture.unpresent();if(Date.now()-lastGood>3000)throw Error('bube-audio-focus-lost');}
-    else{
-     if(switchingVideo||retryPicture){switchingVideo=false;retryPicture=false;resetPicture();if(!retired){await align(p,d,0);await wait(100);continue;}}
+    if(switching()){
+     // The existing OAP route is replacing its validated file. Pause only the
+     // decoder once and leave the last available same-track frame registered.
+     if(!switchingVideo){if(['playing','buffering','stalled','resolving'].includes(raw.state))await cmd('pause');switchingVideo=true;trace('VIDEO','BUBE_OAP_HANDOFF_HOLD','INFO');}
+     phase=firstFrame?'playing':'buffering';lastGood=Date.now();driftSince=0;stableSince=0;
+    }else if(p===null){
+     // A short missing clock sample must not tear down the video registration.
+     // Real audio-focus loss still stops the session, as before.
+     if(Date.now()-lastGood>3000)throw Error('bube-audio-focus-lost');
+     driftSince=0;
+    }else{
+     if(retryPicture){retryPicture=false;switchingVideo=false;resetPicture();await align(p,d,0);await wait(100);continue;}
+     if(switchingVideo){
+      switchingVideo=false;driftSince=0;stableSince=0;lastGood=Date.now();
+      if(!firstFrame){resetPicture();await align(p,d,0);}
+      else{const gap=snap&&snap.position!==null?Math.abs(p-snap.position):Infinity;
+       if(gap>DRIFT_ENTER&&Date.now()-lastSeek>=SEEK_COOLDOWN&&p<d-1)await align(p,d,recoveryLead);
+       else{await cmd('resume');trace('VIDEO','BUBE_OAP_HANDOFF_RESUME','INFO');}
+      }
+      redraw();await wait(100);continue;
+     }
      lastGood=Date.now();
      if(snap&&snap.duration!==null&&d!==null&&Math.abs(snap.duration-d)>Math.max(1.5,d*.02))throw Error('bube-track-duration-mismatch');
      if(retired){phase='playing';redraw();await wait(100);continue;}
@@ -102,26 +121,38 @@ function start(o){
      const state=snap&&snap.state;
      const h=snap&&snap.pictureReady?picture.read():null;
      const fresh=!!(h&&h.seq&&(!waitingFresh||h.seq!==frameBeforeSeek));
-     if(waitingFresh&&fresh){waitingFresh=false;recoveryLead=Math.min(3,Math.max(0,(Date.now()-recoveryAt)/1000));}
-     frameReady=!!(fresh&&delta<=MAX_DRIFT&&displayAllowed());
-     if(frameReady){if(!firstFrame){firstFrame=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');}phase='playing';driftSince=0;recoveryAttempts=0;recoveryAt=0;}
-     else{
-      picture.unpresent();
-      if(!driftSince)driftSince=Date.now();
-      const elapsedRecovery=Date.now()-lastSeek;
-      // Seek is asynchronous. Let the decoder buffer before another recovery;
-      // compensate measured seek-to-first-frame delay when the video is behind.
-      const due=state==='paused'&&elapsedRecovery>1500||state==='playing'&&Number.isFinite(delta)&&delta>MAX_DRIFT&&Date.now()-driftSince>1000&&elapsedRecovery>2500||
-       ['buffering','stalled'].includes(state)&&elapsedRecovery>12000||!fresh&&['playing','paused'].includes(state)&&elapsedRecovery>8000;
-      if(due&&recoveryAttempts<4&&p<d-1){
-       const lead=Number.isFinite(signed)&&signed>MAX_DRIFT?Math.min(3,Math.max(recoveryLead, recoveryAttempts?Math.min(2,signed):0)):0;
-       await align(p,d,lead);driftSince=0;continue;
-      }
-      if((!firstFrame&&Date.now()>firstFrameDeadline)||(recoveryAttempts>=4&&elapsedRecovery>12000)){
-       trace('VIDEO','BUBE_SYNC_EXHAUSTED_AUDIO_RETAINED','ERROR');
-       if(!retire())throw Error('bube-first-frame-timeout');
-       phase='playing';if(['playing','buffering','stalled','resolving'].includes(raw.state))try{await cmd('pause');}catch(e){}redraw();
-      }
+     if(waitingFresh&&fresh){
+      waitingFresh=false;const delay=Math.min(5,Math.max(0,(Date.now()-recoveryAt)/1000));
+      recoveryLead=recoveryLead?recoveryLead*.65+delay*.35:delay;
+     }
+     if(!firstFrame&&fresh&&delta<=START_DRIFT&&displayAllowed()){
+      firstFrame=true;phase='playing';frameReady=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');
+     }
+     if(firstFrame){
+      // A seek or small clock error is not loss of the display grant. Keep
+      // showing this session's ring instead of flashing a loading message.
+      frameReady=displayAllowed();phase='playing';
+     }
+     if(fresh&&delta<=DRIFT_EXIT){
+      driftSince=0;if(!stableSince)stableSince=Date.now();
+      if(Date.now()-stableSince>=3000)recoveryAttempts=0;
+     }else{
+      stableSince=0;if(delta>DRIFT_ENTER||!fresh){if(!driftSince)driftSince=Date.now();}
+     }
+     const elapsedRecovery=Date.now()-lastSeek;
+     const due=!firstFrame?
+      (state==='paused'&&elapsedRecovery>1500||state==='playing'&&Number.isFinite(delta)&&delta>START_DRIFT&&driftSince&&Date.now()-driftSince>1000&&elapsedRecovery>2500||
+       ['buffering','stalled'].includes(state)&&elapsedRecovery>12000||!fresh&&['playing','paused'].includes(state)&&elapsedRecovery>8000):
+      (elapsedRecovery>=SEEK_COOLDOWN&&driftSince&&Date.now()-driftSince>=DRIFT_HOLD&&
+       (state==='paused'||state==='playing'&&Number.isFinite(delta)&&delta>DRIFT_ENTER||!fresh&&['buffering','stalled','playing'].includes(state)&&elapsedRecovery>15000));
+     if(due&&recoveryAttempts<4&&p<d-1){
+      const lead=Number.isFinite(signed)&&signed>DRIFT_ENTER?Math.min(5,Math.max(recoveryLead,recoveryAttempts?Math.min(2,signed):0)):0;
+      await align(p,d,lead);driftSince=0;continue;
+     }
+     if((!firstFrame&&Date.now()>firstFrameDeadline)||(recoveryAttempts>=4&&elapsedRecovery>15000&&(!fresh||delta>DRIFT_ENTER))){
+      trace('VIDEO','BUBE_SYNC_EXHAUSTED_AUDIO_RETAINED','ERROR');
+      if(!retire())throw Error('bube-first-frame-timeout');
+      phase='playing';if(['playing','buffering','stalled','resolving'].includes(raw.state))try{await cmd('pause');}catch(e){}redraw();
      }
     }
     redraw();await wait(100);
@@ -136,7 +167,7 @@ function start(o){
   }
   return {reason:why};
  })();
- return {done,stop,position,duration,phase:()=>phase,progress:()=>muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null),verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+ return {done,stop,position,clusterPosition,duration,phase:()=>phase,progress:()=>muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null),verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
 }
 module.exports={start:start};

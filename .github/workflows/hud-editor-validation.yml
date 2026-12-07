@@ -1,0 +1,35 @@
+name: V1.5.4 HUD editor candidate validation
+on:
+  push:
+    branches: [candidate/hud-position-editor-v154]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Syntax check changed source
+        run: |
+          for f in hud-position-editor screen application native-host settings-model settings-store audio-python-transport; do node --check "apps/m_tube/$f.js"; done
+          python3 -m py_compile apps/m_tube/audio-https-reader.py
+      - name: Build candidate and test HUD and audio regressions
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/cluster-media-settings.js
+          node tests/cluster-settings-navigation.js
+          node tests/hud-alignment.js
+          node tests/hud-content-v153.js
+          node tests/hud-position-editor.js
+          node tests/audio-python-transport.js
+          node tests/audio-python-diagnostics.js
+          node tests/window-and-fullscreen.js
+          node tests/settings-design.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v154-candidate-not-store
+          path: dist/m_tube@1.5.4.tgz
+          if-no-files-found: error

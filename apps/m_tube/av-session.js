@@ -151,6 +151,6 @@ function start(o){
   }catch(e){return {reason:stopped?reason:o.blockedReason&&o.blockedReason()||transferFailure()||String(e&&e.message||'av-error').slice(0,120)};}
   finally{stop('av-finished');await soundReady.catch(()=>{});await decoderDone;if(player)await Promise.resolve(player.done).catch(()=>{});if(staged)staged.stop();for(const f of [audio,path.join(dir,'metadata.m4a')])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}o.redraw();}
  })();
- return {done:done,stop:stop,position:()=>{if(videoRetired&&player&&typeof player.position==='function')return player.position();return lastPos;},duration:()=>duration,retainAudio:retainAudio,resumeVideo:resumeVideo,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>!videoRetired&&allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h)};
+ return {done:done,stop:stop,position:()=>{if(videoRetired&&player&&typeof player.position==='function')return player.position();return lastPos;},duration:()=>duration,retainAudio:retainAudio,resumeVideo:resumeVideo,unpresent:()=>{if(surface)surface.unpresent();},ownsAudioFocus:()=>!!(player&&player.ownsAudioFocus&&player.ownsAudioFocus()),draw:(cv,r)=>!videoRetired&&allowed()&&ready&&surface&&surface.draw(cv,r.x,r.y,r.w,r.h,r.zoom)};
 }
 module.exports={start:start,profile:profile};

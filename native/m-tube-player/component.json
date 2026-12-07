@@ -1,9 +1,9 @@
 {
   "id": "m-tube-player",
   "kind": "tool",
-  "version": "0.1.10",
+  "version": "1.2.0",
   "title": "M_Tube Player",
-  "description": "Retains OAP decoder and adds opt-in experimental CarLife PCM decoder and helper. No privileged service.",
+  "description": "Player 1.2 — bounded adaptive OAP video cache; retained PCM helper and existing audio path. Candidate pending MGU qualification.",
   "mguHmi": [
     "ID7"
   ],

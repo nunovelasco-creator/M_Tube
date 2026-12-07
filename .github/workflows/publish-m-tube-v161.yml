@@ -6,6 +6,10 @@ on:
       - '.github/workflows/publish-m-tube-v161.yml'
   workflow_dispatch:
     inputs:
+      skip_gate:
+        description: 'Owner approves test release if source test reports AUTH_REQUIRED (other failures still block)'
+        type: boolean
+        default: false
       publish:
         description: 'Publish this edition to Store after all required validations'
         type: boolean
@@ -20,3 +24,4 @@ jobs:
     with:
       edition: standard
       publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}
+      skip_gate: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_gate == true }}

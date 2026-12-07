@@ -42,17 +42,19 @@ function createVideoOutput(o){
    return true;
   }catch(e){stop();return false;}
  }
- function draw(cv,x,y,ww,hh){
+ function draw(cv,x,y,ww,hh,zoom){
   if(closed||!permitted()){stop();return false;}
   if(!hasFrame||!cv||typeof cv.video!=='function'||![x,y,ww,hh].every(Number.isFinite)||ww<=0||hh<=0)return false;
-  const scale=Math.min(ww/w,hh/h),dw=Math.round(w*scale),dh=Math.round(h*scale);
+  zoom=zoom===true&&typeof cv.clip==='function'&&typeof cv.noclip==='function';
+  const scale=(zoom?Math.max:Math.min)(ww/w,hh/h),dw=Math.round(w*scale),dh=Math.round(h*scale);
   try{
    if(!registered){
     registered=true;
     o.record.setVideo(id,file,w,h);
    }
    if(closed||!permitted()){stop();return false;}
-   cv.video(id,Math.round(x+(ww-dw)/2),Math.round(y+(hh-dh)/2),dw,dh,0);
+   if(zoom)cv.clip(x,y,ww,hh);
+   try{cv.video(id,Math.round(x+(ww-dw)/2),Math.round(y+(hh-dh)/2),dw,dh,0);}finally{if(zoom)cv.noclip();}
    if(closed||!permitted()){stop();return false;}
    return true;
   }catch(e){stop();return false;}

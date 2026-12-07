@@ -799,6 +799,7 @@ const rows={
     ]
   ]
 };
+rows.player.push(['fullscreenZoom','Zoom em ecrã inteiro','Fullscreen zoom',['off','on'],'off']);
 rows.player.unshift(['muxedTrial','Fonte MP4 combinada (teste)','Combined MP4 source (test)',['off','on'],'off']);
 rows.player.unshift(['pcmProgressive','PCM CarLife (teste experimental)','CarLife PCM (experimental test)',['off','on'],'off']);
 rows.player.unshift(['audioTransport','Cliente HTTPS do áudio','Audio HTTPS client',['node','python','ffmpeg'],'node']);

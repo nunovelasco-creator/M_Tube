@@ -41,7 +41,7 @@ function render(Canvas,w,h,track,img){
  const titleOn=track.showTitle===undefined?track.progress:track.showTitle,artistOn=track.showArtist===undefined?track.progress:track.showArtist;
  if(track.progress||titleOn||artistOn){
   const x=pad+(size?size+pad:0),right=w-pad,barW=Math.max(1,right-x),font=Math.max(10,Math.floor(h*(track.hud?(track.textSize==='extra' ? .36:track.textSize==='large' ? .30:.23):.16)));
-  const white=[250,250,250,255],dim=[215,220,232,220],line=Math.max(3,Math.round(h*.042));
+  const palette=require('./media-palette'),white=palette.rgba(palette.hex(track.textColor,'white')),dim=white.slice(0,3).concat(220),line=Math.max(3,Math.round(h*.042));
   const measure=(s,n)=>typeof cv.textWidth==='function'?cv.textWidth(s,n,{literal:true}):s.length*n*.6;
   function fit(value,preferred,min){const s=String(value||'');let n=preferred;while(n>min&&measure(s,n)>barW)n--;if(measure(s,n)<=barW)return {s,n};const chars=Array.from(s);while(chars.length&&measure(chars.join('')+'...',n)>barW)chars.pop();return {s:chars.join('')+(chars.length?'...':''),n};}
   const title=fit(track.title,font,track.hud?Math.max(9,Math.floor(font*.72)):Math.max(10,Math.floor(font*.64)));
@@ -51,7 +51,7 @@ function render(Canvas,w,h,track,img){
   if(track.hud){const time=fit(ts,Math.max(9,Math.floor(font*.72)),9);cv.text(time.s,x,Math.round(h*.73),time.n,white);}else cv.text(ts,x,Math.round(h*.72),Math.max(9,Math.floor(font*.62)),dim);
   if(Number.isFinite(track.ratio)){
    const y=Math.round(h*.81);
-   require('./m-progress').draw(cv,x,y,barW,line,track.ratio,true);
+   require('./m-progress').dual(cv,x,y,barW,line,track.ratio,track.cache,true,track.progressColor,track.bufferColor);
   }}
  }
  return cv;

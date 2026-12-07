@@ -10,6 +10,7 @@ function status(s,id){
  const audio=s.audio==='playing',terminal=s.state==='ended'||s.state==='error';
  return {state:s.state,position:position===null?null:duration===null?position:Math.min(position,duration),
   duration:duration,hasAudio:audio,terminal:terminal,
+  cache:Number.isFinite(s.buffered)&&s.buffered>=0&&Number.isFinite(s.fps)&&s.fps>0?{kind:'video',loaded:Math.min(Number.isFinite(s.cacheFrames)&&s.cacheFrames>=12&&s.cacheFrames<=48?s.cacheFrames:12,Math.max(0,Math.round(s.buffered*s.fps))),capacity:Number.isFinite(s.cacheFrames)&&s.cacheFrames>=12&&s.cacheFrames<=48?s.cacheFrames:12}:null,
   pictureReady:s.state==='playing'&&Number.isInteger(s.frames)&&s.frames>0};
 }
 function create(id){

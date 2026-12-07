@@ -11,6 +11,8 @@ root=Path(__file__).resolve().parents[1]
 src=root/"third_party/bube-review/native/ytplay"
 continuous="--continuous" in sys.argv
 qualification="--qualification-target" in sys.argv
+adaptive="--adaptive-v12" in sys.argv
+if adaptive and continuous: raise RuntimeError("Player 1.2 adaptive candidate is OAP only")
 if qualification and (not continuous or "--host" in sys.argv):
     raise RuntimeError("Qualification target requires --continuous and target ABI")
 if continuous and "--host" not in sys.argv and not qualification:
@@ -44,6 +46,47 @@ static void pl_resolved(const char *line) {''')
     s=replace(s,'    if (!page && kind != 1 && !(kind == 2 && cfg.allow_file)) return "not a video link";','    if (!page || !is_video_id(target)) return "not a video id";\n    (void)kind;')
     s=replace(s,'    pl.fails++;\n    pl.ff_eof = 0;','    if (pl.media == 3) { pl_fail("local relay ended prematurely"); return; }\n    pl.fails++;\n    pl.ff_eof = 0;')
     s=replace(s,'    if (!cfg.ffmpeg || !cfg.resolver) return usage();','    if (!cfg.ffmpeg || !cfg.resolver || getuid() == 0 || cfg.drop || cfg.audio_helper || cfg.log_shipper || cfg.lease || cfg.resolv || cfg.allow_file) return usage();')
+    if adaptive:
+        # Keep the existing app-owned relay, restricted process and I420 ring.
+        s=replace(s,'#define QUEUE_FRAMES 12', '''static unsigned queue_frames = 24;
+static unsigned cache_target = 12;
+static unsigned start_target = 3;
+static double cache_stable_at = 0;
+#define QUEUE_FRAMES queue_frames''')
+        s=replace(s,'    pl.presented = pl.dropped = 0;', '''    pl.presented = pl.dropped = 0;
+    cache_target = 12;
+    start_target = 3;
+    cache_stable_at = 0;''')
+        s=replace(s,'pl.q_count >= START_FRAMES','pl.q_count >= start_target')
+        s=replace(s,'while (pl.ff_fd >= 0 && pl.q_count < QUEUE_FRAMES)', 'while (pl.ff_fd >= 0 && pl.q_count < cache_target)')
+        s=replace(s,'if (pl.ff_fd >= 0 && pl.q_count < QUEUE_FRAMES && pl.state != ST_ERROR)', 'if (pl.ff_fd >= 0 && pl.q_count < cache_target && pl.state != ST_ERROR)')
+        s=replace(s,'                pl.state = ST_PLAYING;\n            }\n        } else if (pl.ff_eof', '                pl.state = ST_PLAYING;\n                cache_stable_at = now;\n            }\n        } else if (pl.ff_eof')
+        s=replace(s,'else if (now > pl.clock0 + (double)pl.idx * step + STALL_S) pl.state = ST_STALLED;', '''else if (now > pl.clock0 + (double)pl.idx * step + STALL_S) {
+                unsigned next = cache_target + 12;
+                cache_target = next > queue_frames ? queue_frames : next;
+                start_target = cache_target / 3;
+                if (start_target < 3) start_target = 3;
+                cache_stable_at = 0;
+                pl.state = ST_STALLED;
+                LOG("adaptive frame buffer target %u", cache_target);
+            }''')
+        s=replace(s,'        double step = 1.0 / pl.fps;', '''        if (cache_stable_at > 0 && now - cache_stable_at >= 30.0) {
+            if (cache_target > 12 && pl.q_count <= cache_target - 12) cache_target -= 12;
+            start_target = 3;
+            cache_stable_at = now;
+        }
+        double step = 1.0 / pl.fps;''')
+        s=replace(s,'        if (!pl.q_count) t = STALL_S;', '        if (!pl.q_count) t += STALL_S;')
+        s=replace(s,'int main(int argc, char **argv) {', '''int main(int argc, char **argv) {
+    const char *limit = getenv("MTUBE_VIDEO_CACHE_FRAMES");
+    if (limit) {
+        if (!strcmp(limit, "12")) queue_frames = 12;
+        else if (!strcmp(limit, "24")) queue_frames = 24;
+        else if (!strcmp(limit, "36")) queue_frames = 36;
+        else if (!strcmp(limit, "48")) queue_frames = 48;
+    }''')
+        s=replace(s, r'\"audioUnderruns\":%u}', r'\"audioUnderruns\":%u,\"cacheFrames\":%u,\"cacheMax\":%u,\"cacheStart\":%u}')
+        s=replace(s,'au.underruns);\n}', 'au.underruns, cache_target, queue_frames, start_target);\n}')
     if continuous:
         s=replace(s,'    pl.media = 3;\n    pl.audio_url[0] = 0;', '''    pl.media = 3;
     if (!json_str(line, "audio_url", pl.audio_url, sizeof pl.audio_url) || !mtube_relay(pl.audio_url)) {
@@ -74,6 +117,7 @@ static void pl_resolved(const char *line) {''')
     docker=src/"docker"
     host="--host" in sys.argv
     flags=["-O2","-g0","-Wall","-Wextra","-Wno-unused-parameter","-Werror","-std=gnu11","-I.",'-DYTPLAY_VERSION="0.1.16-mtube"']
+    if adaptive: flags[-1]='-DYTPLAY_VERSION="1.2.0-mtube"'
     compiler=["gcc"]+flags
     if not host:
         compiler+=["-Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2"]

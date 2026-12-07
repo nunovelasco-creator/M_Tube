@@ -76,10 +76,13 @@ function createSession(o){
   markRetained(a);return true;
  }
  function hide(){visible=false;if(retainAudio())return Promise.resolve(true);notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0);return Promise.resolve(true);}
+ function reopen(a){const p=position(a);log('VIDEO','PICTURE_REOPEN','INFO');request(a.item,'video',p===null?0:p).catch(()=>{});return true;}
  function restoreVideo(){
   const a=active;
-  if(!a||closed||a.token!==revision||a.kind!=='audio'||!a.retainedVideo||!permitted('video')||typeof a.handle.resumeVideo!=='function')return false;
-  try{if(a.handle.resumeVideo()!==true)return false;}catch(e){return false;}
+  if(!a||closed||a.token!==revision||a.kind!=='audio'||!permitted('video'))return false;
+  if(!a.retainedVideo||typeof a.handle.resumeVideo!=='function')return reopen(a);
+  let ok=false;try{ok=a.handle.resumeVideo()===true;}catch(e){ok=false;}
+  if(!ok)return reopen(a);
   a.kind='video';a.retainedVideo=false;desired={item:a.item,kind:'video'};log('VIDEO','PICTURE_RESTORED','INFO');notify();return true;
  }
  function show(){if(!closed){visible=true;if(!restoreVideo())notify();}}

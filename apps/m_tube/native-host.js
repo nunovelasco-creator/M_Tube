@@ -26,7 +26,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  uplink.configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function progressiveOap(){try{return app.data().prefs.oapProgressive==='on';}catch(e){return false;}}
- function audioClient(){try{return app.data().prefs.audioTransport==='python'?'python':'node';}catch(e){return 'node';}}
+ function audioClient(){try{const client=app.data().prefs.audioTransport;return client==='python'||client==='ffmpeg'?client:'node';}catch(e){return 'node';}}
  function sourceMetrics(source){for(const [key,n] of [['SOURCE_DURATION_S_',source.duration],['SOURCE_BITRATE_KBPS_',source.audioBitrate],['SOURCE_SIZE_KB_',source.bytes/1024]])if(Number.isFinite(n)&&n>0)trace('AUDIO_SOURCE',key+Math.min(999999,Math.round(n)),'INFO');}
  function openResolvedAudio(item,source,permit,position,beforePlay){
   sourceMetrics(source);trace('AUDIO','TRANSFER_START','INFO');

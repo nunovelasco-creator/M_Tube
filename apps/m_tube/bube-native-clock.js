@@ -7,7 +7,7 @@ const MAX_START=180000,MAX_DRIFT=.85;
 function start(o){
  if(!o||o.presentationVerified!==true||!o.engine||o.engine.verified!==true||o.engine.audioMode!=='oap-file'||typeof o.engine.open!=='function'||typeof o.openAudio!=='function'||typeof o.allowed!=='function'||typeof o.audioAllowed!=='function'||o.allowed()!==true||o.audioAllowed()!==true)throw Error('bube-engine-unqualified');
  const clock=status.create(o.id);
- let phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
+ let muxedProgress=null,phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
  const wait=ms=>Promise.race([new Promise(r=>setTimeout(r,ms)),cancel]);
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
@@ -25,7 +25,7 @@ function start(o){
  const done=(async()=>{
   try{
    trace('ENGINE','BUBE_ENGINE_SELECTED','INFO');
-   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,log:o.log});
+   decoder=await o.engine.open({id:o.id,allowed:audioAllowed,quality:o.quality,preferMuxed:o.preferMuxed===true,log:o.log,onProgress:p=>{muxedProgress=Object.assign({},p,{stage:'muxed-transfer'});phase='audio';redraw();}});muxedProgress=null;
    if(!decoder||typeof decoder.command!=='function'||typeof decoder.close!=='function'||typeof decoder.file!=='string')throw Error('bube-engine-contract');
    check();await cmd('sound off');check();
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});
@@ -101,7 +101,7 @@ function start(o){
   }
   return {reason:why};
  })();
- return {done,stop,position,duration,phase:()=>phase,progress:()=>audio&&typeof audio.progress==='function'?audio.progress():null,verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+ return {done,stop,position,duration,phase:()=>phase,progress:()=>muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null),verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
 }
 module.exports={start:start};

@@ -21,6 +21,7 @@ function start(o){
  }
  const done=(async()=>{
   try{
+   if(spec.preferMuxed===true){trace('MUXED_MODE_OAP');return await launch(o.fallback,'oap',spec.quality);}
    if(!qualified(o.progressive)){trace('PROGRESSIVE_UNAVAILABLE');trace('OAP_FALLBACK');return await launch(o.fallback,'oap',spec.quality);}
    trace('PROGRESSIVE_SELECTED');
    let quality=spec.quality,retries=0;

@@ -4,7 +4,7 @@ mgu.run({async start(ctx){
  const cluster=require('./cluster-service-ports').ports(ctx);
  const display=require('./native-display-port').create(ctx);
  let app=null;
- const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false,preferMuxed:()=>!!(app&&app.data().prefs.muxedTrial==='on')});
+ const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false});
  const permitted=()=>!!(app&&app.data().prefs.pcmProgressive==='on');
  // Explicit experimental selection is not evidence of physical qualification.
  // The existing AudioManager must accept the request for a currently free route.

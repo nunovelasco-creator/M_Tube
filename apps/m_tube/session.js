@@ -30,6 +30,8 @@ function createSession(o){
     if(kind==='video'){
      openOptions.onPictureRetired=()=>{const a=active;if(a&&a.token===token&&a.kind==='video'&&token===revision&&!closed)markRetained(a);};
      if(typeof o.videoQuality==='function')openOptions.quality=o.videoQuality();
+     openOptions.preferMuxed=typeof o.preferMuxed==='function'&&o.preferMuxed()===true;
+     log('VIDEO_SOURCE',openOptions.preferMuxed?'MUXED_MODE_ON':'MUXED_MODE_OFF','INFO');
     }
     h=await opener(item,openOptions);
     if(!h||typeof h.stop!=='function'||!h.done||typeof h.done.then!=='function')throw Error('Invalid media handle');

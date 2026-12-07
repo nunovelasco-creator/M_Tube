@@ -32,7 +32,7 @@ function create(o){
    const spec={
    id:item.id,engine:o.bubeEngine,presentationVerified:verified,allowed:()=>sessionReason()==='',
    audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
-   position:opts.position,quality:opts.quality,record:o.record,redraw:o.redraw,drop:id=>g.dropVideo(id),
+   position:opts.position,quality:opts.quality,preferMuxed:opts.preferMuxed===true,record:o.record,redraw:o.redraw,drop:id=>g.dropVideo(id),
    openAudio:q=>o.openTrackAudio(item,q),onPictureRetired:opts.onPictureRetired,log:o.log};
    return require('./progressive-playback').start({spec,progressive:o.progressiveEngine,fallback:o.bubeEngine});
   }

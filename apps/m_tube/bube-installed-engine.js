@@ -47,7 +47,8 @@ function create(o){
    monitor=setInterval(()=>{if(!allowed()||(lease&&lease.owns()!==true))close().catch(()=>{});},100);
    const q=Number(spec.quality),cap=q===360||q===480?q:720;
    // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
-   const preferMuxed=!continuous&&typeof o.preferMuxed==='function'&&o.preferMuxed()===true;
+   const preferMuxed=!continuous&&spec.preferMuxed===true;
+   trace('VIDEO_SOURCE',preferMuxed?'MUXED_MODE_REQUESTED':'MUXED_MODE_STANDARD','INFO');
    request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,preferMuxed,bubeApi:continuous||o.bubeApi===true}));
    const media=await request.promise;request=null;check();
    trace('VIDEO_SOURCE','SOURCE_READY','INFO');
@@ -59,13 +60,16 @@ function create(o){
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
    let url;
-   if(preferMuxed&&media.muxed===true&&media.muxedTrial===true){
+   if(preferMuxed){
+    const unavailable=muxedTrialReason(media);
+    if(unavailable){trace('AUDIO_SOURCE','MUXED_TRIAL_UNAVAILABLE','INFO');trace('AUDIO_SOURCE',unavailable,'ERROR');throw Error('video-'+unavailable.toLowerCase().replace(/_/g,'-'));}
+   }
+   if(preferMuxed){
     trace('AUDIO_SOURCE','MUXED_TRIAL_SELECTED','INFO');
     metric('VIDEO_SOURCE','MUXED_HEIGHT_',media.height);
     muxedCache=require('./muxed-local-cache').start({root,url:media.url,bytes:media.muxedBytes,userAgent:media.userAgent,allowed,transport:o.transport,onProgress:spec.onProgress,log:(code,level)=>trace('AUDIO_SOURCE',code,level)});
     url=await muxedCache.ready;check();media.muxedLocalUrl=url;
    }else{
-    if(preferMuxed)trace('AUDIO_SOURCE','MUXED_TRIAL_UNAVAILABLE','INFO');
     transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});url=await transfer.ready;check();
    }
    let audioUrl;
@@ -106,4 +110,5 @@ function create(o){
  }
  return {verified:true,audioMode:continuous?'pcm':'oap-file',available,open};
 }
-module.exports={create:create};
+function muxedTrialReason(media){if(!media||!Number.isFinite(media.duration)||media.duration>180)return 'MUXED_DURATION_LIMIT';if(media.muxed!==true||media.muxedTrial!==true)return 'MUXED_FORMAT_UNAVAILABLE';return null;}
+module.exports={create:create,muxedTrialReason};

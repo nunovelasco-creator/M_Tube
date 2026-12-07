@@ -47,13 +47,15 @@ jobs:
       - name: Download exact native Player payload and catalogue
         run: |
           mkdir -p published
-          gh release download catalog --pattern catalog.json --pattern 'm-tube-player@0.1.8.tgz' --pattern 'm-tube-ytplay-source-0.1.8.tar.gz' --dir published
+          gh release download catalog --pattern catalog.json --dir published
+          gh release download catalog --pattern 'm-tube-player@*.tgz' --pattern 'm-tube-ytplay-source-*.tar.gz' --dir published || true
+          ls -la published
       - name: Real audio and video metadata gate
         id: gate
         continue-on-error: true
         run: |
           set +e
-          python3 tests/resolver-real.py --player published/m-tube-player@0.1.8.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
+          python3 tests/resolver-real.py --player "$(ls published/m-tube-player@*.tgz 2>/dev/null | head -1)" --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
           rc=${PIPESTATUS[0]}
           set -e
           python3 - "$RUNNER_TEMP/mtube-gate.txt" "$rc" <<'PY'

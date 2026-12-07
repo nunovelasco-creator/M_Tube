@@ -806,7 +806,7 @@ rows.player.unshift(['oapProgressive','Áudio OAP progressivo (experimental)','P
 rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe'],['mguDiagnostics','Diagnóstico MGU (leitura)','MGU diagnostics (read-only)',null,null,'mguDiagnostics']);
 rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
 const layerSteps=['off','on'], pct=['20%','30%','40%','50%','60%','70%','80%','90%','100%','110%','120%'];
-const offsets=Array.from({length:101},(_,i)=>String(i*5-250));
+const offsets=Array.from({length:501},(_,i)=>String(i-250));
 rows.clusterMedia=[
  ['clusterMediaDestination','Mostrar reprodução em','Show playback on',['off','kombi','hud','both'],'off','clusterMedia'],
  ['kombiCover','DKOMBI: capa','Cluster: artwork',layerSteps,'on','clusterMedia'],

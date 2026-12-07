@@ -1,7 +1,7 @@
 'use strict';
 // Procedural materials inspired by the five owner-approved references.
 // Full backgrounds cached one at a time; preview textures are small and reusable.
-const styles=[['m-dashboard','BMW M Ambient Blue'],['m-carbon','BMW M Carbon'],['flow','Carbono Flow'],['blue-flakes','Carbono Blue Flakes'],['weave-duo','Carbono Weave Duo'],['hexa','Hexa Dark']];
+const styles=[['m-dashboard','BMW M Ambient Blue'],['m-carbon','BMW M Carbon'],['flow','Carbono Flow'],['blue-flakes','Carbono Blue Flakes'],['weave-duo','Carbono Weave Duo'],['hexa','Hexa Dark'],['midnight','Midnight Blue'],['m-redline','M Redline'],['aurora','Aurora'],['titanium','Titanium'],['m-stripes','M Motorsport'],['obsidian','Obsidian']];
 function style(key){return styles.some(s=>s[0]===key)?key:'m-dashboard';}
 let photograph=null;try{photograph=require('./bmw-dashboard-photo');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}
 function hasPhoto(){return !!(photograph&&typeof photograph.full==='string'&&typeof photograph.preview==='string');}
@@ -25,6 +25,12 @@ function generate(w,h,key){
   else if(key==='hexa'){const R=22,a=X/(1.5*R),b=(Y/R/Math.sqrt(3))-a/2;let q=Math.round(a),r=Math.round(b),z=Math.round(-a-b);const da=Math.abs(q-a),db=Math.abs(r-b),dz=Math.abs(z+a+b);if(da>db&&da>dz)q=-r-z;else if(db>dz)r=-q-z;
    const dx=Math.abs(X-1.5*R*q),dy=Math.abs(Y-Math.sqrt(3)*R*(r+q/2)),edge=Math.max(dy/(Math.sqrt(3)*R/2),(dx+dy/Math.sqrt(3))/R);base=edge>.94?7:edge>.84?33:15+14*(1-dy/R);base*=light;blue=5;
   }
+  if(key==='midnight'){base=8+22*Math.exp(-Math.pow((u-.72)/.39,2)-Math.pow((v-.12)/.65,2));blue=15+base*.9;}
+  else if(key==='m-redline'){const d=Math.abs(v-.74+.48*u);base=8+weave(X,Y,13)*.25+15*Math.exp(-Math.pow(d/.09,2));red=80*Math.exp(-Math.pow(d/.012,2));blue=3;}
+  else if(key==='aurora'){const d=v-.4-.26*Math.sin(u*4.8);base=9+23*Math.exp(-Math.pow(d/.2,2));red=12*Math.exp(-Math.pow((d-.1)/.17,2));blue=26+base*.5;}
+  else if(key==='titanium'){base=19+13*Math.cos(u*2.7)+4*hash(0,y)+5*Math.sin(Y*.44);blue=6;}
+  else if(key==='m-stripes'){const d=u-.72+v*.45;base=9+weave(X,Y,14)*.3;red=70*Math.exp(-Math.pow((d-.1)/.028,2));blue=75*Math.exp(-Math.pow((d+.05)/.028,2))+48*Math.exp(-Math.pow(d/.028,2));}
+  else if(key==='obsidian'){base=5+16*Math.exp(-Math.pow((v-.32+.2*u)/.12,2));blue=4;}
   const grain=(hash(x,y)-.5)*2,p=(y*w+x)*4;rgba[p]=Math.max(0,Math.min(255,Math.round(base+red+grain)));rgba[p+1]=Math.max(0,Math.min(255,Math.round(base+1.5+blue*.25+grain)));rgba[p+2]=Math.max(0,Math.min(255,Math.round(base+blue+grain)));rgba[p+3]=255;
  }
  return rgba;

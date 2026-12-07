@@ -11,6 +11,11 @@ function createSession(o){
   try{const p=active&&typeof active.handle.progress==='function'?active.handle.progress():null;if(p)s.progress=p;}catch(e){}
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }
+ // Cluster metadata has its own lifecycle, independent of the video phase.
+ function clusterSnapshot(){const s=snapshot(),a=active;if(!a||closed||a.token!==revision||state!=='playing'||!desired)return {...s,state:'idle',position:null};
+  if(typeof a.handle.clusterPosition==='function'){try{const p=a.handle.clusterPosition();return Number.isFinite(p)&&p>=0?{...s,state:'playing',position:p}:{...s,state:'opening',position:null};}catch(e){return {...s,state:'opening',position:null};}}
+  return s;
+ }
  function log(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}
  function position(a){try{const n=a.handle.position&&a.handle.position();return Number.isFinite(n)&&n>=0?n:null;}catch(e){return null;}}
@@ -99,6 +104,6 @@ function createSession(o){
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
+ return {play:play,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

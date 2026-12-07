@@ -190,7 +190,13 @@ function start(o){
    else if(o.position>0)trace('OAP_HEAD_RESUME_FALLBACK');
    else if(!Number.isFinite(o.sourceDuration)||o.sourceDuration<20)trace('OAP_HEAD_DURATION_FALLBACK');
    else if(typeof o.ffmpeg!=='string')trace('OAP_HEAD_CONVERTER_FALLBACK');
-   if(o.muxed){
+   if(!o.muxed&&Buffer.isBuffer(o.preparedAudio)&&o.preparedAudio.length>0&&o.preparedAudio.length<=8*1024*1024){
+    // Same-track bytes fetched and structurally checked by the next-track cache.
+    // Revalidate inside this session before the BMW player sees a file.
+    fs.writeFileSync(file,o.preparedAudio,{flag:'wx',mode:0o600});
+    duration=await validate();if(!Number.isFinite(o.sourceDuration)||Math.abs(duration-o.sourceDuration)>Math.max(1.5,duration*.02))throw Error('audio-duration-mismatch');
+    tagFile(file,stagedTags,o.nativeMetadata);fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);trace('NEXT_AUDIO_USED');
+   }else if(o.muxed){
     update('remux');trace('AAC_REMUX_START');
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
     let url;
@@ -359,6 +365,6 @@ function start(o){
   }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='video-buffer'?'bube-prebuffer-failed':stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
   finally{if(headControl)headControl.cancel();if(request)request.cancel();if(transferTask)await transferTask;if(relay)relay.stop();for(const f of [file,normalized,stagedTags,headFile,alternateHead])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop,progress:progress,verifyAudioFocus:()=>!handoff&&allowed()&&handle?(handle.verifyAudioFocus?handle.verifyAudioFocus():!!(handle.ownsAudioFocus&&handle.ownsAudioFocus())):false,phase:()=>handoff?'switching':handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(!handoff&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>!handoff&&handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
+ return {done:done,stop:stop,progress:progress,canPrefetch:()=>!request&&!handoff&&allowed()&&!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),verifyAudioFocus:()=>!handoff&&allowed()&&handle?(handle.verifyAudioFocus?handle.verifyAudioFocus():!!(handle.ownsAudioFocus&&handle.ownsAudioFocus())):false,phase:()=>handoff?'switching':handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(!handoff&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>!handoff&&handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }
 module.exports={info:info,infoFile:infoFile,infoPartial,start:start,startProbe:startProbe,tagFile:tagFile};

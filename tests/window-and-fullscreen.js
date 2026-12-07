@@ -40,9 +40,11 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  assert(!app.fullScreen());
  let claims=[];display.gpu.claim=v=>{claims=v;};display.headH=()=>80;display.headEnd=0;Display.prototype._claimTabs.call(display,null,null);assert(claims.some(q=>q.x<=500&&q.x+q.w>500&&q.y<=20&&q.y+q.h>20),'immersive search header touch claim');
  knob(0);knob(1);knob(1);position=18;
- let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-window']);
+ let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-zoom','video-window']);
  assert.deepStrictEqual(draws[draws.length-1],{rect:{x:0,y:0,w:1920,h:720},pos:18});
  assert.strictEqual(last.chrome,null);
+ const z=buttons.find(b=>b.id==='video-zoom');touch(z.x+z.w/2,z.y+z.h/2);buttons=paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'on');assert.equal(draws[draws.length-1].rect.zoom,true);assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'preferences-v3.json'),'utf8')).fullscreenZoom,'on');
+ assert(app.activate('video-zoom'));paint();assert.equal(app.data().prefs.fullscreenZoom,'off');assert(!draws[draws.length-1].rect.zoom);assert(app.activate('video-window'));paint();assert(app.activate('video-window'));paint();display.focusKey='tgt:video-window';
  knob(0);knob(1);buttons=paint();assert(!app.fullScreen());assert.deepStrictEqual(draws[draws.length-1].rect,normal);
  assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');
  touch(normal.x+20,normal.y+20);paint();assert(app.fullScreen());

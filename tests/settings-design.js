@@ -19,7 +19,7 @@ assert(text.includes('Ecrã e tema'));
 assert(text.includes('Subscrições'));
 assert(text.every(s=>!/pending|por integrar/i.test(s)));
 assert(focus.length===1);
-ui.move(1);frame({},ui);assert.strictEqual(ui.focus(),'back');
+ui.move(1);frame({},ui);assert.strictEqual(ui.focus(),'search-history');ui.move(1);frame({},ui);assert.strictEqual(ui.focus(),'back');
 ui.activate('settings-display'); targets=frame({},ui);
 assert(targets.includes('option-font'));
 assert(!targets.includes('option-beside'));

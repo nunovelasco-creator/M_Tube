@@ -69,7 +69,7 @@ function createScreen(o){
   add('search',424,12,900,50,pt()?'Pesquisar':'Search','search',()=>{searchMenu=true;recentPage=0;focusId=recent.length?'recent-0':'search-new';});
   add('back',1360,12,105,50,'','back',()=>leaveSettings());
   add('power',1480,12,105,50,'','power',()=>o.shutdown());
-  const rail=nav.rail.filter(k=>k==='settings'||railPrefs[railKeys[k]]!=='off'),railStep=Math.min(70,Math.floor(510/Math.max(1,rail.length)));rail.forEach((k,i)=>add('rail-'+k,16,80+i*railStep,200,railStep-6,title(k),k,()=>{searchMenu=false;backgroundMenu=false;category=null;settingsPage=0;homePage=0;n.open(k);},cur.route===k));
+  const rail=nav.rail.filter(k=>k==='settings'||railPrefs[railKeys[k]]!=='off'),railLimit=Math.min(600,Math.floor((bottom-top)*600/Math.max(1,bottom-top))),railStep=Math.min(70,Math.floor((railLimit-80)/Math.max(1,rail.length)));rail.forEach((k,i)=>add('rail-'+k,16,80+i*railStep,200,Math.min(railLimit-(80+i*railStep),Math.max(28,railStep-6)),title(k),k,()=>{searchMenu=false;backgroundMenu=false;category=null;settingsPage=0;homePage=0;n.open(k);},cur.route===k));
   if(searchMenu){
    const pages=Math.max(1,Math.ceil(recent.length/6));recentPage=Math.min(recentPage,pages-1);
    add('search-new',246,150,1320,51,pt()?'Nova pesquisa':'New search','search',()=>{searchMenu=false;o.search();});

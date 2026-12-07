@@ -127,7 +127,7 @@ function createApplication(o){
   const page=Promise.resolve().then(closePage);
   const report=e=>{if(o.logError)o.logError(e);};
   const cleanup=Promise.resolve(stopped).catch(report).then(()=>musicFocus.release()).catch(report);
-  closingPage=Promise.all([page.then(()=>true,e=>{report(e);return false;}),cleanup]).then(v=>{closingPage=null;if(!v[0]&&!closed){error='close-page-error';change();}return v[0];});
+  closingPage=Promise.all([page.then(()=>true,e=>{report(e);return false;}),cleanup]).then(v=>{closingPage=null;if(!v[0]&&!closed){error='close-page-error';show();change();}return v[0];});
   return closingPage;
  }
  let shuttingDown;

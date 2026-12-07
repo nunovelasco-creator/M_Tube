@@ -380,7 +380,7 @@ class Display {
         if (this.pageController && this.active() && (tilt || d)) {
             const current = this.focusKey && this.focusKey.indexOf('tgt:') === 0 ? this.focusKey.slice(4) : null;
             const next = this.pageController(tilt || d, current);
-            if (next) { const target = this._ring().find(p => p.k === 'tgt:' + next); if (target) { this._focus(target); this._repaint(); } return; }
+            if (next) { const target = this._ring().find(p => p.k === 'tgt:' + next); if (target) this._focus(target); this._repaint(); return; }
         }
         // pushed up / down / left / right: the nearest place that way; left with nothing there goes back (leaves the app)
         if (tilt) {

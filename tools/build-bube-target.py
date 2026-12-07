@@ -10,6 +10,11 @@ import sys
 root=Path(__file__).resolve().parents[1]
 src=root/"third_party/bube-review/native/ytplay"
 continuous="--continuous" in sys.argv
+qualification="--qualification-target" in sys.argv
+if qualification and (not continuous or "--host" in sys.argv):
+    raise RuntimeError("Qualification target requires --continuous and target ABI")
+if continuous and "--host" not in sys.argv and not qualification:
+    raise RuntimeError("Continuous candidate target release is gated on physical audio qualification")
 out=root/"native/m-tube-player"
 def replace(s,a,b):
     if s.count(a)!=1: raise RuntimeError("upstream anchor changed: "+a)
@@ -79,8 +84,6 @@ static void pl_resolved(const char *line) {''')
         subprocess.run(["docker","build","--platform","linux/amd64","-t","mtube-bube-target",str(docker)],check=True)
         subprocess.run(["docker","run","--rm","--platform","linux/amd64","--user",str(os.getuid())+":"+str(os.getgid()),"-v",str(p)+":/w","-w","/w","mtube-bube-target"]+compiler,check=True)
     if continuous:
-        if not host:
-            raise RuntimeError("Continuous candidate target release is gated on physical audio qualification")
         a=(src/"src"/"ytaudio.c").read_text()
         start=a.index("static void lock_prepare(")
         end=a.index("/* ---- one device, open ---- */",start)
@@ -96,13 +99,27 @@ static void lock_leave(void) {}
             !device || strcmp(device, "auto") || db > -20) return usage();
         return cmd_play(qualified, (int)db);''')
         (p/"ytaudio.c").write_text(a)
-        subprocess.run(["gcc","-O2","-std=gnu11","-I.","-o","m-tube-ytaudio","ytaudio.c","util.c","-ldl","-lm"],cwd=p,check=True)
-        target=root/"local-bube-continuous"
+        audio_compiler=["gcc","-O2","-std=gnu11","-I.","-o","m-tube-ytaudio","ytaudio.c","util.c","-ldl","-lm"]
+        if host:
+            subprocess.run(audio_compiler,cwd=p,check=True)
+        else:
+            subprocess.run(["docker","run","--rm","--platform","linux/amd64","--user",str(os.getuid())+":"+str(os.getgid()),"-v",str(p)+":/w","-w","/w","mtube-bube-target"]+audio_compiler,check=True)
+        target=root/("local-bube-continuous" if host else "local-bube-qualification-target")
         target.mkdir(exist_ok=True)
         for name in ("m-tube-ytplay","m-tube-ytaudio"):
             shutil.copyfile(p/name,target/name)
             (target/name).chmod(0o755)
-        print("Continuous derivative compiled; host qualification only.")
+        if qualification:
+            for name in ("m-tube-ytplay","m-tube-ytaudio"):
+                dest=target/name
+                versions=subprocess.check_output(["readelf","--version-info",str(dest)],text=True)
+                glibc=[tuple(map(int,m.split("."))) for m in re.findall(r"GLIBC_([0-9.]+)",versions)]
+                assert glibc and max(glibc)<=(2,27),glibc
+                assert "Advanced Micro Devices X86-64" in subprocess.check_output(["readelf","-h",str(dest)],text=True)
+                assert "/lib/ld-linux-x86-64.so.2" in subprocess.check_output(["readelf","-l",str(dest)],text=True)
+            print("Continuous target candidate ABI verified; not a Store package. Physical route qualification still required.")
+        else:
+            print("Continuous derivative compiled; host qualification only.")
         sys.exit(0)
     dest=(root/"local-bube-host"/"m-tube-ytplay") if host else (out/"m-tube-ytplay")
     dest.parent.mkdir(exist_ok=True)

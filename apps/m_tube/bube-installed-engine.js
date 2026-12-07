@@ -49,16 +49,21 @@ function create(o){
    request=(o.resolve||source.start)(spec.id,'av',Object.assign({},o.dependencies,{root:o.root,allowed,quality:cap,log:trace,bubeApi:continuous||o.bubeApi===true}));
    const media=await request.promise;request=null;check();
    trace('VIDEO_SOURCE','SOURCE_READY','INFO');
+   const metric=(stage,key,n)=>{if(Number.isFinite(n)&&n>0)trace(stage,key+Math.min(999999,Math.round(n)),'INFO');};
+   metric('VIDEO_SOURCE','SOURCE_DURATION_S_',media.duration);
+   metric('VIDEO_SOURCE','SOURCE_BITRATE_KBPS_',media.videoBitrate);
+   metric('AUDIO_SOURCE','SOURCE_BITRATE_KBPS_',media.audioBitrate);
+   metric('AUDIO_SOURCE','SOURCE_SIZE_KB_',media.bytes/1024);
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
-   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});const url=await transfer.ready;check();
+   transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});const url=await transfer.ready;check();
    let audioUrl;
    if(continuous){
     const acquired=await route.acquire({allowed,usage:'music'});
     if(!allowed()){if(acquired&&typeof acquired.release==='function')await acquired.release();check();}
     lease=acquired;
     if(!lease||lease.device!=='smartx:M_TubeMedia_CF_48_STEREO'||typeof lease.owns!=='function'||typeof lease.release!=='function'||lease.owns()!==true)throw Error('bube-audio-route-unavailable');
-    audioTransfer=relay.start({url:media.audioUrl,allowed:()=>allowed()&&lease.owns()===true,transport:o.transport,userAgent:media.audioUserAgent||media.userAgent});audioUrl=await audioTransfer.ready;check();
+    audioTransfer=relay.start({url:media.audioUrl,allowed:()=>allowed()&&lease.owns()===true,transport:o.transport,userAgent:media.audioUserAgent||media.userAgent,measure:true,log:(code,level)=>trace('AUDIO_SOURCE',code,level)});audioUrl=await audioTransfer.ready;check();
    }
    dir=fs.mkdtempSync(path.join(root,'mtube-'));fs.chmodSync(dir,0o700);
    socket=path.join(dir,'ctl');descriptor=path.join(dir,'source.json');

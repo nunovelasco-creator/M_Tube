@@ -24,6 +24,7 @@ function start(o){
    if(q.url!==token||pending.size>=4){s.writeHead(403);s.end();return;}
    const range=q.headers.range;if(range!==undefined&&!/^bytes=\d+-\d*$/.test(range)){s.writeHead(416);s.end();return;}
    const headers={'Accept-Encoding':'identity',Accept:'video/mp4, video/webm, audio/mp4'};if(range)headers.Range=range;const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
+   const requestAt=Date.now();
    let req;try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
     if(!allowed()){r.destroy();s.destroy();return;}
     if(r.statusCode>=300&&r.statusCode<=599){failed(r.statusCode);r.destroy();s.writeHead(502);s.end();return;}
@@ -35,6 +36,20 @@ function start(o){
     if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','video/webm','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
     const h={'Content-Type':mime,'Content-Length':String(length),'Accept-Ranges':'bytes','Connection':'close'};if(validRange)h['Content-Range']=cr;
     s.writeHead(r.statusCode,h);r.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});r.on('aborted',()=>{if(allowed()&&!s.destroyed)interrupted({code:'ECONNRESET'});s.destroy();});s.on('close',()=>r.destroy());
+    // Sample delivery, not capacity: decoder backpressure can reduce this rate.
+    // Count only bytes passing through the existing authorized request.
+    if(o.measure===true&&typeof o.log==='function'){
+     let received=0,first=0,logged=false,done=false;
+     const trace=c=>{try{o.log(c,'INFO');}catch(e){}};
+     function sample(){if(logged||!received||!first)return;logged=true;
+      trace('RELAY_TTFB_MS_'+Math.min(999999,Math.max(0,first-requestAt)));
+      trace('RELAY_DELIVERY_KBPS_'+Math.min(999999,Math.round(received*1000/Math.max(1,Date.now()-first)/1024)));
+      trace('RELAY_SAMPLE_KB_'+Math.min(999999,Math.ceil(received/1024)));
+     }
+     r.on('data',b=>{if(!first)first=Date.now();received+=b.length;if(received>=65536&&Date.now()-first>=1000)sample();});
+     const end=()=>{if(!done){done=true;if(received>=16384&&Date.now()-first>=250)sample();}};
+     r.once('end',end);s.once('close',end);
+    }
     r.pipe(s);
    });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});req.setTimeout(30000,()=>{if(allowed()&&!s.destroyed)interrupted({code:'ETIMEDOUT'});req.destroy();});s.on('close',()=>req.destroy());
    }catch(e){s.destroy();}

@@ -87,7 +87,8 @@ function shape(payload,id,kind,quality){
  const picture=f=>f.ext==='mp4'&&codec(f)==='h264'&&Number.isFinite(f.height)&&f.height>=90&&f.height<=cap&&Number.isFinite(Number(f.fps||30))&&Number(f.fps||30)>0&&Number(f.fps||30)<=60;
  const audio=f=>f.ext==='m4a'&&f.vcodec==='none'&&aac(f)&&['filesize','filesize_approx'].every(k=>f[k]==null||Number.isFinite(f[k])&&f[k]>0&&f[k]<=limit);
  const mux=f=>picture(f)&&aac(f);
- const meta=(v,a)=>({id,duration:payload.duration,url:streamURL(v.url),audioUrl:streamURL(a.url),userAgent:agent(payload,v),audioUserAgent:agent(payload,a),width:Number(v.width)||0,height:v.height,fps:Number(v.fps||30),codec:'h264',container:'mp4',availableAt:availability(payload,[v,a]),muxed:v===a});
+ const bitrate=(f,audioOnly)=>{const explicit=Number(audioOnly?f.abr:f.tbr);if(Number.isFinite(explicit)&&explicit>0)return explicit;const size=Number(f.filesize||f.filesize_approx);return Number.isFinite(size)&&size>0?size*8/payload.duration/1000:undefined;};
+ const meta=(v,a)=>({id,duration:payload.duration,videoBitrate:bitrate(v,false),audioBitrate:v===a?undefined:bitrate(a,true),url:streamURL(v.url),audioUrl:streamURL(a.url),userAgent:agent(payload,v),audioUserAgent:agent(payload,a),width:Number(v.width)||0,height:v.height,fps:Number(v.fps||30),codec:'h264',container:'mp4',availableAt:availability(payload,[v,a]),muxed:v===a});
  const bytes=f=>Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;
  if(kind==='audio'&&list.length===1&&(audio(list[0])||mux(list[0]))){
   const f=list[0],u=streamURL(f.url);

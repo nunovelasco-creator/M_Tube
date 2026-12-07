@@ -50,5 +50,14 @@ function update(align){ctrl.update(prefs,snap(),null,align);}
  await s.play([item],item.id,'video');const first=s.snapshot().playbackId;assert(Number.isInteger(first));
  await s.hide();assert.equal(s.snapshot().playbackId,first);assert.equal(s.snapshot().kind,'audio');
  await s.play([item],item.id,'audio');assert.notEqual(s.snapshot().playbackId,first);await s.shutdown();
+ // The actual cluster snapshot is independent of the UI video phase and does
+ // not rearm the HUD visibility timer during a same-track native handoff.
+ let phase='playing',verified=12,held=12,stop2;
+ const h={phase:()=>phase,position:()=>verified,clusterPosition:()=>held,ownsAudioFocus:()=>verified!==null,stop:r=>stop2({reason:r}),done:new Promise(r=>stop2=r)};
+ const v=createSession({openAudio:()=>h,nativePresentation:{verified:true,allowed:()=>true,open:()=>h}});
+ await v.play([item],item.id,'video');const sid=v.clusterSnapshot().playbackId;
+ assert.equal(v.clusterSnapshot().position,12);phase='buffering';verified=null;assert.equal(v.snapshot().state,'opening');assert.equal(v.clusterSnapshot().state,'playing');assert.equal(v.clusterSnapshot().position,12);assert.equal(v.clusterSnapshot().playbackId,sid);
+ held=null;assert.equal(v.clusterSnapshot().state,'opening');assert.equal(v.clusterSnapshot().position,null);
+ await v.shutdown();assert.equal(v.clusterSnapshot().state,'idle');assert.equal(v.clusterSnapshot().position,null);
  console.log('HUD timed visibility: persistent choice, exact monotonic expiry, per-playback rearm, priority, calibration and independent DKOMBI verified.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

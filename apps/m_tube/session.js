@@ -74,6 +74,7 @@ function createSession(o){
   return request(item,kind||'audio',resume);
  }
  function skip(delta,stage){stage=stage||'VIDEO';if(closed||!active||active.token!==revision)return Promise.resolve(false);const kind=active.kind;if(!permitted(kind)){log(stage,'WHEEL_PRESENTATION_UNAVAILABLE','INFO');return Promise.resolve(false);}const next=queue.step(delta);if(!next){log(stage,'WHEEL_QUEUE_BOUNDARY','INFO');return Promise.resolve(false);}return request(next,kind,0,active.historyKind);}
+ function selectQueued(id){if(closed||!active||active.token!==revision||!permitted(active.kind))return Promise.resolve(false);const kind=active.kind,historyKind=active.historyKind,next=queue.select(id);return next?request(next,kind,0,historyKind):Promise.resolve(false);}
  function step(delta){if(closed||!ownsAudioFocus()){log('WHEEL','WHEEL_NO_FOCUS','INFO');return Promise.resolve(false);}return skip(delta,'WHEEL');}
  function wheelIdentity(){return active&&active.token===revision&&!closed?active.token:null;}
  async function verifyAudioFocus(){const a=active;if(!a||wheelIdentity()===null)return false;try{const ok=typeof a.handle.verifyAudioFocus==='function'?await a.handle.verifyAudioFocus():ownsAudioFocus();return ok===true&&active===a&&a.token===revision&&!closed&&ownsAudioFocus();}catch(e){return false;}}
@@ -111,6 +112,6 @@ function createSession(o){
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){cancelPrepared();closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
+ return {play:play,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

@@ -80,6 +80,7 @@ jobs:
           node tests/user-requirements.js
           node tests/search-grid-navigation.js
           node tests/audio-spool.js
+          node tests/aac-normalization.js
           node tests/bube-startup-phase.js
       - name: Stage both versioned packages and verify their hashes
         env:

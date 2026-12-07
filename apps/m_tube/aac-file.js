@@ -3,7 +3,7 @@
 // No external data references, fragmented movies, or video tracks are accepted.
 const fs=require('fs'),path=require('path'),spool=require('./audio-spool');
 const LIMIT=16*1024*1024;
-function parse(b){
+function parse(b,normalize){
  if(b.length<64||b.length>0x7fffffff)throw Error('Invalid AAC container');
  let count=0;
  function boxes(start,end){
@@ -20,9 +20,16 @@ function parse(b){
  function kids(x){return boxes(x.p,x.end);}
  function u32(p,end){if(p+4>end)throw Error('Truncated field');return b.readUInt32BE(p);}
  const top=boxes(0,b.length);
- if(top.some(x=>['ftyp','moov','mdat','free','skip','wide'].indexOf(x.type)<0))throw Error('Unsupported top-level box');
- one(top,'ftyp');const mdat=one(top,'mdat');if(mdat.end<=mdat.p)throw Error('Empty media data');
- const movie=kids(one(top,'moov'));if(movie.some(x=>x.type==='mvex'||x.type==='pssh'))throw Error('Unsupported movie');
+ const fragments=top.filter(x=>x.type==='moof'),fragmented=fragments.length>0;
+ const permitted=['ftyp','moov','mdat','free','skip','wide'].concat(normalize?['sidx','styp','moof','mfra']:[]);
+ if(top.some(x=>permitted.indexOf(x.type)<0))throw Error('Unsupported top-level box');
+ one(top,'ftyp');const mdats=top.filter(x=>x.type==='mdat');if(!mdats.length||(!normalize&&mdats.length!==1)||mdats.some(x=>x.end<=x.p))throw Error('Empty media data');
+ const movie=kids(one(top,'moov'));if(movie.some(x=>x.type==='pssh'||x.type==='uuid'||(!normalize&&x.type==='mvex')))throw Error('Unsupported movie');
+ if(normalize&&fragmented){
+  const ext=kids(one(movie,'mvex'));if(ext.some(x=>!['trex','mehd'].includes(x.type)))throw Error('Unsupported movie');
+  one(ext,'trex');
+  for(const moof of fragments){const f=kids(moof);if(f.some(x=>!['mfhd','traf'].includes(x.type)))throw Error('Unsupported fragment');one(f,'mfhd');const traf=kids(one(f,'traf'));if(traf.some(x=>!['tfhd','tfdt','trun'].includes(x.type)))throw Error('Unsupported fragment');one(traf,'tfhd');if(!traf.some(x=>x.type==='trun'))throw Error('Unsupported fragment');}
+ }else if(movie.some(x=>x.type==='mvex'))throw Error('Unsupported movie');
  const track=kids(one(movie,'trak')),media=kids(one(track,'mdia')),hdlr=one(media,'hdlr');
  if(hdlr.end-hdlr.p<12||b.toString('ascii',hdlr.p+8,hdlr.p+12)!=='soun')throw Error('Audio track required');
  const header=one(media,'mdhd'),version=u32(header.p,header.end)>>>24;
@@ -50,13 +57,15 @@ function parse(b){
  if(stbl.some(x=>['senc','saiz','saio'].indexOf(x.type)>=0))throw Error('Unsupported sample encryption');
  for(const g of stbl.filter(x=>x.type==='sbgp'||x.type==='sgpd')){if(g.end-g.p<8||['roll','prol'].indexOf(b.toString('ascii',g.p+4,g.p+8))<0)throw Error('Unsupported sample group');}
  // Check every chunk offset points into the only in-file mdat.
- const stco=one(stbl,'stco'),n=u32(stco.p+4,stco.end);
- if(!n||n>250000||stco.end-stco.p!==8+n*4)throw Error('Invalid audio chunks');
- for(let i=0;i<n;i++){const pos=u32(stco.p+8+i*4,stco.end);if(pos<mdat.p||pos>=mdat.end)throw Error('External chunk offset');}
+ const offsets=stbl.filter(x=>x.type==='stco'||(normalize&&x.type==='co64'));
+ if(offsets.length!==1)throw Error('Expected stco');
+ const stco=offsets[0],n=u32(stco.p+4,stco.end),width=stco.type==='co64'?8:4;
+ if((!n&&!(normalize&&fragmented))||n>250000||stco.end-stco.p!==8+n*width)throw Error('Invalid audio chunks');
+ for(let i=0;i<n;i++){const p=stco.p+8+i*width,pos=width===8?u32(p,stco.end)*4294967296+u32(p+4,stco.end):u32(p,stco.end);if(!Number.isSafeInteger(pos)||!mdats.some(m=>pos>=m.p&&pos<m.end))throw Error('External chunk offset');}
  return {channels:channels,rate:rate,bytes:b.length,seconds:seconds};
 }
 function info(b){if(!Buffer.isBuffer(b)||b.length>LIMIT)throw Error('Invalid AAC container');return parse(b);}
-function infoFile(file){
+function infoFile(file,normalize){
  const fd=fs.openSync(file,'r');
  try{
   const size=fs.fstatSync(fd).size;let page=null,base=-1;
@@ -64,7 +73,7 @@ function infoFile(file){
    if(!page||p<base||p+n>base+page.length){base=Math.floor(p/65536)*65536;page=Buffer.alloc(Math.min(size-base,65536+n));let got=0;while(got<page.length){const count=fs.readSync(fd,page,got,page.length-got,base+got);if(!count)throw Error('Truncated audio');got+=count;}}
    return page.slice(p-base,p-base+n);
   }
-  return parse({length:size,toString:(enc,p,e)=>get(p,e-p).toString(enc),readUInt32BE:p=>get(p,4).readUInt32BE(0),readUInt16BE:p=>get(p,2).readUInt16BE(0)});
+  return parse({length:size,toString:(enc,p,e)=>get(p,e-p).toString(enc),readUInt32BE:p=>get(p,4).readUInt32BE(0),readUInt16BE:p=>get(p,2).readUInt16BE(0)},normalize===true);
  }finally{fs.closeSync(fd);}
 }
 // Local probe uses the same validated file and native route as online audio.
@@ -99,13 +108,32 @@ function tagFile(file,stagedTags,values){
 }
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
- const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),stagedTags=path.join(dir,'metadata.m4a');
+ const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),normalized=path.join(dir,'normalized.m4a'),stagedTags=path.join(dir,'metadata.m4a');
  let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null;
  function update(next,p){stage=next;if(p)stats=p;if(o.onProgress)try{o.onProgress();}catch(e){}}
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
  function progress(){return Object.assign({},stats||{received:0,total:null,percent:null,bytesPerSecond:0},{stage:stage});}
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
+ async function validate(){
+  update('validate');trace('AAC_VALIDATE_START');
+  try{return infoFile(file).seconds;}catch(e){
+   const code=({'Unsupported top-level box':'AAC_BOX_LAYOUT','Unsupported movie':'AAC_MOVIE_LAYOUT','Expected stco':'AAC_CHUNK_TABLE','Invalid audio chunks':'AAC_CHUNK_TABLE','Unsupported AAC parameters':'AAC_PARAMETERS','Unsupported audio sample entry':'AAC_SAMPLE_ENTRY','Unsupported audio protection or sample entry':'AAC_SAMPLE_CONFIG','External data reference':'AAC_EXTERNAL_REF','External chunk offset':'AAC_EXTERNAL_REF','Audio track required':'AAC_NOT_AUDIO'})[e.message]||'AAC_CONTAINER_REJECTED';
+   trace(code,'ERROR');
+   // Only a bounded, locally stored, structurally checked clear AAC input may be normalized. Never fetch again or relax output validation.
+   if(typeof o.ffmpeg!=='string'||!allowed()||!['AAC_BOX_LAYOUT','AAC_MOVIE_LAYOUT','AAC_CHUNK_TABLE'].includes(code))throw e;
+   infoFile(file,true);
+   if(!allowed())throw Error('audio-cancelled');
+   update('remux');trace('AAC_NORMALIZE_START');
+   await new Promise((resolve,reject)=>{
+    proc=require('child_process').execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','file','-enable_drefs','0','-use_absolute_path','0','-f','mov','-i',file,'-map','0:a:0','-vn','-sn','-dn','-c:a','copy','-map_metadata','-1','-movflags','+faststart','-fs','67108864','-f','mp4',normalized],{timeout:30000,maxBuffer:64000,killSignal:'SIGKILL'},err=>{proc=null;err?reject(Error('audio-normalize-failed')):resolve();});
+   });
+   if(!allowed())throw Error('audio-cancelled');
+   update('validate');if(fs.statSync(normalized).size>=64*1024*1024)throw Error('audio-storage-limit');
+   const result=infoFile(normalized);if(!(result.seconds>0))throw Error('audio-aac-invalid');
+   fs.renameSync(normalized,file);trace('AAC_NORMALIZE_DONE');return result.seconds;
+  }
+ }
  const done=(async()=>{
   try{
    if(o.muxed){
@@ -119,13 +147,13 @@ function start(o){
     });
     relay.stop();relay=null;
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
-    update('validate');trace('AAC_VALIDATE_START');duration=infoFile(file).seconds;
+    duration=await validate();
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
     request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update('transfer',p)});
     await request.promise;request=null;
-    if(!allowed())return {reason:reason};update('validate');trace('AAC_VALIDATE_START');duration=infoFile(file).seconds;
+    if(!allowed())return {reason:reason};duration=await validate();
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
@@ -134,7 +162,7 @@ function start(o){
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
   }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
-  finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
+  finally{if(relay)relay.stop();for(const f of [file,normalized,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,progress:progress,phase:()=>handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }

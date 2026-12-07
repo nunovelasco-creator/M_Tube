@@ -236,7 +236,7 @@ function start(o){
       if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();}
       if(!allowed())return {reason};
       if(!transferResult){
-       trace('OAP_HEAD_READY');trace('OAP_HEAD_FORMAT_'+(headInfo.prefixFormat||'FMP4'));trace('OAP_HEAD_READY_MS_'+Math.min(999999,Date.now()-startedAt));update('oap');
+       trace('OAP_HEAD_READY');trace('OAP_HEAD_BYTES_KB_'+Math.round(previous/1024));trace('OAP_HEAD_AUDIO_S_'+Math.round(headInfo.seconds));trace('OAP_HEAD_FORMAT_'+(headInfo.prefixFormat||'FMP4'));trace('OAP_HEAD_READY_MS_'+Math.min(999999,Date.now()-startedAt));update('oap');
        handle=o.open({root:dir,file:headFile,allowed,audioOnly:f=>f===headFile&&allowed(),position:0});
        let headResult=null,headPos=0;
        let headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
@@ -287,15 +287,19 @@ function start(o){
            else{const at=handle.position&&handle.position();if(Number.isFinite(at)&&at>=0)headPos=Math.min(headInfo.seconds,at);}
            const target=Math.max(0,Math.min(headPos,next.seconds-.1));
            handoff=true;update('switching');trace('OAP_HEAD_EXTEND');
-           if(!headResult)handle.stop('audio-head-extend');
-           await headDone;
-           if(!allowed())return {reason};
-           if(result&&!result.ok)throw result.error;
-           const old=currentHead;currentHead=nextFile;headInfo=next;
-           fs.chmodSync(currentHead,0o644);tagFile(currentHead,stagedTags,o.nativeMetadata);
-           const selected=currentHead;
-           handle=o.open({root:dir,file:selected,allowed,audioOnly:f=>f===selected&&allowed(),position:target});
-           headResult=null;headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
+           const old=currentHead,selected=nextFile;
+           fs.chmodSync(selected,0o644);tagFile(selected,stagedTags,o.nativeMetadata);
+           let replaced=false;
+           if(!headResult&&typeof handle.replaceFile==='function')replaced=await handle.replaceFile({file:selected,position:target,audioOnly:f=>f===selected&&allowed()});
+           if(!replaced){
+            if(!headResult)handle.stop('audio-head-extend');
+            await headDone;
+            if(!allowed())return {reason};
+            if(result&&!result.ok)throw result.error;
+            handle=o.open({root:dir,file:selected,allowed,audioOnly:f=>f===selected&&allowed(),position:target});
+            headResult=null;headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
+           }else trace('OAP_HEAD_SAME_ROUTE');
+           currentHead=selected;headInfo=next;
            try{fs.unlinkSync(old);}catch(e){}
            if(!await confirmPosition(target,()=>headResult))break;
            trace('OAP_HEAD_EXTENDED_S_'+Math.min(999999,Math.round(headInfo.seconds)));
@@ -311,16 +315,20 @@ function start(o){
        if(result&&!result.ok){handle.stop('audio-transfer-io');await headDone;throw result.error;}
        handoff=true;trace('OAP_HEAD_SWITCH');
        update('switching');
-       if(!headResult){
-        const p=handle.position&&handle.position();if(Number.isFinite(p)&&p>=0)headPos=Math.min(headInfo.seconds,p);
-        handle.stop('audio-head-switch');
-       }else headPos=headInfo.seconds;
-       await headDone;handle=null;
        const final=await ready;
-       if(!allowed())return {reason};
-       if(!final.ok)throw final.error;
+       if(!allowed()){handle.stop(reason);await headDone;return {reason};}
+       if(!final.ok){handle.stop('audio-transfer-io');await headDone;throw final.error;}
+       if(!headResult){const at=handle.position&&handle.position();if(Number.isFinite(at)&&at>=0)headPos=Math.min(headInfo.seconds,at);}
+       else headPos=headInfo.seconds;
        duration=final.d;const target=Math.max(0,Math.min(headPos,duration-.1));
-       handle=o.open({root:dir,file,allowed,audioOnly:f=>f===file&&allowed(),position:target});
+       let replaced=false;
+       if(!headResult&&typeof handle.replaceFile==='function')replaced=await handle.replaceFile({file,position:target,audioOnly:f=>f===file&&allowed()});
+       if(!replaced){
+        if(!headResult)handle.stop('audio-head-switch');
+        await headDone;handle=null;
+        if(!allowed())return {reason};
+        handle=o.open({root:dir,file,allowed,audioOnly:f=>f===file&&allowed(),position:target});
+       }else trace('OAP_HEAD_SAME_ROUTE');
        let finished=null;const fullDone=Promise.resolve(handle.done).then(r=>(finished=r||{reason:'audio-output-failed'}),()=>finished={reason:'audio-output-failed'});
        await confirmPosition(target,()=>finished);
        if(!allowed())handle.stop(reason);

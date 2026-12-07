@@ -29,6 +29,32 @@ async function run(){
   assert.deepStrictEqual(await audio.done,{reason:'power'});
   assert.strictEqual(connect,2);assert.strictEqual(played,1);assert.deepStrictEqual(disconnect,[41]);assert(!isConnected,'done must follow actual release');
   const next=probe(),nextUntil=Date.now()+4000;while(!next.ownsAudioFocus()&&Date.now()<nextUntil)await new Promise(r=>setTimeout(r,25));assert(next.ownsAudioFocus());next.stop('power');await next.done;assert.strictEqual(played,2);assert.deepStrictEqual(disconnect,[41,41]);
+  const track1=path.join(root,'first.m4a'),track2=path.join(root,'second.m4a');
+  const tone=req('audio-test-tone')();fs.writeFileSync(track1,tone);fs.writeFileSync(track2,tone);
+  let routeLive=false,routeConnect=0,routeDisconnect=0,filesPlayed=[],elapsed=0;
+  const nativeAm={getValue:async()=>routeLive?[{mainConnectionID:52,sourceID:1046,sinkID:1024,connectionState:'CS_CONNECTED'}]:[]};
+  const nativeMp={getValue:async k=>k==='playerState'?'PLAYER_STATE_PLAY':{elapsed}};
+  const native=req('native-audio').startNativeAudio({root,file:track1,audioOnly:f=>f===track1,allowed:()=>true,sig:{
+   proxy:async iface=>iface.endsWith('CommandControl')?nativeAm:nativeMp,
+   call:async (_,method,arg)=>{
+    if(method==='getListMainSources')return [{name:'OapGenericMedia',sourceID:1046}];
+    if(method==='getListMainSinks')return [{name:'MediaSinkFront',sinkID:1024}];
+    if(method==='connect'){routeConnect++;routeLive=true;return {amError:'E_OK',mainConnectionID:52};}
+    if(method==='disconnect'){routeDisconnect++;routeLive=false;return {amError:'E_OK'};}
+    if(method==='playFile'){filesPlayed.push(arg.path);elapsed=0;return {EntError:'OK'};}
+    if(method==='setTime'){elapsed=arg.newTimeElapsed;}
+    return {};
+   }
+  }});
+  try{
+   const until=Date.now()+4000;while(!native.ownsAudioFocus()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));
+   assert(native.ownsAudioFocus());assert.equal(await native.replaceFile({file:track2,position:.1,audioOnly:f=>f===track2}),true);
+   const nextUntil=Date.now()+4000;while((!native.ownsAudioFocus()||native.position()===null)&&Date.now()<nextUntil)await new Promise(r=>setTimeout(r,25));
+   assert(native.ownsAudioFocus());assert.equal(routeConnect,1);assert.equal(routeDisconnect,0);assert.deepStrictEqual(filesPlayed,[track1,track2]);
+   assert.equal(await native.replaceFile({file:track1,position:0,audioOnly:()=>false}),false);assert.equal(filesPlayed.length,2);
+  }finally{native.stop('test');await native.done;}
+  assert.equal(routeDisconnect,1);
+  console.log('Same owned OAP route: two validated files, one connection, one release.');
   let resolveKeyboard,lookups=0,calls=0,errors=0;
   const app=req('application').createApplication({dir:root,
    openAudio:()=>{throw Error('not used')},

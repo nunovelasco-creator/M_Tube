@@ -36,15 +36,16 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
    cv.fillRect(x+5,cy+Math.floor(cover*.56),cover-2,Math.max(1,Math.floor(cover*.22)),'#66b8e4');
    cv.fillRect(x+5,cy+Math.floor(cover*.79),cover-2,Math.max(1,Math.floor(cover*.13)),'#db435b');
   }
-  if(m.progress){
+  if(m.progress||m.showTitle||m.showArtist){
    const tx=x+cover+8,available=Math.max(1,w-cover-14);
    const size=Math.max(8,Math.min(m.hud?40:15,Math.floor(h*(m.hud?(m.textSize==='extra' ? .36 : m.textSize==='large' ? .30 : .23):.24))));
    const maxChars=Math.max(1,Math.floor(available/(size*.61)));
-   label(m.title.slice(0,maxChars),tx,y+Math.round(h*.42),size,'#f3f6fb');
-   if(h>=27)label('1:15 / 3:00'.slice(0,maxChars),tx,y+Math.round(h*.70),m.hud?Math.max(8,Math.floor(size*.72)):9,m.hud?'#f3f6fb':'#bacce0');
-   const yBar=y+Math.floor(h*.8);
+   if(m.showTitle!==false&&(m.progress||m.showTitle))label(m.title.slice(0,maxChars),tx,y+Math.round(h*.30),size,'#f3f6fb');
+   if(m.showArtist&&m.artist)label(m.artist.slice(0,maxChars),tx,y+Math.round(h*.52),Math.max(8,Math.floor(size*.65)),'#bacce0');
+   if(m.progress&&h>=27)label('1:15 / 3:00'.slice(0,maxChars),tx,y+Math.round(h*.70),m.hud?Math.max(8,Math.floor(size*.72)):9,m.hud?'#f3f6fb':'#bacce0');
+   if(m.progress){const yBar=y+Math.floor(h*.8);
    cv.fillRect(tx,yBar,available,2,'#587188');
-   cv.fillRect(tx,yBar,Math.round(available*m.ratio),2,'#e34f65');
+   cv.fillRect(tx,yBar,Math.round(available*m.ratio),2,'#e34f65');}
   }
  });
 }

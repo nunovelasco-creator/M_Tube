@@ -6,7 +6,7 @@ const version=require('./version');
 const W=1600,H=520;
 const railKeys={home:'railHome',subscriptions:'railSubscriptions',music:'musicTab',library:'railLibrary',favorites:'railFavorites',resume:'railResume',history:'railHistory'};
 const LOG_PAGE=6;
-const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress","kombiPreview"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudProgress","hudMediaVisibility","hudMediaText"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaWidth","hudMediaHeight","hudMediaX","hudMediaY","hudAlignment"]],["Pré-visualização na app","In-app preview",[]]];
+const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress","kombiPreview"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudTitle","hudArtist","hudProgress"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaWidth","hudMediaHeight","hudMediaX","hudMediaY","hudAlignment"]],["HUD · Apresentação","HUD · Presentation",["hudMediaVisibility","hudMediaText"]],["Pré-visualização na app","In-app preview",[]]];
 const descriptions={
  display:['Escolhe o tema, o fundo e a letra','Choose the theme, background and text size'],
  sidebar:['Mostra ou oculta cada botão','Show or hide each shortcut'],

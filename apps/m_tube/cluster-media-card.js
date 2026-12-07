@@ -38,21 +38,22 @@ function render(Canvas,w,h,track,img){
   }
   cv.blit(cover,pad,Math.round((h-size)/2));
  }
- if(track.progress){
+ const titleOn=track.showTitle===undefined?track.progress:track.showTitle,artistOn=track.showArtist===undefined?track.progress:track.showArtist;
+ if(track.progress||titleOn||artistOn){
   const x=pad+(size?size+pad:0),right=w-pad,barW=Math.max(1,right-x),font=Math.max(10,Math.floor(h*(track.hud?(track.textSize==='extra' ? .36:track.textSize==='large' ? .30:.23):.16)));
   const white=[250,250,250,255],dim=[215,220,232,220],line=Math.max(2,Math.round(h*.024));
   const measure=(s,n)=>typeof cv.textWidth==='function'?cv.textWidth(s,n,{literal:true}):s.length*n*.6;
   function fit(value,preferred,min){const s=String(value||'');let n=preferred;while(n>min&&measure(s,n)>barW)n--;if(measure(s,n)<=barW)return {s,n};const chars=Array.from(s);while(chars.length&&measure(chars.join('')+'…',n)>barW)chars.pop();return {s:chars.join('')+(chars.length?'…':''),n};}
-  const title=fit(track.title,font,track.hud?font:Math.max(10,Math.floor(font*.64)));
-  cv.text(title.s,x,Math.round(h*.34),title.n,white,{literal:true});
-  if(track.artist&&(!track.hud||h>=80&&track.textSize!=='extra')){const artist=fit(track.artist,Math.max(9,Math.floor(font*(track.hud ? .65 : .73))),Math.max(9,Math.floor(font*.5)));cv.text(artist.s,x,Math.round(h*(track.hud ? .55 : .52)),artist.n,dim,{literal:true});}
-  const ts=stamp(track.position)+(track.duration>0?' / '+stamp(track.duration):'');
+  const title=fit(track.title,font,track.hud?Math.max(9,Math.floor(font*.72)):Math.max(10,Math.floor(font*.64)));
+  if(titleOn)cv.text(title.s,x,Math.round(h*(track.progress||artistOn ? .34 : .60)),title.n,white,{literal:true});
+  if(artistOn&&track.artist&&(track.showArtist!==undefined||!track.hud||h>=80&&track.textSize!=='extra')){const artist=fit(track.artist,Math.max(9,Math.floor(font*(track.hud ? .65 : .73))),Math.max(9,Math.floor(font*.5)));cv.text(artist.s,x,Math.round(h*(titleOn?(track.hud ? .55 : .52):track.progress ? .34 : .60)),artist.n,dim,{literal:true});}
+  if(track.progress){const ts=stamp(track.position)+(track.duration>0?' / '+stamp(track.duration):'');
   if(track.hud){const time=fit(ts,Math.max(9,Math.floor(font*.72)),9);cv.text(time.s,x,Math.round(h*.73),time.n,white);}else cv.text(ts,x,Math.round(h*.72),Math.max(9,Math.floor(font*.62)),dim);
   if(Number.isFinite(track.ratio)){
    const y=Math.round(h*.81);
    cv.fillRect(x,y,barW,line,[210,222,239,130]);
    cv.fillRect(x,y,Math.round(barW*track.ratio),line,[244,74,63,255]);
-  }
+  }}
  }
  return cv;
 }

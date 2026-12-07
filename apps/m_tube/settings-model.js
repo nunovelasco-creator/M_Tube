@@ -806,7 +806,7 @@ rows.player.unshift(['oapProgressive','Áudio OAP progressivo (experimental)','P
 rows.about.splice(1,0,['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe'],['mguDiagnostics','Diagnóstico MGU (leitura)','MGU diagnostics (read-only)',null,null,'mguDiagnostics']);
 rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
 const layerSteps=['off','on'], pct=['20%','30%','40%','50%','60%','70%','80%','90%','100%','110%','120%'];
-const offsets=['-250','-240','-220','-200','-180','-160','-140','-120','-100','-80','-60','-40','-20','0','20','40','60','80','100','120','140','160','180','200','220','240','250'];
+const offsets=Array.from({length:101},(_,i)=>String(i*5-250));
 rows.clusterMedia=[
  ['clusterMediaDestination','Mostrar reprodução em','Show playback on',['off','kombi','hud','both'],'off','clusterMedia'],
  ['kombiCover','DKOMBI: capa','Cluster: artwork',layerSteps,'on','clusterMedia'],
@@ -815,7 +815,9 @@ rows.clusterMedia=[
  ['kombiPreview','DKOMBI: cartão de exemplo','Cluster: sample card',null,null,'clusterMedia'],
  ['hudCover','HUD: capa','HUD: artwork',layerSteps,'off','clusterMedia'],
  ['hudShade','HUD: fundo com a capa','HUD: shaded artwork',layerSteps,'off','clusterMedia'],
- ['hudProgress','HUD: título e tempo','HUD: title and progress',layerSteps,'on','clusterMedia'],
+ ['hudTitle','HUD: nome da música','HUD: track title',layerSteps,'on','clusterMedia'],
+ ['hudArtist','HUD: autor','HUD: artist',layerSteps,'on','clusterMedia'],
+ ['hudProgress','HUD: barra de progresso e tempo','HUD: progress and time',layerSteps,'on','clusterMedia'],
  ['hudMediaVisibility','HUD: tempo de apresentação','HUD: display duration',['always','5','10','15','20','30','60'],'always','clusterMedia'],
  ['hudAlignment','HUD: imagem de alinhamento','HUD: alignment image',null,null,'clusterMedia'],
  ['hudMediaSize','HUD: tamanho (legado)','HUD: size (legacy)',pct,'60%','clusterMedia'],
@@ -842,6 +844,6 @@ const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}
 function valid(key,v){const r=find(key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
-function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];return p;}
+function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];if(input&&input.hudProgress==='off'){if(!valid('hudTitle',input.hudTitle))p.hudTitle='off';if(!valid('hudArtist',input.hudArtist))p.hudArtist='off';}return p;}
 function available(key,capabilities){const r=find(key);return !!(r&&(!r[5]||r[5]==='info'||capabilities&&capabilities[r[5]]===true));}
 module.exports={categories:categories,rows:rows,values:values,valid:valid,find:find,available:available};

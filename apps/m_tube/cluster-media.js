@@ -23,9 +23,11 @@ function box(target,scene,prefs){
   const safe={x:120,y:100,w:485,h:210};
   const w=Math.round(Math.min(b.w*widthScale,safe.w)),h=Math.round(Math.min(b.h*heightScale,safe.h));
   const dx=clamp(finite(Number(prefs.hudMediaX),0),-250,250),dy=clamp(finite(Number(prefs.hudMediaY),0),-250,250);
-  const x=clamp(Math.round(safe.x+(safe.w-w)/2)+dx,safe.x,safe.x+safe.w-w);
+  // Map the whole control range to the remaining travel, rather than saturating at an edge.
+  const travel=(n,lo,mid,hi)=>Math.round(n<0?mid+(mid-lo)*n/250:mid+(hi-mid)*n/250);
+  const x=travel(dx,safe.x,Math.round(safe.x+(safe.w-w)/2),safe.x+safe.w-w);
   const bottom=x>=362?378:310;
-  return {x:x,y:clamp(140+dy,safe.y,bottom-h),w:w,h:h};
+  return {x:x,y:travel(dy,safe.y,clamp(140,safe.y,bottom-h),bottom-h),w:w,h:h};
  }
  // The HUD layout is designed on an 800x480 canvas. Scale the nominal
  // coordinates and card together; clamping reference pixels on a smaller
@@ -45,7 +47,8 @@ function content(prefs,target,session){
  const dur=Number.isFinite(session.duration)&&session.duration>0?session.duration:finite(i.seconds,0),pos=Math.floor(dur>0?clamp(session.position,0,dur):session.position);
  const c={id:i.id,title:i.title.slice(0,100),artist:String(i.author||'').slice(0,90),duration:dur,position:pos,
   ratio:dur>0?pos/dur:null,hud:target==='hud',textSize:target==='hud'?(prefs.hudMediaText||'large'):'normal',cover:prefs[prefix+'Cover']==='on',shadow:prefs[prefix+'Shade']==='on',progress:prefs[prefix+'Progress']==='on'};
- return c.cover||c.shadow||c.progress?c:null;
+ if(target==='hud'){c.showTitle=prefs.hudTitle===undefined?c.progress:prefs.hudTitle==='on';c.showArtist=prefs.hudArtist===undefined?c.progress:prefs.hudArtist==='on';}
+ return c.cover||c.shadow||c.progress||c.showTitle||c.showArtist?c:null;
 }
 // Report effective movement relative to the zero-offset position at this size.
 function hudOffset(prefs,key){

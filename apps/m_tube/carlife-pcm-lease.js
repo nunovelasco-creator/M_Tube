@@ -8,12 +8,17 @@ function rows(reply,keys){if(Array.isArray(reply)&&reply.length<=256)return repl
 function avail(r){const a=r.availability;return [1,'A_AVAILABLE'].includes(a&&typeof a==='object'?a.availability:a);}
 function live(r){return ![4,'CS_DISCONNECTED'].includes(r.connectionState);}
 function create(o){
- if(!o||o.qualified!==true||typeof o.permitted!=='function'||!o.sig)return null;
+ if(!o||(o.qualified!==true&&o.experimental!==true)||typeof o.permitted!=='function'||!o.sig||typeof o.sig.proxy!=='function'||typeof o.sig.call!=='function')return null;
  let busy=false;
  async function acquire(spec){
   if(busy||!spec||typeof spec.allowed!=='function'||spec.usage!=='music')throw Error('bube-audio-route-unavailable');
   const permitted=()=>{try{return o.permitted()===true&&spec.allowed()===true;}catch(e){return false;}};
   if(!permitted())throw Error('bube-audio-route-unavailable');
+  const trace=c=>{if(typeof spec.log==='function')try{spec.log(c);}catch(e){}};
+  if(o.experimental===true){
+   // Do not create, repair or change a shared SmartX lock.
+   try{const fs=require('fs'),f='/run/smartx/smartx_CarLifeMedia_CF_48_STEREO_p.lock',st=fs.lstatSync(f);if(!st.isFile()||st.nlink!==1||(st.mode&0o777)!==0o660)throw Error('lock');fs.accessSync(f,fs.constants.R_OK|fs.constants.W_OK);}catch(e){trace('PCM_CARLIFE_LOCK_UNQUALIFIED');throw Error('bube-audio-route-unavailable');}
+  }
   busy=true;let p,src,dst,conn=null,timer=null,stamp=0,closed=false,checking=false,lost=false,cleanup;
   const call=(m,a)=>o.sig.call(p,m,a||{},2000);
   const check=()=>{if(closed||!permitted())throw Error('bube-audio-route-unavailable');};
@@ -34,19 +39,19 @@ function create(o){
    p=await o.sig.proxy(AM,'1');check();
    const sources=rows(await call('getListMainSources'),['listMainSources']);check();const sinks=rows(await call('getListMainSinks'),['listMainSinks']);check();
    const ss=sources.filter(r=>r&&r.name==='CarLifeMedia'),ds=sinks.filter(r=>r&&/^mediasink.?front$/i.test(r.name||''));
-   if(ss.length!==1||ds.length!==1||!id(ss[0].sourceID)||!id(ds[0].sinkID)||!avail(ss[0])||!avail(ds[0]))throw Error('bube-audio-route-unavailable');
+   if(ss.length!==1||ds.length!==1||!id(ss[0].sourceID)||!id(ds[0].sinkID)||!avail(ss[0])||!avail(ds[0])){trace('PCM_CARLIFE_UNAVAILABLE');throw Error('bube-audio-route-unavailable');}
    src=ss[0].sourceID;dst=ds[0].sinkID;
-   if(sources.filter(r=>r&&r.sourceID===src).length!==1||sinks.filter(r=>r&&r.sinkID===dst).length!==1||foreign(await current()))throw Error('bube-audio-route-unavailable');check();
+   if(sources.filter(r=>r&&r.sourceID===src).length!==1||sinks.filter(r=>r&&r.sinkID===dst).length!==1||foreign(await current())){trace('PCM_CARLIFE_OCCUPIED');throw Error('bube-audio-route-unavailable');}check();
    const r=await call('connect',{sourceID:src,sinkID:dst});
    if(!r||![0,'E_OK'].includes(r.amError)||!id(r.mainConnectionID))throw Error('bube-audio-route-unavailable');
    conn=r.mainConnectionID;check();
    for(let i=0;i<20;i++){const rs=await current();check();if(rs.some(x=>x.mainConnectionID===conn&&!same(x))){lost=true;throw Error('bube-audio-route-unavailable');}
     if(foreign(rs))throw Error('bube-audio-route-unavailable');
-    if(rs.some(connected)){stamp=Date.now();timer=setInterval(poll,200);return {device:DEVICE,owns,release};}
+    if(rs.some(connected)){stamp=Date.now();timer=setInterval(poll,200);trace('PCM_CARLIFE_CONNECTED');return {device:DEVICE,owns,release};}
     await new Promise(r=>setTimeout(r,150));
    }throw Error('bube-audio-route-unavailable');
   }catch(e){await release().catch(()=>{});throw Error('bube-audio-route-unavailable');}
  }
- return {verified:true,acquire};
+ return {verified:true,experimental:o.experimental===true,acquire};
 }
 module.exports={create,DEVICE};

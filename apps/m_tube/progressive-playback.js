@@ -3,7 +3,7 @@
 // privileged device access or retry of provider refusals.
 const native=require('./bube-native-clock'),continuous=require('./bube-session');
 const transient=new Set(['media-network-interrupted','media-http-408','media-http-500','media-http-502','media-http-503','media-http-504']);
-const localUnavailable=new Set(['bube-audio-route-unavailable','bube-runtime-unavailable','PCM audio route not advertised','PCM audio authorization unavailable']);
+const localUnavailable=new Set(['bube-audio-route-unavailable','bube-runtime-unavailable','PCM audio route not advertised','PCM audio authorization unavailable','bube-audio-output-failed']);
 function qualified(e){try{return !!(e&&e.verified===true&&e.audioMode==='pcm'&&typeof e.open==='function'&&typeof e.available==='function'&&e.available()===true);}catch(e){return false;}}
 function start(o){
  const spec=o.spec;let active=null,stopped=false,why='stopped',phase='source',lastPos=Number.isFinite(spec.position)?spec.position:0,finish,retired=false;

@@ -93,7 +93,8 @@ static void lock_leave(void) {}
 
 """+a[end:]
         a=replace(a,'    if (argc < 2) return usage();','''    if (argc < 2 || getuid() == 0) return usage();
-    if (strcmp(argv[1], "play")) return usage();''')
+    if (strcmp(argv[1], "play")) return usage();
+    umask(0007);''')
         a=replace(a,'return cmd_play(device ? device : "auto", (int)db);','''const char *qualified = getenv("MTUBE_PCM_DEVICE");
         if (locks_fd >= 0 || force || !qualified || strcmp(qualified, "plug:smartx:CarLifeMedia_CF_48_STEREO") ||
             !device || strcmp(device, "auto") || db > -20) return usage();

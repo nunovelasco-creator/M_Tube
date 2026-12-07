@@ -11,7 +11,7 @@
       "idrive7-renderd": "2.1.19",
       "mgu-python": "1.0.3",
       "cluster-render": "0.8.24",
-      "m-tube-player": "0.1.9"
+      "m-tube-player": "0.1.10"
     },
     "build": {
       "python": "kit/tools/build.py",

@@ -45,7 +45,7 @@ jobs:
                   assert t.extractfile('package/'+n).read()==pathlib.Path(n).read_bytes()
           print('Offline package licence metadata and bundled notices verified.')
           PY
-      - run: node -e "const a=require('assert'),c=require('./mgu-repo.json');a(!((c.apps.exclude||[]).includes('m_tube')));a.equal(c.apps.requires['m-tube-player'],'0.1.9')"
+      - run: node -e "const a=require('assert'),c=require('./mgu-repo.json');a(!((c.apps.exclude||[]).includes('m_tube')));a.equal(c.apps.requires['m-tube-player'],'0.1.10')"
 
   target-qualification:
     runs-on: ubuntu-latest

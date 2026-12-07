@@ -7,7 +7,7 @@ const TOOL='/var/opt/m-tube-player/current';
 function create(o){
  o=o||{};const binary=o.binary||path.join(TOOL,'m-tube-ytplay'),helper=o.helper||path.join(__dirname,'bube-local-resolver.py');
  const deps=resolver.dependencies(o.dependencies),root=o.tempRoot||os.tmpdir(),shm=o.shmRoot||'/dev/shm';
- function available(){try{if(o.continuous===true&&(!o.audioRoute||o.audioRoute.verified!==true||typeof o.audioRoute.acquire!=='function'||!o.audioHelper))return false;if(process.getuid&&process.getuid()===0&&!o.bench)return false;fs.accessSync(binary,fs.constants.X_OK);fs.accessSync(helper,fs.constants.R_OK);return resolver.ready(o.dependencies);}catch(e){return false;}}
+ function available(){try{if(o.continuous===true){if(!o.audioRoute||o.audioRoute.verified!==true||typeof o.audioRoute.acquire!=='function'||!o.audioHelper)return false;fs.accessSync(o.audioHelper,fs.constants.X_OK);}if(process.getuid&&process.getuid()===0&&!o.bench)return false;fs.accessSync(binary,fs.constants.X_OK);fs.accessSync(helper,fs.constants.R_OK);return resolver.ready(o.dependencies);}catch(e){return false;}}
  const continuous=o.continuous===true;
  const route=o.audioRoute;
  let busy=false;
@@ -59,7 +59,7 @@ function create(o){
    transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});const url=await transfer.ready;check();
    let audioUrl;
    if(continuous){
-    const acquired=await route.acquire({allowed,usage:'music'});
+    const acquired=await route.acquire({allowed,usage:'music',log:code=>trace('AUDIO_ROUTE',code,'INFO')});
     if(!allowed()){if(acquired&&typeof acquired.release==='function')await acquired.release();check();}
     lease=acquired;
     if(!lease||lease.device!=='plug:smartx:CarLifeMedia_CF_48_STEREO'||typeof lease.owns!=='function'||typeof lease.release!=='function'||lease.owns()!==true)throw Error('bube-audio-route-unavailable');

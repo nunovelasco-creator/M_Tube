@@ -30,9 +30,9 @@ jobs:
           import json,tarfile,pathlib
           with tarfile.open('dist/m_tube@1.2.2.tgz') as t:
               m=json.load(t.extractfile('package/package.json'))
-              assert m['version']=='1.2.1' and m['license']=='GPL-3.0-only'
+              assert m['version']=='1.2.2' and m['license']=='GPL-3.0-only'
               for n in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
                   assert t.extractfile('package/'+n).read()==pathlib.Path(n).read_bytes()
           print('Offline package licence metadata and bundled notices verified.')
           PY
-      - run: node -e "const a=require('assert'),c=require('./mgu-repo.json');a(!((c.apps.exclude||[]).includes('m_tube')));a.equal(c.apps.requires['m-tube-player'],'0.1.8')"
+      - run: node -e "const a=require('assert'),c=require('./mgu-repo.json');a(!((c.apps.exclude||[]).includes('m_tube')));a.equal(c.apps.requires['m-tube-player'],'0.1.9')"

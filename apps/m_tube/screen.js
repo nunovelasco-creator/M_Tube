@@ -15,7 +15,10 @@ const descriptions={
  player:['Controla a reprodução e onde retomas','Control playback and where to resume'],
  music:['Ajusta o modo de reprodução de música','Adjust how music plays'],
  focus:['Escolhe o que aparece na interface','Choose what appears in the interface'],
- home:['Organiza as secções da página inicial','Organise the home sections'],
+ home:['Página inicial, feeds e filtros','Home, feeds and filters'],
+ quality:['Resolução e cache de vídeo','Resolution and video cache'],
+ music:['Áudio e histórico musical','Audio and music history'],
+ google:['Conta e autenticação','Account and sign-in'],
  data:['Controla o registo do histórico','Control playback history'],
  clusterMedia:['Escolhe as informações em cada ecrã','Choose what appears on each display'],
  about:['Consulta a versão e testa o som','Check the version and test sound']
@@ -37,7 +40,7 @@ function createScreen(o){
  let targets=[],focusId='search',expanded=false,mediaId=null,category=null,settingsPage=0,settingsRootPage=0,manualPage=null,paletteMenu=false,wallPage=0,backgroundMenu=false,clusterFocus=null,searchMenu=false,recentPage=0,gridData=null,gridRoute=null,homePage=0,returnFocus=null,gridPending=false,hudEditor=false,dragAnchor=null;
  function closeHudEditor(){hudEditor=false;dragAnchor=null;if(o.endHudEditor)o.endHudEditor();}
  function moveClusterPage(index){if(hudEditor)closeHudEditor();settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
- function leaveSettings(){if(hudEditor){closeHudEditor();focusId='hud-position-open';return;}if(searchMenu){searchMenu=false;focusId='search';return;}if(manualPage!==null){manualPage=null;focusId=clusterFocus='option-userManual';return;}if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(paletteMenu){paletteMenu=false;focusId=clusterFocus='option-mediaPalette';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){category=null;settingsPage=0;focusId='search';return;}n.back();}
+ function leaveSettings(){if(hudEditor){closeHudEditor();focusId='hud-position-open';return;}if(searchMenu){searchMenu=false;focusId='search';return;}if(manualPage!==null){manualPage=null;focusId=clusterFocus='option-userManual';return;}if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(paletteMenu){paletteMenu=false;focusId=clusterFocus='option-mediaPalette';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){const parent=category;category=null;settingsPage=0;focusId=clusterFocus='settings-'+parent;return;}n.back();}
  function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&(m.state==='playing'||(m.state==='opening'&&m.phase))&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
  function toggleVideo(){if(!mediaId)return false;expanded=!expanded;focusId='video-window';return true;}
  function isKombiPreviewPage(){return n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===0;}
@@ -103,11 +106,9 @@ function createScreen(o){
    }
    if(!category){
     const available=(data.categories||model.categories).filter(r=>r[0]==='about'||r[0]==='logs'||(model.rows[r[0]]||[]).some(row=>usable(row,data)));
-    const ordered=available.filter(r=>r[0]==='about').concat(available.filter(r=>r[0]!=='about'));
-    const pages=Math.max(1,Math.ceil(ordered.length/12));settingsRootPage=Math.min(settingsRootPage,pages-1);
-    ordered.slice(settingsRootPage*12,settingsRootPage*12+12).forEach((r,i)=>add('settings-'+r[0],246+i%3*444,150+Math.floor(i/3)*91,428,82,pt()?r[1]:r[2],'',()=>{category=r[0];settingsPage=0;focusId=category==='about'?'option-userManual':null;if(category==='clusterMedia')moveClusterPage(0);if(o.setting)o.setting(r[0]);},false,(descriptions[r[0]]||['',''])[pt()?0:1]));
-    if(settingsRootPage>0)add('categories-prev',246,530,320,48,t('previous'),'back',()=>{settingsRootPage--;focusId='settings-about';});
-    if(settingsRootPage+1<pages)add('categories-next',1230,530,336,48,t('next'),'next',()=>{settingsRootPage++;focusId='settings-'+ordered[settingsRootPage*12][0];});
+    const order=['display','player','quality','music','clusterMedia','sidebar','home','language','google','data','logs','about'];
+    const ordered=available.filter(r=>order.includes(r[0])).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+    ordered.forEach((r,i)=>add('settings-'+r[0],246+i%3*444,150+Math.floor(i/3)*103,428,91,pt()?r[1]:r[2],'',()=>{category=r[0];settingsPage=0;focusId=clusterFocus=category==='about'?'option-userManual':null;if(category==='clusterMedia')moveClusterPage(0);if(o.setting)o.setting(r[0]);},false,(descriptions[r[0]]||['',''])[pt()?0:1]));
    }
    else if(category==='logs'){
     const entries=Array.isArray(data.logs)?data.logs:[],pages=Math.max(1,Math.ceil(entries.length/LOG_PAGE));settingsPage=Math.min(settingsPage,pages-1);
@@ -199,7 +200,8 @@ function createScreen(o){
   const prefs=model.values(data.prefs);if(prefs.hideThumbs!=='on'&&o.loadThumbnails)o.loadThumbnails(targets.filter(b=>/^(?:item|video)-[A-Za-z0-9_-]{11}$/.test(b.id)&&b.id!=='video-window').map(b=>b.id.replace(/^(item|video)-/,'')));
   const light=prefs.theme==='light',ink=light?'#17283b':'#f3f6fb',quiet=light?'#456079':'#9eb3cc';
   const base=light?'#e1e8f0':({midnight:'#08182e',graphite:'#17191d',motorsport:'#200d18'})[prefs.theme]||'#101722',surface=light?'#fbfdff':({midnight:'#142c49',graphite:'#30343a',motorsport:'#39202b'})[prefs.theme]||'#192536';
-  if(prefs.theme==='carbon'){if(!texture.draw(cv,W,bottom,prefs.backgroundStyle))cv.fillRect(0,0,W,bottom,base);}else cv.fillRect(0,0,W,bottom,base);
+  cv.fillRect(0,0,W,bottom,base);
+  if(prefs.theme==='carbon')texture.wallpaper(cv,prefs.backgroundStyle,0,top,W,bottom-top);
   cv.fillRect(0,top,W,pageY(72)-top,prefs.theme==='carbon'?'#0c1015b8':'#0e1623');
   // No fixed rail backing: the selected wallpaper fills gaps and hidden shortcuts.
   cv.fillRect(246,pageY(144),1320,1,light?'#bacddd':'#34475d');
@@ -259,7 +261,7 @@ function createScreen(o){
    const catCard=inSettings&&b.id.indexOf('settings-')===0&&b.detail;
    const optionCard=inSettings&&b.id.indexOf('option-')===0;
    const rail=b.id.indexOf('rail-')===0;
-   theme.raised(cv,b,{focus:focus,light:light,graphite:prefs.theme==='carbon',material:!rail&&prefs.theme==='carbon'?(x,y,w,h)=>texture.preview(cv,prefs.backgroundStyle,x,y,w,h):null});
+   theme.raised(cv,b,{focus:focus,light:light,graphite:prefs.theme==='carbon',material:!rail&&prefs.theme==='carbon'&&['m-carbon','flow','blue-flakes','weave-duo','hexa'].includes(prefs.backgroundStyle)&&!b.id.startsWith('background-')?(x,y,w,h)=>texture.preview(cv,prefs.backgroundStyle,x,y,w,h):null});
    const mark=()=>theme.cornerMark(cv,b.x+9,b.y+6);
    if(b.id==='video-window'){const m=data.media,valid=m&&Number.isFinite(m.position)&&Number.isFinite(m.duration)&&m.duration>0;cv.fillRect(b.x+5,b.y+5,b.w-10,b.h-12,'#000000');if(o.drawVideo(cv,{x:b.x+5,y:b.y+5,w:b.w-10,h:b.h-12})===false)fitted(loadingText(data),b.x+32,b.y+b.h/2,24,'#f3f6fb',b.w-64);if(valid)progressBar.dual(cv,b.x+9,b.y+b.h-14,b.w-18,5,m.position/m.duration,m.progress&&m.progress.cache,false,prefs.progressColor,prefs.bufferColor);mark();return;}
    if(rail&&b.active)theme.round(cv,b.x+5,b.y+16,3,b.h-25,2,prefs.theme==='carbon'?'#e52b43':'#67c9f8');

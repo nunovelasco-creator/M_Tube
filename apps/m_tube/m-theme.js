@@ -18,6 +18,7 @@ function icon(cv,k,x,y,c){const l=(a,b,d,e)=>line(cv,x+a,y+b,x+d,y+e,2.8,c);cons
  case 'search':if(cv.arc)cv.arc(x-3,y-3,7,10,0,360,c);else p(-3,-3,7);l(5,5,13,13);break;
  case 'back':l(12,0,-12,0);l(-12,0,-2,-10);l(-12,0,-2,10);break;
  case 'power':if(cv.arc)cv.arc(x,y,10,13,40,320,c);l(0,-15,0,-1);break;
+ case 'like':l(-12,-2,-6,-2);l(-12,-2,-12,11);l(-12,11,-6,11);l(-6,11,-6,-2);l(-6,-2,-1,-12);l(-1,-12,3,-10);l(3,-10,2,-3);l(2,-3,11,-3);l(11,-3,13,0);l(13,0,10,11);l(10,11,-6,11);break;
  case 'plus':l(-10,0,10,0);l(0,-10,0,10);break;
  default:l(-4,-8,6,0);l(6,0,-4,8);
  }}

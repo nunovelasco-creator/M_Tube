@@ -19,8 +19,12 @@ const original=ring.create,id='DemoVideo01',wait=ms=>new Promise(r=>setTimeout(r
  async function until(fn){const end=Date.now()+6000;while(!fn()&&Date.now()<end)await wait(30);assert(fn());}
  try{
   await until(()=>handle.phase()==='playing');assert(commands.includes('seek 2.400'));assert(logs.includes('BUBE_SYNC_ATTEMPT_1'));assert(handle.draw({},{}));
-  switching=true;await until(()=>handle.phase()==='buffering');clock=8.2;switching=false;
-  await until(()=>commands.includes('seek 8.200')&&handle.phase()==='playing');assert(handle.draw({},{}));
+  const seeks=commands.filter(c=>c.startsWith('seek ')).length;
+  clock=3.45;await wait(700);assert(handle.draw({},{}),'moderate drift must not hide a presented frame');assert.equal(commands.filter(c=>c.startsWith('seek ')).length,seeks);
+  switching=true;await until(()=>logs.includes('BUBE_OAP_HANDOFF_HOLD'));assert(handle.draw({},{}),'same-track handoff keeps the picture');assert.equal(handle.position(),null);assert.equal(handle.clusterPosition(),3.45);assert.equal(handle.ownsAudioFocus(),false);
+  clock=2.5;switching=false;await until(()=>logs.includes('BUBE_OAP_HANDOFF_RESUME'));assert(handle.draw({},{}));assert.equal(commands.filter(c=>c.startsWith('seek ')).length,seeks,'small handoff does not seek');
+  assert.equal(handle.clusterPosition(),2.5);
+  clock=5;await wait(1600);assert(handle.draw({},{}),'brief larger clock drift does not flash loading');assert.equal(commands.filter(c=>c.startsWith('seek ')).length,seeks,'hysteresis and cooldown prevent repetitive seeks');
   assert.equal(commands.filter(c=>c.startsWith('play ')).length,1);assert(audible);
  }finally{handle.stop('test');await handle.done;ring.create=original;}
  assert(closed);console.log('First-frame recovery from a paused decoder and progressive OAP handoff uses a fresh synchronized frame without reopening audio.');

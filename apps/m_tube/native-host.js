@@ -76,6 +76,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function grab(){if(kitOwns()||!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
  // Native Recorder targets are registered on every frame. App Kit uses
  // these same rectangles for touch and for the rotary controller in its ID7 layout.
+ if(typeof ctx.onTouch==='function')ctx.onTouch((phase,x,y)=>canSelect()&&app.touch(phase,x,y));
  if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(!kitOwns()&&focused())app.tap(x,y);});
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;

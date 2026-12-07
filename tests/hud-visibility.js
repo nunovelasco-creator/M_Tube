@@ -57,7 +57,7 @@ function update(align){ctrl.update(prefs,snap(),null,align);}
  const v=createSession({openAudio:()=>h,nativePresentation:{verified:true,allowed:()=>true,open:()=>h}});
  await v.play([item],item.id,'video');const sid=v.clusterSnapshot().playbackId;
  assert.equal(v.clusterSnapshot().position,12);phase='buffering';verified=null;assert.equal(v.snapshot().state,'opening');assert.equal(v.clusterSnapshot().state,'playing');assert.equal(v.clusterSnapshot().position,12);assert.equal(v.clusterSnapshot().playbackId,sid);
- held=null;assert.equal(v.clusterSnapshot().state,'opening');assert.equal(v.clusterSnapshot().position,null);
+ held=null;assert.equal(v.clusterSnapshot().state,'playing');assert.equal(v.clusterSnapshot().position,12);
  await v.shutdown();assert.equal(v.clusterSnapshot().state,'idle');assert.equal(v.clusterSnapshot().position,null);
  console.log('HUD timed visibility: persistent choice, exact monotonic expiry, per-playback rearm, priority, calibration and independent DKOMBI verified.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

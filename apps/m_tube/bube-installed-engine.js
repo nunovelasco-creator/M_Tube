@@ -45,6 +45,7 @@ function create(o){
   }
   try{
    monitor=setInterval(()=>{if(!allowed()||(lease&&lease.owns()!==true))close().catch(()=>{});},100);
+   if(continuous&&typeof route.preflight==='function'){const issue=route.preflight();if(issue){trace('AUDIO_ROUTE',issue,'INFO');throw Error('bube-audio-route-unavailable');}}
    const q=Number(spec.quality),cap=q===360||q===480?q:720;
    // Select input compatible with the 720p target decoder, rather than downloading a 4K source to downscale it.
    const preferMuxed=!continuous&&spec.preferMuxed===true;

@@ -71,6 +71,6 @@ function create(o){
    }throw Error('bube-audio-route-unavailable');
   }catch(e){await release().catch(()=>{});throw Error('bube-audio-route-unavailable');}
  }
- return {verified:true,experimental:o.experimental===true,acquire};
+ return {verified:true,experimental:o.experimental===true,preflight:()=>o.experimental===true?smartxPreflight(require('fs'),process):null,acquire};
 }
 module.exports={create,DEVICE,smartxPreflight};

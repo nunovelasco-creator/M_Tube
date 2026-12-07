@@ -157,11 +157,11 @@ function tagFile(file,stagedTags,values){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),normalized=path.join(dir,'normalized.m4a'),stagedTags=path.join(dir,'metadata.m4a');
- let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null,headControl=null,transferTask=null,handoff=false;
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null,bufferedSeconds=0,headControl=null,transferTask=null,handoff=false;
  const headFile=path.join(dir,'head.m4a'),alternateHead=path.join(dir,'head-next.m4a'),startedAt=Date.now();
  function update(next,p){stage=next;if(p)stats=p;if(o.onProgress)try{o.onProgress();}catch(e){}}
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
- function progress(){return Object.assign({},stats||{received:0,total:null,percent:null,bytesPerSecond:0},{stage:stage});}
+ function progress(){return Object.assign({},stats||{received:0,total:null,percent:null,bytesPerSecond:0},{stage:stage,cache:Number.isFinite(duration)&&duration>0?{kind:'audio',loaded:Math.min(duration,bufferedSeconds),capacity:duration}:null});}
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(headControl)headControl.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
  async function validate(){
@@ -243,7 +243,7 @@ function start(o){
       await sleep(100);
      }
      if(headInfo&&allowed()&&!transferResult){
-      duration=o.sourceDuration;
+      duration=o.sourceDuration;bufferedSeconds=headInfo.seconds;
       fs.chmodSync(dir,0o711);fs.chmodSync(headFile,0o644);
       tagFile(headFile,stagedTags,o.nativeMetadata);
       if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();}
@@ -312,7 +312,7 @@ function start(o){
             handle=o.open({root:dir,file:selected,allowed,audioOnly:f=>f===selected&&allowed(),position:target});
             headResult=null;headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
            }else trace('OAP_HEAD_SAME_ROUTE');
-           currentHead=selected;headInfo=next;
+           currentHead=selected;headInfo=next;bufferedSeconds=next.seconds;
            try{fs.unlinkSync(old);}catch(e){}
            if(!await confirmPosition(target,()=>headResult))break;
            trace('OAP_HEAD_EXTENDED_S_'+Math.min(999999,Math.round(headInfo.seconds)));
@@ -333,7 +333,7 @@ function start(o){
        if(!final.ok){handle.stop('audio-transfer-io');await headDone;throw final.error;}
        if(!headResult){const at=handle.position&&handle.position();if(Number.isFinite(at)&&at>=0)headPos=Math.min(headInfo.seconds,at);}
        else headPos=headInfo.seconds;
-       duration=final.d;const target=Math.max(0,Math.min(headPos,duration-.1));
+       duration=final.d;bufferedSeconds=duration;const target=Math.max(0,Math.min(headPos,duration-.1));
        let replaced=false;
        if(!headResult&&typeof handle.replaceFile==='function')replaced=await handle.replaceFile({file,position:target,audioOnly:f=>f===file&&allowed()});
        if(!replaced){
@@ -357,7 +357,7 @@ function start(o){
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
-   trace('AAC_READY');
+   bufferedSeconds=duration;trace('AAC_READY');
    if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();if(!allowed())return {reason:reason};}
    update('oap');trace('OAP_OPEN_START');
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});

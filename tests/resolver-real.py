@@ -3,7 +3,7 @@
 import argparse,hashlib,json,pathlib,re,subprocess,sys,tempfile,tarfile,os
 root=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
-p.add_argument('--player',type=pathlib.Path,help='Player 0.1.7 or 0.1.8 tgz (default: native/m-tube-player)')
+p.add_argument('--player',type=pathlib.Path,help='Supported Player tgz (default: native/m-tube-player)')
 p.add_argument('--video',default='dQw4w9WgXcQ',help='Public video you are authorized to test')
 a=p.parse_args()
 if not re.fullmatch(r'[-_A-Za-z0-9]{11}',a.video):p.error('invalid video ID')
@@ -20,7 +20,7 @@ def prepare(path):
     if a.player:
         with tarfile.open(a.player) as t:
             manifest=json.load(t.extractfile('component.json'))
-            if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9'):
+            if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9','0.1.10','1.2.0'):
                 raise ValueError('unsupported Player')
             entries={f['path']:f for f in manifest['files']}
             for name in names:
@@ -33,7 +33,7 @@ def prepare(path):
     else:
         source=root/'native/m-tube-player'
         manifest=json.loads((source/'component.json').read_text())
-        if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9'):
+        if manifest.get('id')!='m-tube-player' or manifest.get('version') not in ('0.1.7','0.1.8','0.1.9','0.1.10','1.2.0'):
             raise ValueError('unsupported local Player')
         for name in names:
             f=source/name

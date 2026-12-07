@@ -101,10 +101,15 @@ jobs:
           node tests/bube-ffmpeg-audio.js
           node tests/bube-startup-phase.js
           node tests/bube-prebuffer.js
+          node tests/bube-first-frame-recovery-v157.js
           node tests/wheel-native-binding.js
           node tests/track-controls-v153.js
           node tests/hud-content-v153.js
           node tests/hud-position-editor.js
+          node tests/hud-free-position-v157.js
+          node tests/cluster-service-ports.js
+          node tests/cluster-media-output.js
+          node tests/hud-navigation-priority.js
           node tests/audio-python-diagnostics.js
           node tests/progressive-playback.js
           node tests/cluster-media-settings.js
@@ -203,7 +208,7 @@ jobs:
           else
             exit 1
           fi
-          printf '%s\n' 'M_Tube V1.5.7 / Player 0.1.10. Clean fullscreen, persistent crop-to-fill, HUD size controls; optional Bube FFmpeg / OAP streaming adapter, parallel startup, visual HUD editor and classified Python HTTPS errors; unchanged native Player; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          printf '%s\n' 'M_Tube V1.5.7 / Player 0.1.10. Clean fullscreen, persistent crop-to-fill, full logical HUD positioning with transparent instrument reference, HUD size controls, initial video sync recovery; optional Bube FFmpeg / OAP streaming adapter, parallel startup, visual HUD editor and classified Python HTTPS errors; unchanged native Player; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served

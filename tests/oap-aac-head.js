@@ -7,6 +7,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const source=path.join(root,'source.m4a');
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=45','-ac','2','-ar','48000','-c:a','aac','-b:a','96k','-movflags','empty_moov+default_base_moof','-frag_duration','1000000','-f','mp4',source]);
  const data=fs.readFileSync(source);
+ const ordinary=path.join(root,'ordinary.m4a');
+ cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=20','-c:a','aac','-movflags','+faststart',ordinary]);
+ assert.throws(()=>head.completePrefix(fs.readFileSync(ordinary)),/audio-head-unsupported/);
  let end=0;
  for(let p=65536;p<data.length;p+=32768){const b=head.completePrefix(data.subarray(0,p));if(!b)continue;const tmp=path.join(root,'test-head.m4a');const h=head.build({file:source,output:tmp,committed:p,ffmpeg:'ffmpeg',allowed:()=>true,validate:aac.infoFile});const info=await h.promise;if(info){end=p;assert(info.seconds>=8&&info.seconds<45);fs.unlinkSync(tmp);break;}}
  assert(end>0&&end<data.length);

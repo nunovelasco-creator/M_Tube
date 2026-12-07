@@ -109,7 +109,7 @@ function tagFile(file,stagedTags,values){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),normalized=path.join(dir,'normalized.m4a'),stagedTags=path.join(dir,'metadata.m4a');
- let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null,headControl=null,transferTask=null,handoff=false,headPlaying=false;
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null,headControl=null,transferTask=null,handoff=false;
  const headFile=path.join(dir,'head.m4a');
  function update(next,p){stage=next;if(p)stats=p;if(o.onProgress)try{o.onProgress();}catch(e){}}
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
@@ -182,7 +182,7 @@ function start(o){
       if(!transferResult){
        trace('OAP_HEAD_READY');update('oap');
        handle=o.open({root:dir,file:headFile,allowed,audioOnly:f=>f===headFile&&allowed(),position:0});
-       headPlaying=true;let headResult=null,headPos=0;
+       let headResult=null,headPos=0;
        const headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
        const fullReady=(async()=>{
         const t=await transferTask;request=null;if(!t.ok)throw t.error;
@@ -198,9 +198,9 @@ function start(o){
         await sleep(100);
        }
        if(!allowed()){handle.stop(reason);await headDone;await ready;return {reason};}
-       if(headResult&&headResult.reason!=='ended'){await ready;return headResult;}
+       if(headResult&&headResult.reason!=='ended'){if(request)request.cancel();await ready;return headResult;}
        if(result&&!result.ok){handle.stop('audio-transfer-io');await headDone;throw result.error;}
-       handoff=true;headPlaying=false;trace('OAP_HEAD_SWITCH');
+       handoff=true;trace('OAP_HEAD_SWITCH');
        update('switching');
        if(!headResult){
         const p=handle.position&&handle.position();if(Number.isFinite(p)&&p>=0)headPos=Math.min(headInfo.seconds,p);

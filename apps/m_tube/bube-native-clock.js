@@ -71,6 +71,7 @@ function start(o){
     snap=clock.update(raw);
     const p=position(),d=duration();
     if(audio.phase&&audio.phase()==='switching'){
+     // Wait for a freshly owned OAP clock; never use the retired clock to present a picture.
      frameReady=false;if(picture)picture.unpresent();if(!switchingVideo){await cmd('pause');switchingVideo=true;}phase='buffering';lastGood=Date.now();
     }else if(p===null){frameReady=false;if(picture)picture.unpresent();if(Date.now()-lastGood>3000)throw Error('bube-audio-focus-lost');}
     else{

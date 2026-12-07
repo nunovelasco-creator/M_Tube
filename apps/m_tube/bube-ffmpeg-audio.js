@@ -15,7 +15,7 @@ function start(o){
  function finish(error){
   if(closed)return;closed=true;clearInterval(watch);if(relay)relay.stop();
   if(error){try{fs.unlinkSync(o.file);}catch(e){}trace(error.message,'ERROR');reject(error);}
-  else{trace('AUDIO_FFMPEG_TRANSFER_DONE');resolve({bytes:size()});}
+  else{trace('AUDIO_FFMPEG_TRANSFER_DONE');trace('AUDIO_FFMPEG_RATE_KBPS_'+Math.min(999999,Math.round(size()*1000/Math.max(1,Date.now()-started)/1024)));resolve({bytes:size()});}
  }
  function stop(code){if(closed||ending)return;ending=true;reason=code;if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}else finish(Error(code));}
  trace('AUDIO_CLIENT_FFMPEG');

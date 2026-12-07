@@ -25,8 +25,14 @@ function start(o){
    const range=q.headers.range;if(range!==undefined&&!/^bytes=\d+-\d*$/.test(range)){s.writeHead(416);s.end();return;}
    const headers={'Accept-Encoding':'identity',Accept:'video/mp4, video/webm, audio/mp4'};if(range)headers.Range=range;const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
    const requestAt=Date.now();
-   let req;try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
-    if(!allowed()){r.destroy();s.destroy();return;}
+   let req,response,localClosed=false,upstreamFailed=false,upstreamEnded=false;
+   const event=(code,level)=>{if(o.log)try{o.log(code,level||'INFO');}catch(e){}};
+   const cancelLocal=()=>{if(localClosed)return;localClosed=true;if(!upstreamEnded&&!upstreamFailed&&allowed())event('RELAY_LOCAL_CANCEL');if(response)response.destroy();if(req)req.destroy();};
+   const live=()=>allowed()&&!localClosed&&!s.destroyed&&!(s.socket&&s.socket.destroyed);
+   const networkError=e=>{if(!live()||upstreamFailed)return;upstreamFailed=true;interrupted(e);event('RELAY_UPSTREAM_ERROR','ERROR');s.destroy();};
+   q.once('aborted',cancelLocal);s.once('close',cancelLocal);
+   try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
+    response=r;if(!live()){cancelLocal();return;}
     if(r.statusCode>=300&&r.statusCode<=599){failed(r.statusCode);r.destroy();s.writeHead(502);s.end();return;}
     const mime=String(r.headers['content-type']||'').split(';')[0].trim();
     const length=Number(r.headers['content-length']),cr=r.headers['content-range'];
@@ -35,7 +41,7 @@ function start(o){
     const validRange=r.statusCode===206&&m&&Number(m[1])===requested&&Number(m[2])>=Number(m[1])&&Number(m[3])>Number(m[2])&&Number(m[2])-Number(m[1])+1===length;
     if((!validRange&&!(r.statusCode===200&&(!range||requested===0)))||['video/mp4','video/webm','audio/mp4','audio/x-m4a'].indexOf(mime)<0||!Number.isSafeInteger(length)||length<1){r.destroy();s.writeHead(502);s.end();return;}
     const h={'Content-Type':mime,'Content-Length':String(length),'Accept-Ranges':'bytes','Connection':'close'};if(validRange)h['Content-Range']=cr;
-    s.writeHead(r.statusCode,h);r.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});r.on('aborted',()=>{if(allowed()&&!s.destroyed)interrupted({code:'ECONNRESET'});s.destroy();});s.on('close',()=>r.destroy());
+    s.writeHead(r.statusCode,h);r.once('end',()=>{upstreamEnded=true;});r.on('error',networkError);r.on('aborted',()=>networkError({code:'ECONNRESET'}));
     // Sample delivery, not capacity: decoder backpressure can reduce this rate.
     // Count only bytes passing through the existing authorized request.
     if(o.measure===true&&typeof o.log==='function'){
@@ -51,7 +57,7 @@ function start(o){
      r.once('end',end);s.once('close',end);
     }
     r.pipe(s);
-   });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',e=>{if(allowed()&&!s.destroyed)interrupted(e);s.destroy();});req.setTimeout(30000,()=>{if(allowed()&&!s.destroyed)interrupted({code:'ETIMEDOUT'});req.destroy();});s.on('close',()=>req.destroy());
+   });pending.add(req);req.on('close',()=>pending.delete(req));req.on('error',networkError);req.setTimeout(30000,()=>{if(live())networkError({code:'ETIMEDOUT'});req.destroy();});if(localClosed)req.destroy();
    }catch(e){s.destroy();}
   });
   server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>s.destroy());if(!allowed()||sockets.size>6)s.destroy();});

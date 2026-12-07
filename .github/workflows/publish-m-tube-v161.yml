@@ -1,0 +1,22 @@
+name: M_Tube V1.6.1 — Publicação independente
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-m-tube-v161.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish this edition to Store after all required validations'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  edition:
+    uses: ./.github/workflows/mtube-edition-publication-common.yml
+    with:
+      edition: standard
+      publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}

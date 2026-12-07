@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.0 — Clean fullscreen with iDrive zoom; source-aware queue, separate local favorites and likes, audio and video history; bounded next-track source and AAC preparation; offline PT/EN guide; M gradient progress and measured title ellipsis. Stable Bube FFmpeg/OAP, HUD and DKOMBI independent metadata. Existing native display and audio grants; test parked only.",
-  "version": "1.6.0",
+  "description": "M_Tube V1.6.1 — Player 1.2 candidate, selectable adaptive video frame cache; instant selection cards, cache and time bars, independent palette, new wallpapers and modern icons. Existing OAP audio and display grants retained. Vehicle validation pending.",
+  "version": "1.6.1",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

@@ -103,6 +103,7 @@ static void lock_leave(void) {}
         if host:
             subprocess.run(audio_compiler,cwd=p,check=True)
         else:
+            audio_compiler.insert(1,"-Wl,--dynamic-linker=/lib/ld-linux-x86-64.so.2")
             subprocess.run(["docker","run","--rm","--platform","linux/amd64","--user",str(os.getuid())+":"+str(os.getgid()),"-v",str(p)+":/w","-w","/w","mtube-bube-target"]+audio_compiler,check=True)
         target=root/("local-bube-continuous" if host else "local-bube-qualification-target")
         target.mkdir(exist_ok=True)
@@ -116,7 +117,17 @@ static void lock_leave(void) {}
                 glibc=[tuple(map(int,m.split("."))) for m in re.findall(r"GLIBC_([0-9.]+)",versions)]
                 assert glibc and max(glibc)<=(2,27),glibc
                 assert "Advanced Micro Devices X86-64" in subprocess.check_output(["readelf","-h",str(dest)],text=True)
-                assert "/lib/ld-linux-x86-64.so.2" in subprocess.check_output(["readelf","-l",str(dest)],text=True)
+                headers=subprocess.check_output(["readelf","-l",str(dest)],text=True)
+                assert "/lib/ld-linux-x86-64.so.2" in headers,(name,headers)
+                print(name+": target x86-64, GLIBC <= 2.27, MGU loader verified.")
+            snapshot=target/"corresponding-source"
+            snapshot.mkdir(exist_ok=True)
+            for source_file in p.iterdir():
+                if source_file.suffix in (".c",".h"): shutil.copyfile(source_file,snapshot/source_file.name)
+            shutil.copyfile(src.parents[1]/"LICENSE",target/"COPYING")
+            (snapshot/"BUILD.md").write_text("Build on Ubuntu 18.04 x86-64 using GCC.\\n"+
+                " ".join(compiler).replace(" -DYTPLAY_VERSION=", " -DYTPLAY_VERSION=")+"\\n"+
+                " ".join(audio_compiler)+"\\n")
             print("Continuous target candidate ABI verified; not a Store package. Physical route qualification still required.")
         else:
             print("Continuous derivative compiled; host qualification only.")

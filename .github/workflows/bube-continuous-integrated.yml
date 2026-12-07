@@ -1,7 +1,7 @@
 name: Bube continuous candidate integrated entry
 on:
   push:
-    branches: [integration/progressive-v130]
+    branches: [integration/progressive-v130, integration/progressive-v140]
 permissions:
   contents: read
 jobs:
@@ -45,3 +45,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tools/build-bube-target.py --continuous --qualification-target
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v140-progressive-qualification-only
+          path: local-bube-qualification-target/
+          if-no-files-found: error

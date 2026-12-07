@@ -3,6 +3,7 @@
 const nav=require('./navigation'),theme=require('./m-theme'),i18n=require('./i18n');
 const model=require('./settings-model'),carbon=require('./carbon-texture');
 const version=require('./version'),positionEditor=require('./hud-position-editor'),manual=require('./user-manual'),progressBar=require('./m-progress'),palette=require('./media-palette');
+const edition=require('./edition');
 const W=1600,H=520;
 const railKeys={home:'railHome',subscriptions:'railSubscriptions',music:'musicTab',library:'railLibrary',favorites:'railFavorites',resume:'railResume',history:'railHistory'};
 const LOG_PAGE=6;
@@ -215,6 +216,7 @@ function createScreen(o){
    theme.mBadge(cv,26,pageY(40)-11);
    label('M_Tube',93,pageY(49),30,'#f3f6fb');
   }else label('M_Tube',26,pageY(49),30,'#f3f6fb');
+  if(edition.google){label('G',242,pageY(49),26,'#4285f4');label('Google',269,pageY(49),19,'#f3f6fb');['#4285f4','#ea4335','#fbbc05','#34a853'].forEach((c,i)=>cv.fillRect(243+i*15,pageY(57),12,2,c));}
   const cur=n.current(),inSettings=!searchMenu&&cur.route==='settings',cat=inSettings&&model.categories.find(r=>r[0]===category);
   const titleY=pageY(126),clusterMenu=inSettings&&category==='clusterMedia',routeTitle=searchMenu?(pt()?'Pesquisas recentes':'Recent searches'):clusterMenu?(hudEditor?(pt()?'HUD · Editor de posição':'HUD · Position editor'):clusterPages[settingsPage][pt()?0:1]):paletteMenu&&inSettings?(pt()?'Paleta de cores':'Color palette'):backgroundMenu&&inSettings?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route);
   label(routeTitle,246,titleY,34,ink);
@@ -236,9 +238,13 @@ function createScreen(o){
    });
   }
   if(inSettings&&category==='google'&&data.googleAccount&&data.googleAccount.state==='waiting'){
-   label(pt()?'Abre no telemóvel:':'Open on your phone:',260,pageY(401),22,quiet);
-   label(data.googleAccount.url,260,pageY(439),28,ink);
-   label((pt()?'Código: ':'Code: ')+data.googleAccount.code,260,pageY(493),38,ink);
+   const qr=require('./google-qr');
+   const qSize=Math.min(172,pageY(595)-pageY(386));
+   qr.draw(cv,data.googleAccount.url,1365,pageY(386),qSize);
+   label(pt()?'Digitaliza o QR Code ou abre no telemóvel:':'Scan the QR code or open on your phone:',260,pageY(410),22,quiet);
+   fitted(data.googleAccount.url,260,pageY(451),24,ink,1050);
+   fitted((pt()?'Código: ':'Code: ')+data.googleAccount.code,260,pageY(503),38,ink,1050);
+   fitted(pt()?'Introduz o código na página oficial Google.':'Enter the code on the official Google page.',260,pageY(550),20,quiet,1050);
   }
   if(inSettings&&category==='about'&&manualPage!==null){
    const pages=pt()?manual.pt:manual.en,entry=pages[manualPage];

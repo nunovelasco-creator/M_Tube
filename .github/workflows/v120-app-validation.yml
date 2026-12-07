@@ -40,6 +40,7 @@ jobs:
           node tests/window-and-fullscreen.js
           node tests/fullscreen-crop-v157.js
           node tests/settings-design.js
+          node tests/wallpaper-settings-v160.js
           node tests/user-requirements.js
           node tests/library-queue-v160.js
           node tests/next-track-prebuffer-v160.js

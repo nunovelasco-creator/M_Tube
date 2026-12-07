@@ -177,7 +177,9 @@ function createScreen(o){
     cv.chrome=null;cv.xf(1,0,0);cv.fillRect(0,0,p.w,p.h,'#000000');
     const r={x:0,y:0,w:p.w,h:p.h};if(zoom)r.zoom=true;
     if(o.drawVideo(cv,r)===false)cv.text(loadingText(data),40,Math.round(p.h/2),24,'#f3f6fb',{literal:true,font:'m-tube-latin'});
-    const bw=54,bh=44,bx=10,by=p.h-bh-10;mark(bx,by,bw,bh);cv.xf();
+    // ID7 keeps the left 84 physical pixels for native HMI touch. Place the
+    // zoom control wholly inside the existing app touch claim, never extend it.
+    const bw=54,bh=44,nativeLeft=Math.max(0,84-(Number(p.x)||0)),bx=Math.max(10,nativeLeft+20),by=p.h-bh-10;mark(bx,by,bw,bh);cv.xf();
     Object.assign(z,{x:(bx-p.ox)/p.scale,y:(by-p.oy)/p.scale,w:bw/p.scale,h:bh/p.scale});
     Object.assign(v,{x:-p.ox/p.scale,y:-p.oy/p.scale,w:p.w/p.scale,h:p.h/p.scale});
    }else{

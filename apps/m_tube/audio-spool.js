@@ -9,16 +9,16 @@ function start(o){
     (!o.transport&&(!/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
   throw Error('Invalid audio source');
  const trace=(code,level)=>{if(o.log)try{o.log(code,level||'INFO');}catch(e){}};
- const expected=o.bytes,started=Date.now();let lastReport=0;
- function progress(){const size=declared===null?(expected===undefined?null:expected):declared;return {stage:'transfer',received:total,total:size,percent:size?Math.min(100,Math.floor(total*100/size)):null,bytesPerSecond:Math.round(total*1000/Math.max(1,Date.now()-started))};}
- function report(force){const now=Date.now();if(!force&&now-lastReport<1000)return;lastReport=now;if(o.onProgress)try{o.onProgress(progress());}catch(e){}}
+ const expected=o.bytes,started=Date.now();let lastReport=0,firstAt=0,writeMs=0,writeStarted=0,writing=false,ended=false,closing=false,pendingError=null;
+ function progress(){const size=declared===null?(expected===undefined?null:expected):declared;return {stage:'transfer',received:total,total:size,percent:size?Math.min(100,Math.floor(total*100/size)):null,bytesPerSecond:Math.round(total*1000/Math.max(1,Date.now()-started)),etaSeconds:size&&total>0?Math.ceil(Math.max(0,size-total)*Math.max(1,Date.now()-started)/total/1000):null,writeMs:writeMs,elapsedMs:Date.now()-started};}
+ function report(force){const now=Date.now();if(!force&&now-lastReport<1000)return;lastReport=now;if(total>0&&firstAt&&now-firstAt>=15000&&total<Math.max(1,declared||expected||0)){const p=progress();if(p.etaSeconds!==null&&p.etaSeconds>180&&!report.slow){report.slow=true;trace('AUDIO_SLOW_TRANSFER','INFO');}}if(o.onProgress)try{o.onProgress(progress());}catch(e){}}
  function fault(code){return Error(code);}
  if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||expected>MAX_BYTES))throw Error('audio-storage-limit');
  let fd=fs.openSync(o.file,'wx',0o600),req=null,res=null,closed=false,total=0,declared=null,watch=null,idle=null,deadline=null,resolve,reject;
  const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
  function allowed(){try{return o.allowed()===true;}catch(e){return false;}}
  function finish(e){
-  if(closed)return;closed=true;clearInterval(watch);clearTimeout(idle);clearTimeout(deadline);
+  if(closed||closing&&!writing&&e===undefined)return;if(writing){if(closing)return;closing=true;pendingError=e||null;clearInterval(watch);clearTimeout(idle);clearTimeout(deadline);if(res)try{res.destroy();}catch(x){}if(req)try{req.destroy();}catch(x){}return;}closed=true;clearInterval(watch);clearTimeout(idle);clearTimeout(deadline);
   if(res)try{res.destroy();}catch(x){}if(req)try{req.destroy();}catch(x){}
   try{fs.closeSync(fd);}catch(x){if(!e)e=x;}fd=null;
   if(e){const code=String(e.message||'');trace(/^audio-[a-z-]+$/.test(code)?code:e.code&&/^HTTP_[345]\d\d$/.test(e.code)?e.code:'audio-transfer-io','ERROR');try{fs.unlinkSync(o.file);}catch(x){}reject(e);}else{report(true);resolve({bytes:total});}
@@ -40,14 +40,29 @@ function start(o){
     if(!/^\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(fault('audio-length-mismatch'));return;}
    }
    activity();report(true);
+   function complete(){if(closed||closing||writing||!ended)return;if(!allowed()||!total||declared!==null&&total!==declared||expected!==undefined&&total!==expected)finish(fault('audio-incomplete-transfer'));else{trace('AUDIO_TRANSFER_DONE');finish();}}
    r.on('data',chunk=>{
-    if(closed)return;
+    if(closed||closing)return;
     if(!allowed()){finish(fault('audio-cancelled'));return;}if(!Buffer.isBuffer(chunk)||total+chunk.length>MAX_BYTES||declared!==null&&total+chunk.length>declared||expected!==undefined&&total+chunk.length>expected){finish(fault('audio-length-mismatch'));return;}
-    if(total===0&&chunk.length)trace('AUDIO_FIRST_BYTES');
-    try{let offset=0;while(offset<chunk.length){const n=fs.writeSync(fd,chunk,offset,chunk.length-offset,null);if(n<=0)throw Error('Short audio write');offset+=n;}total+=chunk.length;activity();report(false);}catch(e){finish(fault('audio-write-failed'));}
+    if(!chunk.length)return;
+    if(writing){finish(fault('audio-backpressure-failed'));return;}
+    if(total===0){firstAt=Date.now();trace('AUDIO_FIRST_BYTES');}
+    if(typeof r.pause==='function')r.pause();
+    writing=true;writeStarted=Date.now();let offset=0;
+    function written(err,n){
+     if(!err&&(!Number.isInteger(n)||n<=0))err=Error('Short audio write');
+     if(!err)offset+=n;
+     if(!err&&offset<chunk.length&&!closing){try{fs.write(fd,chunk,offset,chunk.length-offset,null,written);return;}catch(e){err=e;}}
+     writing=false;writeMs+=Date.now()-writeStarted;
+     if(closing){finish(pendingError||fault('audio-cancelled'));return;}
+     if(err){finish(fault('audio-write-failed'));return;}
+     total+=offset;activity();report(false);
+     if(ended)complete();else if(typeof r.resume==='function')r.resume();
+    }
+    try{fs.write(fd,chunk,0,chunk.length,null,written);}catch(e){writing=false;finish(fault('audio-write-failed'));}
    });
    r.on('error',finish);r.on('aborted',()=>finish(fault('audio-incomplete-transfer')));
-   r.on('end',()=>{if(!allowed()||!total||declared!==null&&total!==declared||expected!==undefined&&total!==expected)finish(fault('audio-incomplete-transfer'));else {trace('AUDIO_TRANSFER_DONE');finish();}});
+   r.on('end',()=>{ended=true;complete();});
   });
   req.on('error',finish);if(closed)req.destroy();
  }catch(e){finish(e);}

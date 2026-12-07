@@ -28,9 +28,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,tarfile,pathlib
-          with tarfile.open('dist/m_tube@1.2.7.tgz') as t:
+          with tarfile.open('dist/m_tube@1.2.8.tgz') as t:
               m=json.load(t.extractfile('package/package.json'))
-              assert m['version']=='1.2.7' and m['license']=='GPL-3.0-only'
+              assert m['version']=='1.2.8' and m['license']=='GPL-3.0-only'
               for n in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
                   assert t.extractfile('package/'+n).read()==pathlib.Path(n).read_bytes()
           print('Offline package licence metadata and bundled notices verified.')

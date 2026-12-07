@@ -20,13 +20,13 @@ function createApplication(o){
  function hudPosition(pair,save){if(!alignmentActive()||closed)return false;hudDraft=pair;if(save){hudDraft=null;return prefs.setMany(pair);}change();return true;}
  function allowClusterArtwork(id){
   if(closed||clusterSuspended)return false;
-  const snap=media.snapshot();
+  const snap=media.clusterSnapshot();
   return snap.state==='playing'&&snap.item&&snap.item.id===id&&cluster.wantsArtwork(prefs.snapshot(),snap,alignmentActive(),previewActive())===true;
  }
  function refreshCluster(){
   if(!cluster||closed||clusterSuspended)return;
   try{
-   const snapshot=media.snapshot(),ps=effectivePrefs();
+   const snapshot=media.clusterSnapshot(),ps=effectivePrefs();
    let art=null;
    if(snapshot.item&&snapshot.item.localProbe===true&&snapshot.item.clusterProbe===true){
     if(clusterArt)clusterArt.clear();

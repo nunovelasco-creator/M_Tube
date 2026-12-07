@@ -3,13 +3,18 @@
 const limits={panel:{w:520,h:300,baseX:1135,baseY:190},hud:{w:360,h:120,baseX:380,baseY:155}};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function finite(v,fallback){return Number.isFinite(v)?v:fallback;}
-// The known ID7 HUD projection is 120..605 x 100..378.
-// Redline's reference measurement places BMW speed/limit at x116..352,
-// y320..368. Keep the existing upper area, plus a right-hand corridor
-// separated by a 10px margin. The G31's physical appearance needs validation.
+// The complete logical scene is selectable. The actual compositor can still refuse a layer.
 function hudRectAllowed(r){
- return !!(r&&[r.x,r.y,r.w,r.h].every(Number.isInteger)&&r.w>0&&r.h>0&&r.x>=120&&r.y>=100&&r.x+r.w<=605&&
-  (r.y+r.h<=310||r.x>=362&&r.y+r.h<=378));
+ return !!(r&&[r.x,r.y,r.w,r.h].every(Number.isInteger)&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x+r.w<=800&&r.y+r.h<=480);
+}
+// Conservative reference for native speed/limit: never send opaque pixels over it.
+const speedZone={x:106,y:310,w:256,h:68};
+function protectHudPixels(r,bytes){
+ const x0=Math.max(0,speedZone.x-r.x),x1=Math.min(r.w,speedZone.x+speedZone.w-r.x),y0=Math.max(0,speedZone.y-r.y),y1=Math.min(r.h,speedZone.y+speedZone.h-r.y);
+ if(x1<=x0||y1<=y0)return bytes;
+ const out=new Uint8Array(bytes);
+ for(let y=y0;y<y1;y++)out.fill(0,(y*r.w+x0)*4,(y*r.w+x1)*4);
+ return out;
 }
 function box(target,scene,prefs){
  const b=limits[target];
@@ -17,17 +22,13 @@ function box(target,scene,prefs){
  const hud=target==='hud',pct=hud?clamp(finite(parseFloat(prefs.hudMediaSize),60),20,120)/100:1;
  const widthScale=hud?clamp(finite(parseFloat(prefs.hudMediaWidth),pct*100),20,120)/100:1;
  const heightScale=hud?clamp(finite(parseFloat(prefs.hudMediaHeight),pct*100),20,120)/100:1;
- // Retain the upper area for all sizes. A card wholly to the right of
- // the measured BMW speed rectangle may travel down into the side corridor.
  if(hud&&scene.w===800&&scene.h===480){
-  const safe={x:120,y:100,w:485,h:210};
-  const w=Math.round(Math.min(b.w*widthScale,safe.w)),h=Math.round(Math.min(b.h*heightScale,safe.h));
+  const w=Math.round(Math.min(b.w*widthScale,scene.w)),h=Math.round(Math.min(b.h*heightScale,scene.h));
   const dx=clamp(finite(Number(prefs.hudMediaX),0),-250,250),dy=clamp(finite(Number(prefs.hudMediaY),0),-250,250);
-  // Map the whole control range to the remaining travel, rather than saturating at an edge.
   const travel=(n,lo,mid,hi)=>Math.round(n<0?mid+(mid-lo)*n/250:mid+(hi-mid)*n/250);
-  const x=travel(dx,safe.x,Math.round(safe.x+(safe.w-w)/2),safe.x+safe.w-w);
-  const bottom=x>=362?378:310;
-  return {x:x,y:travel(dy,safe.y,clamp(140,safe.y,bottom-h),bottom-h),w:w,h:h};
+  const x0=Math.round(120+(485-w)/2),y0=140;
+  const exact=(value,fallback,max)=>value!==undefined&&value!=='auto'&&Number.isInteger(Number(value))?clamp(Number(value),0,max):fallback;
+  return {x:exact(prefs.hudPositionX,travel(dx,0,x0,800-w),800-w),y:exact(prefs.hudPositionY,travel(dy,0,y0,480-h),480-h),w,h};
  }
  // The HUD layout is designed on an 800x480 canvas. Scale the nominal
  // coordinates and card together; clamping reference pixels on a smaller
@@ -52,8 +53,8 @@ function content(prefs,target,session){
 }
 // Report effective movement relative to the zero-offset position at this size.
 function hudOffset(prefs,key){
- const scene={w:800,h:480},zero=box('hud',scene,Object.assign({},prefs,{hudMediaX:'0',hudMediaY:'0'})),r=box('hud',scene,prefs);
+ const scene={w:800,h:480},zero=box('hud',scene,Object.assign({},prefs,{hudMediaX:'0',hudMediaY:'0',hudPositionX:'auto',hudPositionY:'auto'})),r=box('hud',scene,prefs);
  if(!zero||!r)return null;
  return key==='hudMediaX'?r.x-zero.x:r.y-zero.y;
 }
-module.exports={box:box,content:content,hudOffset:hudOffset,hudRectAllowed:hudRectAllowed};
+module.exports={box:box,content:content,hudOffset:hudOffset,hudRectAllowed:hudRectAllowed,speedZone,protectHudPixels};

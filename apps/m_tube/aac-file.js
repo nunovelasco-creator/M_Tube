@@ -212,7 +212,7 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,client:o.client,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
     let transferResult=null;
     transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
     // Candidate accepts separate clear AAC with complete initial metadata at
@@ -221,11 +221,11 @@ function start(o){
      const head=require('./oap-aac-head');
      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      let previous=0,attempts=0,headInfo=null,headFailure=null;
-     const headCap=2*1024*1024,headStep=65536;
-     while(allowed()&&!transferResult&&attempts<headCap/headStep){
+     const headCap=2*1024*1024,headStep=65536,initialStep=16384;
+     while(allowed()&&!transferResult&&attempts<headCap/initialStep){
       const p=request.progress();
       const committed=Math.min(headCap,p.received);
-      if(committed>=headStep&&committed-previous>=headStep){
+      if(committed>=headStep&&committed-previous>=initialStep){
        previous=committed;attempts++;
        headControl=head.build({file,output:headFile,committed:committed,total:p.total,validatePartial:infoPartial,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
        try{headInfo=await headControl.promise;}catch(e){headFailure=e&&e.message==='audio-head-unsupported'?'OAP_HEAD_FORMAT_FALLBACK':'OAP_HEAD_VALIDATION_FALLBACK';break;}
@@ -234,7 +234,7 @@ function start(o){
        headInfo=null;try{fs.unlinkSync(headFile);}catch(e){}
        if(committed===headCap)break;
       }
-      await sleep(250);
+      await sleep(100);
      }
      if(headInfo&&allowed()&&!transferResult){
       duration=o.sourceDuration;
@@ -284,7 +284,7 @@ function start(o){
           const nextFile=currentHead===headFile?alternateHead:headFile;
           let next=null;
           try{
-           headControl=head.build({file,output:nextFile,committed,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
+           headControl=head.build({file,output:nextFile,committed,total:p.total,validatePartial:infoPartial,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
            next=await headControl.promise;
           }catch(e){extensionDisabled=true;trace('OAP_HEAD_EXTENSION_UNAVAILABLE','INFO');}
           finally{headControl=null;}

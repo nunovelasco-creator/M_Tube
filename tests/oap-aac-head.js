@@ -21,6 +21,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const tampered=Buffer.from(ordinaryData.subarray(0,ordinaryBytes)),stco=tampered.indexOf(Buffer.from('stco'));
  assert(stco>0);tampered.writeUInt32BE(0,stco+12);
  assert.throws(()=>aac.infoPartial(tampered,ordinaryData.length));
+ const extension=path.join(root,'ordinary-extension.m4a');
+ const laterBytes=Math.floor(ordinaryData.length*.9);
+ const extended=await head.build({file:ordinary,output:extension,committed:laterBytes,total:ordinaryData.length,ffmpeg:'ffmpeg',allowed:()=>true,validate:aac.infoFile,validatePartial:aac.infoPartial}).promise;
+ assert(extended&&extended.seconds>earlyInfo.seconds&&extended.prefixFormat==='MP4');
+ cp.execFileSync('ffmpeg',['-v','error','-xerror','-i',extension,'-f','null','-']);
  console.log('Ordinary fast-start AAC: complete samples decoded from '+ordinaryBytes+' of '+ordinaryData.length+' bytes; '+earlyInfo.seconds.toFixed(2)+' seconds playable.');
  let end=0;
  for(let p=65536;p<data.length;p+=32768){const b=head.completePrefix(data.subarray(0,p));if(!b)continue;const tmp=path.join(root,'test-head.m4a');const h=head.build({file:source,output:tmp,committed:p,ffmpeg:'ffmpeg',allowed:()=>true,validate:aac.infoFile});const info=await h.promise;if(info){end=p;assert(info.seconds>=8&&info.seconds<45);fs.unlinkSync(tmp);break;}}

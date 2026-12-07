@@ -5,11 +5,12 @@
 const fs=require('fs'),https=require('https'),URL=require('url').URL,uplink=require('./uplink');
 const MAX_BYTES=64*1024*1024,HIGH=2*1024*1024,LOW=512*1024,HARD=4*1024*1024,BATCH=256*1024;
 function start(o){
- const u=new URL(o.url),transport=require('./media-redirect').wrap(o.transport||https,o.allowed,o.log);
+ const u=new URL(o.url),transport=require('./media-redirect').wrap(o.transport||(o.client==='python'?require('./audio-python-transport').create({allowed:o.allowed}):https),o.allowed,o.log);
  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||typeof o.allowed!=='function'||o.allowed()!==true||
     (!o.transport&&(!/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
   throw Error('Invalid audio source');
  const trace=(code,level)=>{if(o.log)try{o.log(code,level||'INFO');}catch(e){}};
+ trace(o.client==='python'&&!o.transport?'AUDIO_CLIENT_PYTHON':'AUDIO_CLIENT_NODE');
  const expected=o.bytes,started=Date.now();
  if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||expected>MAX_BYTES))throw Error('audio-storage-limit');
  let fd=fs.openSync(o.file,'wx',0o600),req=null,res=null,closed=false,terminating=false,error=null,total=0,accepted=0,declared=null,watch=null,idle=null,deadline=null,resolve,reject;

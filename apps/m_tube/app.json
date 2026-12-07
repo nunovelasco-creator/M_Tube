@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.5.1 — Optional bounded single-transfer combined MP4 experiment; relay cancellation isolation, experimental same-route AAC replacement with confirmed release fallback, ordinary and fragmented rolling bounded AAC prefixes and slow-transfer allowance; native OAP playback with optional experimental fragmented AAC head. Optional experimental CarLife PCM for video sessions, OAP fallback; vehicle validation pending.",
-  "version": "1.5.1",
+  "description": "M_Tube V1.5.2 — Optional bounded single-transfer combined MP4 experiment; relay cancellation isolation, experimental same-route AAC replacement with confirmed release fallback, ordinary and fragmented rolling bounded AAC prefixes and slow-transfer allowance; native OAP playback with optional experimental fragmented AAC head. Optional experimental CarLife PCM for video sessions, OAP fallback; vehicle validation pending.",
+  "version": "1.5.2",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

@@ -20,7 +20,7 @@ const descriptions={
  clusterMedia:['Escolhe as informações em cada ecrã','Choose what appears on each display'],
  about:['Consulta a versão e testa o som','Check the version and test sound']
 };
-const settingsKeys=new Set(['googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','pcmProgressive','oapProgressive','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics']);
+const settingsKeys=new Set(['googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics']);
 model.rows.clusterMedia.concat(model.rows.sidebar).forEach(r=>settingsKeys.add(r[0]));
 const valueLabels={
  kombi:['Só DKOMBI','Cluster only'],hud:['Só HUD','HUD only'],both:['DKOMBI e HUD','Cluster and HUD'],
@@ -51,6 +51,7 @@ function createScreen(o){
    return v?v[1]:'';
   }
   const v=prefs[k];
+  if(k==='audioTransport')return v==='python'?'Python HTTPS':'Node.js HTTPS';
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaWidth'||k==='hudMediaHeight')return v==='auto'?(pt()?'Herdado ('+prefs.hudMediaSize+')':'Inherited ('+prefs.hudMediaSize+')'):v;
   if(k==='hudMediaText')return ({normal:pt()?'Normal':'Normal',large:pt()?'Grande':'Large',extra:pt()?'Muito grande':'Extra large'})[v]||v;

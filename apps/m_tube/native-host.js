@@ -26,10 +26,11 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  uplink.configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function progressiveOap(){try{return app.data().prefs.oapProgressive==='on';}catch(e){return false;}}
+ function audioClient(){try{return app.data().prefs.audioTransport==='python'?'python':'node';}catch(e){return 'node';}}
  function sourceMetrics(source){for(const [key,n] of [['SOURCE_DURATION_S_',source.duration],['SOURCE_BITRATE_KBPS_',source.audioBitrate],['SOURCE_SIZE_KB_',source.bytes/1024]])if(Number.isFinite(n)&&n>0)trace('AUDIO_SOURCE',key+Math.min(999999,Math.round(n)),'INFO');}
  function openResolvedAudio(item,source,permit,position,beforePlay){
   sourceMetrics(source);trace('AUDIO','TRANSFER_START','INFO');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,beforePlay:beforePlay,muxedLocalUrl:source.muxedLocalUrl,sourceDuration:source.duration,progressive:progressiveOap(),muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,beforePlay:beforePlay,client:audioClient(),muxedLocalUrl:source.muxedLocalUrl,sourceDuration:source.duration,progressive:progressiveOap(),muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
@@ -40,7 +41,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
   return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace,bubeApi:true}):direct,
    fallback:primary?direct:null,
-   open:(source,permit)=>{sourceMetrics(source);trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,sourceDuration:source.duration,progressive:progressiveOap(),muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
+   open:(source,permit)=>{sourceMetrics(source);trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,client:audioClient(),sourceDuration:source.duration,progressive:progressiveOap(),muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never
  // auto-discover a privileged audio device or consider installed binaries a grant.

@@ -73,7 +73,15 @@ jobs:
           if sys.argv[2]!='0' or not all(s.endswith(' CONTRACT SOURCE_RESOLVED') for s in result):sys.exit(1)
           PY
       - name: Install host FFmpeg for AAC normalization test
-        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+        timeout-minutes: 3
+        run: |
+          set -eu
+          printf '%s\n' 'imageio-ffmpeg==0.6.0 --hash=sha256:c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282' > "$RUNNER_TEMP/ffmpeg-requirements.txt"
+          python3 -m pip install --disable-pip-version-check --timeout 15 --retries 1 --only-binary=:all: --no-deps --require-hashes -r "$RUNNER_TEMP/ffmpeg-requirements.txt"
+          mkdir -p "$RUNNER_TEMP/host-ffmpeg-bin"
+          ln -s "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/host-ffmpeg-bin/ffmpeg"
+          "$RUNNER_TEMP/host-ffmpeg-bin/ffmpeg" -version
+          echo "$RUNNER_TEMP/host-ffmpeg-bin" >> "$GITHUB_PATH"
       - name: Build app and test packaged interface
         run: |
           python3 kit/tools/build.py --sdk-free m_tube

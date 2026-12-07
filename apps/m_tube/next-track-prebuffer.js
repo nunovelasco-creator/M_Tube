@@ -33,6 +33,8 @@ function create(o){
  }
  function take(item,kind,opts){
   const j=job;if(!j||j.key!==key(item,kind,opts)||clock()-j.created>=TTL||!j.source)return null;
+  // A warmed URL is never used beyond its declared expiry, when present.
+  try{for(const u of [j.source.url,j.source.audioUrl].filter(Boolean)){const expiry=Number(new (require('url').URL)(u).searchParams.get('expire'));if(expiry>0&&expiry*1000<=clock()+5000){cancel();return null;}}}catch(e){cancel();return null;}
   const source=Object.assign({},j.source,j.audio?{preparedAudio:j.audio}:{});trace(j.audio?'NEXT_AUDIO_REUSED':'NEXT_SOURCE_REUSED');cancel();return source;
  }
  return {prepare,take,cancel};

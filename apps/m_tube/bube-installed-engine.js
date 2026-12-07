@@ -95,6 +95,7 @@ function create(o){
    if([deps.python,helper,descriptor].some(x=>!/^[A-Za-z0-9_./-]+$/.test(x)))throw Error('bube-runtime-path');
    const args=['--ctl',socket,'--ring',file,'--ffmpeg',deps.ffmpeg,'--resolver',[deps.python,helper,descriptor].join(' ')];
    const env={PATH:'/usr/bin:/bin',HOME:dir,LANG:'C',PYTHONNOUSERSITE:'1'};
+   if(!continuous)env.MTUBE_VIDEO_CACHE_FRAMES=['12','24','36','48'].includes(String(spec.videoCacheFrames))?String(spec.videoCacheFrames):'24';
    if(continuous){args.push('--audio-helper',o.audioHelper);env.MTUBE_PCM_DEVICE=lease.device;if(o.bench===true)Object.assign(env,o.benchEnvironment||{});}
    child=cp.spawn(binary,args,{stdio:['ignore','ignore','pipe'],env});
    // Only classified events leave the decoder stderr stream. Do not retain

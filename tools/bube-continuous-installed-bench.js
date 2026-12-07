@@ -17,7 +17,7 @@ async function main(){
    let pos=0;function pump(){if(destroyed||s.destroyed)return;if(pos>=b.length){if(start===0)completed.add(key);s.end();return;}const end=Math.min(b.length,pos+step),ok=s.write(b.subarray(pos,end));pos=end;if(ok)timer=setTimeout(pump,100);else s.once('drain',()=>{if(!destroyed)timer=setTimeout(pump,100);});}pump();s.once('end',()=>req.emit('close'));});return req;
  }};
  const e=engine.create({bench:true,continuous:true,binary:path.resolve('local-bube-continuous/m-tube-ytplay'),audioHelper:path.resolve('local-bube-continuous/m-tube-ytaudio'),root,tempRoot:root,shmRoot:root,
-  audioRoute:{verified:true,async acquire(){opens++;return {device:'smartx:M_TubeMedia_CF_48_STEREO',owns:()=>lease,release:async()=>{release++;}};}},
+  audioRoute:{verified:true,async acquire(){opens++;return {device:'plug:smartx:CarLifeMedia_CF_48_STEREO',owns:()=>lease,release:async()=>{release++;}};}},
   benchEnvironment:{YTAUDIO_ALSA_LIB:fake,FAKE_ALSA_PCM:pcm,FAKE_ALSA_LOG:path.join(root,'alsa.log')},
   dependencies:{python:'/usr/bin/python3',ffmpeg:'/usr/bin/ffmpeg',qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
   resolve(media,kind,opts){assert.equal(media,id);assert.equal(kind,'av');assert(opts.bubeApi);return {promise:Promise.resolve({id,url:'https://fixture.googlevideo.com/videoplayback?v=1',audioUrl:'https://fixture.googlevideo.com/videoplayback?a=1',width:320,height:180,fps:25,duration:90}),cancel(){}};}

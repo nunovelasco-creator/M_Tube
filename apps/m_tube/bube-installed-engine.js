@@ -62,7 +62,7 @@ function create(o){
     const acquired=await route.acquire({allowed,usage:'music'});
     if(!allowed()){if(acquired&&typeof acquired.release==='function')await acquired.release();check();}
     lease=acquired;
-    if(!lease||lease.device!=='smartx:M_TubeMedia_CF_48_STEREO'||typeof lease.owns!=='function'||typeof lease.release!=='function'||lease.owns()!==true)throw Error('bube-audio-route-unavailable');
+    if(!lease||lease.device!=='plug:smartx:CarLifeMedia_CF_48_STEREO'||typeof lease.owns!=='function'||typeof lease.release!=='function'||lease.owns()!==true)throw Error('bube-audio-route-unavailable');
     audioTransfer=relay.start({url:media.audioUrl,allowed:()=>allowed()&&lease.owns()===true,transport:o.transport,userAgent:media.audioUserAgent||media.userAgent,measure:true,log:(code,level)=>trace('AUDIO_SOURCE',code,level)});audioUrl=await audioTransfer.ready;check();
    }
    dir=fs.mkdtempSync(path.join(root,'mtube-'));fs.chmodSync(dir,0o700);

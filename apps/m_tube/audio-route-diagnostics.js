@@ -12,7 +12,17 @@ async function scan(sig,options){
   p=await sig.proxy(AM,'1');const call=m=>sig.call(p,m,{},1800);
   const sources=rows(await call('getListMainSources'),['listMainSources']);
   const sinks=rows(await call('getListMainSinks'),['listMainSinks']);
-  const links=rows(await call('getListMainConnections'),['listConnections','listMainConnections']);
+  let links;
+  try{links=rows(await call('getListMainConnections'),['listConnections','listMainConnections']);}
+  catch(e){
+   if(typeof p.getValue!=='function')throw e;
+   const reply=await p.getValue('listOfMainConnections',1800);
+   if(Array.isArray(reply)&&reply.length<=256)links=reply;
+   else if(reply&&typeof reply==='object'&&reply.amError===undefined){
+    const value=reply.listOfMainConnections||reply.listMainConnections||reply.listConnections;
+    if(!Array.isArray(value)||value.length>256)throw Error('catalog unavailable');links=value;
+   }else links=rows(reply,['listOfMainConnections','listMainConnections','listConnections']);
+  }
   const front=sinks.filter(s=>s&&id(s.sinkID)&&typeof s.name==='string'&&/^mediasink.?front$/i.test(s.name));
   if(front.length!==1)throw Error('front catalog unavailable');
   const out=[];
@@ -40,6 +50,21 @@ async function scan(sig,options){
    }
    out.push({code:code,level:code==='PCM_SOURCE_ADVERTISED'?'INFO':'ERROR'});
    // Always report that a catalogue check is not an output/volume test.
+   // CarLife is a shared OEM media source, not a dedicated app source.
+   // Inventory only: no connect, availability changes, PCM open or lock changes.
+   const car=sources.filter(s=>s&&s.name==='CarLifeMedia');
+   const unique=car.length===1&&id(car[0].sourceID)&&sources.filter(s=>s&&s.sourceID===car[0].sourceID).length===1;
+   const availability=x=>{const a=x.availability;return (a&&typeof a==='object'?a.availability:a);};
+   const available=x=>[1,'A_AVAILABLE'].includes(availability(x));
+   let state='PCM_CARLIFE_MISSING';
+   if(car.length&&!unique)state='PCM_CARLIFE_AMBIGUOUS';
+   else if(unique){
+    if(!available(car[0])||!available(front[0]))state='PCM_CARLIFE_UNAVAILABLE';
+    else if(links.some(c=>!c||!id(c.sourceID)||!id(c.sinkID)||c.connectionState===undefined))state='PCM_CARLIFE_STATE_UNKNOWN';
+    else if(links.some(c=>(c.sourceID===car[0].sourceID||c.sinkID===front[0].sinkID)&&c.connectionState!==4&&c.connectionState!=='CS_DISCONNECTED'))state='PCM_CARLIFE_OCCUPIED';
+    else state='PCM_CARLIFE_FREE';
+   }
+   out.push({code:state,level:state==='PCM_CARLIFE_FREE'?'INFO':'ERROR'});
    out.push({code:'PCM_OUTPUT_UNVERIFIED',level:'INFO'});
   }
   return out;

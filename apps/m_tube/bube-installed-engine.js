@@ -60,6 +60,10 @@ function create(o){
    metric('AUDIO_SOURCE','SOURCE_SIZE_KB_',media.bytes/1024);
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
+   // Notify the existing OAP adapter immediately after validated source metadata.
+   // Its transfer can overlap video relay setup and decoder startup. The muxed
+   // experiment must wait for its local cache and uses the existing late path.
+   if(!continuous&&!preferMuxed&&typeof spec.onSourceReady==='function'){spec.onSourceReady(media);check();}
    let url;
    if(preferMuxed){
     const unavailable=muxedTrialReason(media);

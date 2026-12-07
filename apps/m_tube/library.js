@@ -8,7 +8,7 @@ function video(v){
  return {id:v.id,title:clean(v.title,110)||'Untitled',author:clean(v.author,70),authorId:typeof v.authorId==='string'&&/^UC[A-Za-z0-9_-]{22}$/.test(v.authorId)?v.authorId:'',seconds:typeof v.seconds==='number'&&isFinite(v.seconds)?Math.max(0,Math.min(v.seconds,864000)):0};
 }
 function channel(v){if(!v||typeof v.id!=='string'||!/^UC[A-Za-z0-9_-]{22}$/.test(v.id))throw Error('Invalid channel');return {id:v.id,title:clean(v.title,70)||v.id};}
-function blank(){return {schema:1,favorites:[],later:[],playlists:[{id:'saved',name:'',items:[]}],subscriptions:[],history:[]};}
+function blank(){return {schema:1,favorites:[],later:[],playlists:[{id:'saved',name:'',items:[]}],subscriptions:[],history:[],musicHistory:[]};}
 function unique(xs,parse,limit){if(!Array.isArray(xs)||xs.length>limit)throw Error('Invalid collection');const out=[],seen=new Set();xs.forEach(x=>{const p=parse(x);if(!seen.has(p.id)){seen.add(p.id);out.push(p);}});return out;}
 function validate(v){
  if(!v||v.schema!==1)throw Error('Unsupported library schema');
@@ -16,7 +16,8 @@ function validate(v){
  p.playlists=unique(v.playlists,x=>{if(!x||typeof x.id!=='string'||!/^[a-z0-9_-]{1,32}$/.test(x.id))throw Error('Invalid playlist');return {id:x.id,name:clean(x.name,60),items:unique(x.items,video,MAX)};},20);
  if(!p.playlists.some(x=>x.id==='saved'))p.playlists.unshift({id:'saved',name:'',items:[]});
  if(p.playlists.length>20)throw Error('Too many playlists');
- p.history=unique(v.history,x=>{const y=video(x);y.position=typeof x.position==='number'&&isFinite(x.position)?Math.max(0,Math.min(x.position,y.seconds||864000)):0;y.at=Number.isSafeInteger(x.at)&&x.at>=0?x.at:0;return y;},MAX);
+ const historyEntry=x=>{const y=video(x);y.position=typeof x.position==='number'&&isFinite(x.position)?Math.max(0,Math.min(x.position,y.seconds||864000)):0;y.at=Number.isSafeInteger(x.at)&&x.at>=0?x.at:0;y.completed=x.completed===true;return y;};
+ p.history=unique(v.history,historyEntry,MAX);p.musicHistory=unique(v.musicHistory===undefined?[]:v.musicHistory,historyEntry,MAX);
  return p;
 }
 function createLibrary(opts){
@@ -38,7 +39,7 @@ function createLibrary(opts){
  function togglePlaylist(id,v){const next=snapshot(),p=next.playlists.find(x=>x.id===id);if(!p)throw Error('Unknown playlist');const added=toggle(p.items,video(v));save(next);return added;}
  function createPlaylist(id,name){const next=snapshot();if(next.playlists.some(x=>x.id===id)||!clean(name,60).trim())throw Error('Invalid playlist');next.playlists.push({id:id,name:name,items:[]});save(next);}
  function toggleSubscription(v){const next=snapshot(),added=toggle(next.subscriptions,channel(v));save(next);return added;}
- function recordPlayback(v,position,at){const next=snapshot(),p=video(v);if(typeof position!=='number'||!isFinite(position)||position<0||!Number.isSafeInteger(at)||at<0)throw Error('Invalid playback progress');next.history=next.history.filter(x=>x.id!==p.id);p.position=position;p.at=at;next.history.unshift(p);next.history=next.history.slice(0,MAX);save(next);}
- return {snapshot:snapshot,loadError:()=>loadError,toggleVideo:toggleVideo,togglePlaylist:togglePlaylist,createPlaylist:createPlaylist,toggleSubscription:toggleSubscription,recordPlayback:recordPlayback,clearHistory:()=>{const n=snapshot();n.history=[];save(n);}};
+ function recordPlayback(v,position,at,kind,completed){const next=snapshot(),p=video(v);if(typeof position!=='number'||!isFinite(position)||position<0||!Number.isSafeInteger(at)||at<0)throw Error('Invalid playback progress');const key=kind==='audio'?'musicHistory':'history';next[key]=next[key].filter(x=>x.id!==p.id);p.position=position;p.at=at;p.completed=completed===true;next[key].unshift(p);next[key]=next[key].slice(0,MAX);save(next);}
+ return {snapshot:snapshot,loadError:()=>loadError,toggleVideo:toggleVideo,togglePlaylist:togglePlaylist,createPlaylist:createPlaylist,toggleSubscription:toggleSubscription,recordPlayback:recordPlayback,clearMusicHistory:()=>{const n=snapshot();n.musicHistory=[];save(n);},clearHistory:()=>{const n=snapshot();n.history=[];n.musicHistory=[];save(n);}};
 }
 module.exports={createLibrary:createLibrary,validate:validate,video:video};

@@ -38,7 +38,7 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  assert.strictEqual(display.focusKey,'tgt:video-window');
  const normal=draws[draws.length-1].rect;assert(normal.w<1600&&normal.h<600);
  assert(!app.fullScreen());
- let claims=[];display.gpu.claim=v=>{claims=v;};display.headH=()=>80;display.headEnd=0;display._claimTabs(null,null);assert(claims.some(q=>q.x<=500&&q.x+q.w>500&&q.y<=20&&q.y+q.h>20),'immersive search header touch claim');
+ let claims=[];display.gpu.claim=v=>{claims=v;};display.headH=()=>80;display.headEnd=0;Display.prototype._claimTabs.call(display,null,null);assert(claims.some(q=>q.x<=500&&q.x+q.w>500&&q.y<=20&&q.y+q.h>20),'immersive search header touch claim');
  knob(0);knob(1);knob(1);position=18;
  let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-window']);
  assert.deepStrictEqual(draws[draws.length-1],{rect:{x:0,y:0,w:1920,h:720},pos:18});

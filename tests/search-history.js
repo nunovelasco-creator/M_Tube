@@ -10,7 +10,7 @@ async function main(){
  const cv={fillRect(){},roundRect(){},text(){},line(){}};
  let targets=a.draw(cv);assert(a.activate('search-history'));assert.equal(spellCalls,1);
  targets=a.draw(cv);assert(targets.some(t=>t.id==='search-new'));assert(targets.some(t=>t.id==='recent-next'));a.activate('recent-next');assert(a.draw(cv).some(t=>t.id==='recent-6'));a.activate('recent-prev');targets=a.draw(cv);assert(targets.some(t=>t.id==='recent-1'));a.activate('recent-1');await new Promise(r=>setImmediate(r));assert.equal(calls[calls.length-1],'pesquisa 34');assert.equal(spellCalls,1);
- a.draw(cv);a.activate('search-history');a.draw(cv);a.activate('recent-clear');assert.deepEqual(a.data().searchHistory,[]);assert.equal(a.data().query,'');await a.shutdown();
+ a.draw(cv);a.activate('search-history');a.draw(cv);a.activate('recent-clear');assert.deepEqual(a.data().searchHistory,[]);assert.equal(a.data().query,'');const bar=a.draw(cv).find(t=>t.id==='search');assert(a.tap(bar.x+10,bar.y+10));assert.equal(spellCalls,2,'touch search directly opens native speller');resolveSpell(null);await new Promise(r=>setImmediate(r));await a.shutdown();
  assert.deepEqual(H.create({dir}).entries(),[]);
  console.log('Persistent recent searches, duplicate keyboard suppression, selection without typing and clear passed.');
 }

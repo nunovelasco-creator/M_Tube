@@ -11,7 +11,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-v4-ui-'));
   function paint(){return app.draw({fillRect(){},roundRect(){},text(){},line(){},quad(){}});}
   function tap(id){const t=paint().find(x=>x.id===id);assert(t,id);assert(app.tap(t.x+t.w/2,t.y+t.h/2));}
   await app.searchQuery('Fixture');assert(!paint().some(t=>t.id==='rail-shorts'));
-  tap('list-next');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('favorite-'+rows[5].id);tap('save-'+rows[5].id);
+  tap('list-next');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('save-'+rows[5].id);
   tap('rail-favorites');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('favorites-playlists');tap('item-saved');
   assert(paint().some(t=>t.id==='item-'+rows[5].id));assert(await app.choose(rows[5]));
   permit=false;await app.hide();assert.equal(app.data().media.kind,'audio');assert.equal(opens,1);assert.equal(stops,0);assert.equal(retains,1);assert(!options.allowed());assert(options.sessionAllowed());assert.equal(app.data().media.position,17);

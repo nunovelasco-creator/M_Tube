@@ -1,4 +1,4 @@
-name: V1.2.3 real source gate and Store publication
+name: V1.2.4 real source gate and Store publication
 on:
   push:
     branches: [integration/bube-continuous-v1]
@@ -84,7 +84,7 @@ jobs:
         run: python3 tools/stage-app-update.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v123-gated-release
+          name: m-tube-v124-gated-release
           path: validation/
           if-no-files-found: error
   publish:
@@ -101,7 +101,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: m-tube-v123-gated-release
+          name: m-tube-v124-gated-release
           path: candidate
       - name: Verify the two catalogue entries, manifests and hashes
         run: |
@@ -115,9 +115,9 @@ jobs:
           c=json.loads((root/'catalog.json').read_text())
           old=json.loads(pathlib.Path('previous/catalog.json').read_text())
           assert len(old['components'])==2
-          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.2'),('m-tube-player','0.1.9')},{('m_tube','1.2.3'),('m-tube-player','0.1.9')})
+          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.3'),('m-tube-player','0.1.9')},{('m_tube','1.2.4'),('m-tube-player','0.1.9')})
           assert len(c['components'])==2
-          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.3'),('m-tube-player','0.1.9')}
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.2.4'),('m-tube-player','0.1.9')}
           for x in c['components']:
               a=x['artifact']
               p=root/a['name']
@@ -128,7 +128,7 @@ jobs:
                   if x['id']=='m_tube':
                       assert x['requires']['m-tube-player']=='0.1.9'
                       manifest=json.load(t.extractfile('package/package.json'))
-                      assert manifest['version']=='1.2.3' and manifest['license']=='GPL-3.0-only'
+                      assert manifest['version']=='1.2.4' and manifest['license']=='GPL-3.0-only'
                       assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
                       assert x['iconSha256']==sha(root/'m_tube.png')
                   else:
@@ -146,7 +146,7 @@ jobs:
         run: |
           set -eu
           mkdir served
-          for name in 'm_tube@1.2.3.tgz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
+          for name in 'm_tube@1.2.4.tgz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
             if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
               gh release download catalog --pattern "$name" --dir served
             else
@@ -162,10 +162,10 @@ jobs:
           else
             exit 1
           fi
-          printf '%s\n' 'M_Tube V1.2.3 / Player 0.1.9. Physical playback unverified. Parked video only.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          printf '%s\n' 'M_Tube V1.2.4 / Player 0.1.9. Physical playback unverified. Parked video only.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served
           cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.2.3 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
+          gh release edit catalog --title 'M_Tube V1.2.4 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
           gh release view catalog --json url,assets

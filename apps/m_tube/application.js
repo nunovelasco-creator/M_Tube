@@ -46,7 +46,8 @@ function createApplication(o){
   if(r.route==='resume'||r.route==='history')return d.history;
   if(r.route==='playlist'){const p=d.playlists.find(x=>x.id===r.id);return p?p.items:[];}
   if(r.route==='playlists')return d.playlists;
-  if(r.route==='favorites'||r.route==='later')return d[r.route];
+  if(r.route==='favorites'){const saved=d.playlists.find(p=>p.id==='saved'),seen=new Set();return d.favorites.concat(saved?saved.items:[]).filter(v=>{if(seen.has(v.id))return false;seen.add(v.id);return true;});}
+  if(r.route==='later')return d.later;
   if(r.route==='subscriptions')return d.subscriptions.map(v=>Object.assign({channel:true},v));
   return [];
  }

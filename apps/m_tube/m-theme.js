@@ -11,6 +11,8 @@ function icon(cv,k,x,y,c){const l=(a,b,d,e)=>line(cv,x+a,y+b,x+d,y+e,2.8,c);cons
  case 'shorts':l(3,-14,-9,2);l(-9,2,1,2);l(1,2,-3,14);l(-3,14,10,-3);l(10,-3,0,-3);l(0,-3,3,-14);break;
  case 'subscriptions':case 'library':l(-12,-7,12,-7);l(-12,-7,-12,11);l(-12,11,12,11);l(12,11,12,-7);l(-5,-12,8,-12);l(-3,-3,-3,7);l(-3,-3,6,2);l(6,2,-3,7);break;
  case 'music':l(4,-13,4,8);l(4,-13,13,-9);p(-1,9,5);break;
+ case 'resume':l(-10,-11,-10,5);l(-10,-11,10,-3);l(10,-3,-10,5);l(-12,11,12,11);line(cv,x-12,y+11,x+1,y+11,3.8,c);break;
+ case 'favorites':l(0,11,-11,0);l(-11,0,-12,-6);l(-12,-6,-7,-11);l(-7,-11,0,-5);l(0,-5,7,-11);l(7,-11,12,-6);l(12,-6,11,0);l(11,0,0,11);break;
  case 'history':l(-12,-5,-12,-12);l(-12,-5,-5,-5);if(cv.arc)cv.arc(x,y,10,13,310,270,c);l(0,-7,0,1);l(0,1,6,5);break;
  case 'settings':for(let i=0;i<8;i++){const a=i*Math.PI/4;l(Math.sin(a)*9,Math.cos(a)*9,Math.sin(a)*14,Math.cos(a)*14);}if(cv.arc)cv.arc(x,y,8,11,0,360,c);break;
  case 'search':if(cv.arc)cv.arc(x-3,y-3,7,10,0,360,c);else p(-3,-3,7);l(5,5,13,13);break;

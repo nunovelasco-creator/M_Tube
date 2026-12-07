@@ -8,7 +8,7 @@ function createSettings(o){
   const tmp=file+'.new';try{io.writeFileSync(tmp,JSON.stringify(next)+'\n',{mode:0o600});io.renameSync(tmp,file);}catch(e){try{io.unlinkSync(tmp);}catch(x){}if(o.error)o.error(e);return false;}
   data=next;if(o.change)o.change(snapshot());return true;
  }
- function set(key,value){return setMany({[key]:value});}
+ function set(key,value){const clear=key==='hudMediaX'?'hudPositionX':key==='hudMediaY'?'hudPositionY':null;return setMany(clear?{[key]:value,[clear]:'auto'}:{[key]:value});}
  function snapshot(){return Object.assign({},data);}
  function cycle(key){const r=model.find(key);if(!r||!r[3])return false;return set(key,r[3][(r[3].indexOf(data[key])+(['hudMediaX','hudMediaY'].includes(key)?5:1))%r[3].length]);}
  return {get:key=>data[key],snapshot:snapshot,set:set,setMany:setMany,cycle:cycle};

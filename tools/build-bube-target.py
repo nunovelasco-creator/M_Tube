@@ -46,6 +46,25 @@ static void pl_resolved(const char *line) {''')
     }''')
         s=replace(s,'|| cfg.audio_helper || cfg.log_shipper','|| !cfg.audio_helper || cfg.log_shipper')
         s=replace(s,'    au.on = on;','    if (db > -20) db = -20;\n    au.on = on;')
+        # Adaptive decoded-frame prebuffer, bounded by the existing queue.
+        # Audio follows the native player's stalled/playing transitions.
+        s=replace(s,'    unsigned q_head, q_count;', '    unsigned q_head, q_count;\n    unsigned mtube_start_frames;\n    double mtube_stable_at;')
+        s=replace(s,'    pl.presented = pl.dropped = 0;', '    pl.presented = pl.dropped = 0;\n    pl.mtube_start_frames = START_FRAMES;\n    pl.mtube_stable_at = 0;')
+        s=replace(s,'pl.q_count >= START_FRAMES', 'pl.q_count >= (pl.mtube_start_frames ? pl.mtube_start_frames : START_FRAMES)')
+        s=replace(s,'                pl.state = ST_PLAYING;\n            }\n        } else if (pl.ff_eof', '                pl.state = ST_PLAYING;\n                pl.mtube_stable_at = now;\n            }\n        } else if (pl.ff_eof')
+        s=replace(s,'else if (now > pl.clock0 + (double)pl.idx * step + STALL_S) pl.state = ST_STALLED;', '''else if (now > pl.clock0 + (double)pl.idx * step + STALL_S) {
+                unsigned next = pl.mtube_start_frames + START_FRAMES;
+                pl.mtube_start_frames = next > QUEUE_FRAMES ? QUEUE_FRAMES : next;
+                pl.mtube_stable_at = 0;
+                pl.state = ST_STALLED;
+                LOG("adaptive frame buffer target %u", pl.mtube_start_frames);
+            }''')
+        s=replace(s,'        double step = 1.0 / pl.fps;', '''        if (pl.mtube_start_frames > START_FRAMES && pl.mtube_stable_at > 0 && now - pl.mtube_stable_at >= 20.0) {
+            pl.mtube_start_frames -= START_FRAMES;
+            pl.mtube_stable_at = now;
+            LOG("adaptive frame buffer target %u", pl.mtube_start_frames);
+        }
+        double step = 1.0 / pl.fps;''')
     f.write_text(s)
     docker=src/"docker"
     host="--host" in sys.argv

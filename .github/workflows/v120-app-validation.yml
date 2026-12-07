@@ -1,14 +1,6 @@
-name: V1.6.1 and V1.6.G Store publication
+name: Archived dual-edition staging validation (no publication)
 on:
-  push:
-    branches: [candidate/google-edition-v16g]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish both independently installable editions and shared Player after source validation'
-        type: boolean
-        required: true
-        default: false
 permissions:
   contents: read
   actions: read
@@ -60,49 +52,3 @@ jobs:
         run: |
           set -o pipefail
           python3 tests/resolver-real.py --player staged/m-tube-player@1.2.0.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
-  publish:
-    needs: package
-    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.package.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: nunovelasco-creator/M_Tube
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dual-store-catalogue-verified
-          path: staged
-      - name: Verify current catalogue is unchanged and upload immutable assets
-        run: |
-          set -eu
-          mkdir served
-          gh release download catalog --pattern catalog.json --dir served
-          cmp staged/catalog-before-v161.json served/catalog.json
-          for name in 'm_tube@1.6.1.tgz' 'm_tube_g@1.6.1.tgz' 'm-tube-player@1.2.0.tgz' 'player-1.2-source.tar.gz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm_tube.png' 'm_tube_g.png' 'catalog-before-v161.json'; do
-            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
-              gh release upload catalog "staged/$name"
-            fi
-            gh release download catalog --pattern "$name" --dir served
-            cmp "staged/$name" "served/$name"
-          done
-          python3 - <<'PY'
-          import json,hashlib,pathlib
-          p=pathlib.Path('served')
-          c=json.loads(pathlib.Path('staged/catalog.json').read_text())
-          assert len(c['components'])==3
-          for x in c['components']:
-              a=x['artifact'];f=p/a['name']
-              assert f.stat().st_size==a['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==a['sha256']
-          PY
-          printf '%s\n' 'M_Tube V1.6.1 and M_Tube G V1.6.G (experimental), Player 1.2.0.' 'Automated tests and target compilation passed. Physical MGU qualification pending. Test video parked only.' 'Google edition requires private OAuth client provisioning; live login and persistent session not qualified.' 'Source metadata validation passed. Exact qualified source: https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4' 'Previous catalogue retained as catalog-before-v161.json.' > staged/READ-ME-FIRST.txt
-          gh release upload catalog staged/READ-ME-FIRST.txt --clobber
-          gh release upload catalog staged/catalog.json --clobber
-          rm served/catalog.json
-          gh release download catalog --pattern catalog.json --dir served
-          cmp staged/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.6.1 + V1.6.G — Store catalogue' --notes-file staged/READ-ME-FIRST.txt
-          gh release view catalog --json url,assets

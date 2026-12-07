@@ -1,17 +1,24 @@
-name: V1.6.1 and V1.6.G dual edition qualification
+name: V1.6.1 and V1.6.G Store publication
 on:
   push:
     branches: [candidate/google-edition-v16g]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish both independently installable editions and shared Player after source validation'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: mtube-google-v16g-candidate
-  cancel-in-progress: true
+  group: mtube-catalog-publication
+  cancel-in-progress: false
 jobs:
-  bench:
+  package:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: nunovelasco-creator/M_Tube
@@ -19,82 +26,83 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify the exact successful dual-edition qualification artifact
+        run: |
+          gh api repos/$GH_REPO/actions/runs/47944766235 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GH_REPO/actions/artifacts/16116367345 > "$RUNNER_TEMP/artifact.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifact.json" <<'PY'
+          import json,sys
+          r,a=[json.load(open(p)) for p in sys.argv[1:]]
+          assert r['conclusion']=='success' and r['head_sha']=='8110eb4a6335db6083d157454df60337ed33c5f4'
+          assert a['workflow_run']['id']==r['id'] and not a['expired']
+          assert a['digest']=='sha256:169ef7c3b846e91227d9658adfcb35bf968acfb0413e9e57f8fb32d3d6ebffeb'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47944766235
+          name: m-tube-v161-v16g-player-v12-candidate-not-store
+          path: candidate
+      - name: Download current catalogue and stage dual-edition update
+        run: |
+          mkdir -p previous
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 tools/stage-dual-store-v16g.py candidate previous staged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dual-store-catalogue-verified
+          path: staged/
+          if-no-files-found: error
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Guard retained upstream Bube licence
-        run: test "$(git hash-object third_party/bube-review/LICENSE)" = f288702d2fa16d3cdf0035b15a9fcbc552cd88e7
-      - name: Install host FFmpeg for AAC normalization test
-        timeout-minutes: 3
+      - name: Real audio and video metadata validation
+        run: |
+          set -o pipefail
+          python3 tests/resolver-real.py --player staged/m-tube-player@1.2.0.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
+  publish:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.package.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dual-store-catalogue-verified
+          path: staged
+      - name: Verify current catalogue is unchanged and upload immutable assets
         run: |
           set -eu
-          printf '%s\n' 'imageio-ffmpeg==0.6.0 --hash=sha256:c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282' > "$RUNNER_TEMP/ffmpeg-requirements.txt"
-          python3 -m pip install --disable-pip-version-check --timeout 15 --retries 1 --only-binary=:all: --no-deps --require-hashes -r "$RUNNER_TEMP/ffmpeg-requirements.txt"
-          mkdir -p "$RUNNER_TEMP/host-ffmpeg-bin"
-          ln -s "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/host-ffmpeg-bin/ffmpeg"
-          "$RUNNER_TEMP/host-ffmpeg-bin/ffmpeg" -version
-          echo "$RUNNER_TEMP/host-ffmpeg-bin" >> "$GITHUB_PATH"
-      - name: Build app and test packaged interface
-        run: |
-          python3 kit/tools/build.py --sdk-free m_tube
-          node tests/window-and-fullscreen.js
-          node tests/fullscreen-crop-v157.js
-          node tests/settings-design.js
-          node tests/wallpaper-settings-v160.js
-          node tests/user-requirements.js
-          node tests/library-queue-v160.js
-          node tests/next-track-prebuffer-v160.js
-          node tests/search-grid-navigation.js
-          node tests/audio-spool.js
-          node tests/audio-python-transport.js
-          node tests/aac-normalization.js
-          node tests/audio-and-close.js
-          node tests/direct-relay-status.js
-          node tests/muxed-local-cache.js
-          node tests/muxed-selection-explicit.js
-          node tests/oap-aac-head.js
-          node tests/bube-ffmpeg-audio.js
-          node tests/bube-startup-phase.js
-          node tests/bube-prebuffer.js
-          node tests/bube-first-frame-recovery-v157.js
-          node tests/wheel-native-binding.js
-          node tests/track-controls-v153.js
-          node tests/hud-content-v153.js
-          node tests/hud-position-editor.js
-          node tests/hud-visibility.js
-          node tests/selection-palette-v160.js
-          node tests/hud-free-position-v157.js
-          node tests/cluster-service-ports.js
-          node tests/cluster-media-output.js
-          node tests/hud-navigation-priority.js
-          node tests/audio-python-diagnostics.js
-          node tests/progressive-playback.js
-          node tests/cluster-media-settings.js
-          node tests/cluster-settings-navigation.js
-          node tests/hud-alignment.js
-          node tests/audio-route-diagnostics.js
-          node tests/carlife-pcm-lease.js
-          node tools/compare-audio-consumers.js
-      - name: Build isolated Google edition and validate authorization UI
-        run: |
-          python3 tools/build-google-edition.py
-          node tests/google-account.js
-          node tests/google-edition-v16g.js
-      - name: Build and exercise adaptive host decoder
-        run: |
-          python3 tools/build-bube-target.py --host --adaptive-v12
-          MTUBE_ADAPTIVE_BENCH=1 node tools/bube-installed-bench.js
-      - name: Build exact MGU ABI candidate
-        run: python3 tools/build-bube-target.py --adaptive-v12
-      - name: Stage Player 1.2 and app candidate (not Store)
-        run: |
-          mkdir -p published candidate
-          gh release download catalog --pattern 'm-tube-player@0.1.10.tgz' --pattern 'm-tube-pcm-source-0.1.10.tar.gz' --dir published
-          python3 tools/stage-player-v12-candidate.py published/m-tube-player@0.1.10.tgz candidate
-          cp dist/m_tube@1.6.1.tgz dist/m_tube_g@1.6.1.tgz dist/m_tube_g.png published/m-tube-pcm-source-0.1.10.tar.gz candidate/
-          (cd candidate && sha256sum *.tgz *.tar.gz > SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: m-tube-v161-v16g-player-v12-candidate-not-store
-          path: candidate/
-          if-no-files-found: error
+          mkdir served
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog-before-v161.json served/catalog.json
+          for name in 'm_tube@1.6.1.tgz' 'm_tube_g@1.6.1.tgz' 'm-tube-player@1.2.0.tgz' 'player-1.2-source.tar.gz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm_tube.png' 'm_tube_g.png' 'catalog-before-v161.json'; do
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload catalog "staged/$name"
+            fi
+            gh release download catalog --pattern "$name" --dir served
+            cmp "staged/$name" "served/$name"
+          done
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path('served')
+          c=json.loads(pathlib.Path('staged/catalog.json').read_text())
+          assert len(c['components'])==3
+          for x in c['components']:
+              a=x['artifact'];f=p/a['name']
+              assert f.stat().st_size==a['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==a['sha256']
+          PY
+          printf '%s\n' 'M_Tube V1.6.1 and M_Tube G V1.6.G (experimental), Player 1.2.0.' 'Automated tests and target compilation passed. Physical MGU qualification pending. Test video parked only.' 'Google edition requires private OAuth client provisioning; live login and persistent session not qualified.' 'Source metadata validation passed. Exact qualified source: https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4' 'Previous catalogue retained as catalog-before-v161.json.' > staged/READ-ME-FIRST.txt
+          gh release upload catalog staged/READ-ME-FIRST.txt --clobber
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          gh release edit catalog --title 'M_Tube V1.6.1 + V1.6.G — Store catalogue' --notes-file staged/READ-ME-FIRST.txt
+          gh release view catalog --json url,assets

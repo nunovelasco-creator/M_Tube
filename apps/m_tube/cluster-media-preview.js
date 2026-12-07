@@ -29,7 +29,7 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
    cv.fillRect(x,y,w,h,'#233348');
    cv.fillRect(x+Math.round(w*.45),y+Math.floor(h*.12),Math.floor(w*.5),Math.floor(h*.78),'#374962');
   }
-  const cover=m.cover?Math.min(Math.floor(h*.72),Math.floor(w*.3)):0;
+  const cover=m.cover?Math.min(Math.floor(h*.72),Math.floor(w*(m.hud ? .24 : .3))):0;
   if(cover>1){
    const cy=y+Math.round((h-cover)/2);
    cv.fillRect(x+4,cy,cover,cover,'#223753');
@@ -38,10 +38,10 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
   }
   if(m.progress){
    const tx=x+cover+8,available=Math.max(1,w-cover-14);
-   const size=Math.max(8,Math.min(15,Math.floor(h*.24)));
+   const size=Math.max(8,Math.min(m.hud?40:15,Math.floor(h*(m.hud?(m.textSize==='extra' ? .36 : m.textSize==='large' ? .30 : .23):.24))));
    const maxChars=Math.max(1,Math.floor(available/(size*.61)));
    label(m.title.slice(0,maxChars),tx,y+Math.round(h*.42),size,'#f3f6fb');
-   if(h>=27)label('1:15 / 3:00'.slice(0,maxChars),tx,y+Math.round(h*.66),9,'#bacce0');
+   if(h>=27)label('1:15 / 3:00'.slice(0,maxChars),tx,y+Math.round(h*.70),m.hud?Math.max(8,Math.floor(size*.72)):9,m.hud?'#f3f6fb':'#bacce0');
    const yBar=y+Math.floor(h*.8);
    cv.fillRect(tx,yBar,available,2,'#587188');
    cv.fillRect(tx,yBar,Math.round(available*m.ratio),2,'#e34f65');

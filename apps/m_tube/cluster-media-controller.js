@@ -21,7 +21,7 @@ function create(o){
     const calibrating=alignment===true&&target==='hud';
     const sample=preview===true&&target==='panel';
     const example={state:'playing',item:{id:'PreviewCard',title:prefs.language==='en'?'Example track':'Faixa de exemplo',author:'M_Tube',seconds:180},position:75};
-    const track=calibrating?{id:null,progress:false}:sample?model.content(Object.assign({},prefs,{clusterMediaDestination:'kombi'}),target,example):target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
+    const track=calibrating?{id:null,progress:true,hud:true,textSize:prefs.hudMediaText||'large',title:prefs.language==='en'?'Alignment test':'Teste HUD',artist:'',position:75,duration:180,ratio:75/180}:sample?model.content(Object.assign({},prefs,{clusterMediaDestination:'kombi'}),target,example):target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
     const scene=track&&o.output.scene(target);
     const rect=scene&&model.box(target,scene,prefs);
     if(!rect||o.output.canShow(target,rect)!==true){drop(target);continue;}
@@ -38,7 +38,8 @@ function create(o){
      l=layers[target]={id:id,geometry:geometry,frame:null};
     }
     if(l.frame!==frame){
-     const canvas=calibrating?card.alignment(o.Canvas,rect.w,rect.h):card.render(o.Canvas,rect.w,rect.h,track,picture);
+     const canvas=card.render(o.Canvas,rect.w,rect.h,track,picture);
+     if(calibrating){const guide=card.alignment(o.Canvas,rect.w,rect.h);for(let i=0;i<guide.d.length;i+=4)if(guide.d[i+3]){canvas.d[i]=guide.d[i];canvas.d[i+1]=guide.d[i+1];canvas.d[i+2]=guide.d[i+2];canvas.d[i+3]=guide.d[i+3];}}
      if(o.output.canShow(target,rect)!==true||o.output.draw(l.id,canvas.d)!==true){drop(target);continue;}
      l.frame=frame;
     }

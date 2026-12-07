@@ -7,7 +7,7 @@ const assert=require('assert'),path=require('path'),base=path.resolve('dist/m_tu
  const nav=req('navigation').createNavigation(),deltas=[],ui=req('screen').createScreen({navigation:nav,search(){},shutdown(){},drawVideo:()=>true,skip:d=>deltas.push(d)});
  const data={media:{kind:'video',state:'playing',item:items[1],queue:{index:1,length:3}},prefs:req('settings-model').values(),items};
  const paint=()=>ui.draw({fillRect(){},roundRect(){},text(){},line(){},quad(){}},data);
- let targets=paint();assert(targets.some(t=>t.id==='track-previous'));assert(ui.activate('track-next'));assert.deepEqual(deltas,[1]);assert(ui.activate('video-window'));targets=paint();assert(ui.fullScreen());assert(!targets.some(t=>t.id.startsWith('track-')));assert(!ui.activate('track-previous'));assert(targets.some(t=>t.id==='video-zoom'));assert(ui.activate('video-window'));targets=paint();assert(ui.activate('track-previous'));assert.deepEqual(deltas,[1,-1]);ui.close();
+ let targets=paint();assert(targets.some(t=>t.id==='track-previous'));assert(ui.activate('track-next'));assert.deepEqual(deltas,[1]);assert(ui.activate('video-window'));targets=paint();assert(ui.fullScreen());assert(!targets.some(t=>t.id.startsWith('track-')));assert(!ui.activate('track-previous'));assert(!targets.some(t=>t.id==='video-zoom'));assert(ui.activate('video-window'));targets=paint();assert(ui.activate('track-previous'));assert.deepEqual(deltas,[1,-1]);ui.close();
  const steps=[],logs=[];let identity=1,focus=true;
  const wheel=req('media-wheel').createWheel({owns:()=>focus,verify:async()=>focus,identity:()=>identity,step:d=>steps.push(d),pressFallbackMs:250,log:c=>logs.push(c)});
  const wait=ms=>new Promise(r=>setTimeout(r,ms));

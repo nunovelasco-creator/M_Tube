@@ -12,11 +12,11 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-v4-ui-'));
   function tap(id){const t=paint().find(x=>x.id===id);assert(t,id);assert(app.tap(t.x+t.w/2,t.y+t.h/2));}
   await app.searchQuery('Fixture');assert(!paint().some(t=>t.id==='rail-shorts'));
   tap('list-next');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('save-'+rows[5].id);
-  tap('rail-favorites');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('favorites-playlists');tap('item-saved');
+  tap('rail-favorites');assert(!paint().some(t=>t.id==='item-'+rows[5].id));tap('rail-library');assert(paint().some(t=>t.id==='item-'+rows[5].id));tap('library-playlists');tap('item-saved');
   assert(paint().some(t=>t.id==='item-'+rows[5].id));assert(await app.choose(rows[5]));
   permit=false;await app.hide();assert.equal(app.data().media.kind,'audio');assert.equal(opens,1);assert.equal(stops,0);assert.equal(retains,1);assert(!options.allowed());assert(options.sessionAllowed());assert.equal(app.data().media.position,17);
   app.show();await app.powerOff();assert.equal(stops,1);assert(!options.sessionAllowed());
   app.show();tap('rail-settings');tap('settings-quality');assert(paint().some(t=>t.id==='option-quality'));
  }finally{await app.shutdown();fs.rmSync(root,{recursive:true,force:true});}
- console.log('M_Tube navigation, Favorites playlists, quality and no-restart background audio passed');
+ console.log('M_Tube navigation, independent library playlists, quality and no-restart background audio passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

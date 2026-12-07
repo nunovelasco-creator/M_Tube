@@ -97,6 +97,6 @@ function start(o){
  })();
  return {done:done,stop:stop,position:()=>position,duration:()=>duration,ownsAudioFocus:()=>started&&owns(),
   retainAudio:retainAudio,resumeVideo:resumeVideo,unpresent:()=>{if(surface)surface.unpresent();},
-  draw:(cv,r)=>!!(surface&&pictureAllowed()&&owns()&&surface.draw(cv,r.x,r.y,r.w,r.h))};
+  draw:(cv,r)=>!!(surface&&pictureAllowed()&&owns()&&surface.draw(cv,r.x,r.y,r.w,r.h,r.zoom))};
 }
 module.exports={start:start};

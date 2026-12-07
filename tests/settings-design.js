@@ -34,6 +34,13 @@ assert.deepStrictEqual(calls,['font','audioProbe']);
 data.capabilities.audioProbe=false;
 assert(!frame({},ui).includes('option-audioProbe'));
 console.log('Packaged PT-PT settings, visible focus, native bounds, functional rows and read-only version passed.');
+const allCaps={audioProbe:true,region:true,engine:true,provider:true,googleAccount:true,videoQuality:true,clusterMedia:true,mguDiagnostics:true,audioRoutes:true};
+const fullNav=navigation.createNavigation(),fullUI=screen.createScreen({navigation:fullNav,search:()=>{},shutdown:()=>{},option:k=>calls.push(k)});
+fullNav.open('settings');data.capabilities=allCaps;
+let ids=frame({},fullUI);assert(ids.includes('settings-about'),'About must remain on first page with all capabilities');assert(ids.includes('categories-next'),'overflow categories must be reachable');
+const allIds=new Set(ids);assert(fullUI.activate('categories-next'));ids=frame({},fullUI);ids.forEach(x=>allIds.add(x));assert(ids.includes('categories-prev'));
+assert(allIds.has('settings-data'));assert(fullUI.activate('categories-prev'));frame({},fullUI);assert(fullUI.activate('settings-about'));ids=frame({},fullUI);assert(ids.includes('option-audioProbe'));assert(ids.includes('option-mguDiagnostics'));fullUI.close();
+console.log('Full capability settings pagination and About sound test passed.');
 
 // Every rendered control has all three stripes; changing theme updates its face,
 // and carbon buttons each reuse the same material asset for the selected style.

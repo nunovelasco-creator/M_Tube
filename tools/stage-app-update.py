@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage M_Tube 1.2.5 with the pinned, already published Player 0.1.9."""
+"""Stage M_Tube 1.2.6 with the pinned, already published Player 0.1.9."""
 import hashlib,json,os,pathlib,re,shutil,sys,tarfile
 root=pathlib.Path(__file__).resolve().parents[1]
 published=pathlib.Path(sys.argv[1])
@@ -13,14 +13,14 @@ for n,h in pins.items():
 app=json.loads((root/'apps/m_tube/app.json').read_text())
 repo=json.loads((root/'mgu-repo.json').read_text())
 target=json.loads((root/'native/m-tube-player/component.json').read_text())
-assert app['version']=='1.2.5' and app['autostart'] is False
+assert app['version']=='1.2.6' and app['autostart'] is False
 assert app['id'] not in repo['apps'].get('exclude',[])
 assert repo['apps']['requires']['m-tube-player']==target['version']=='0.1.9'
-name='m_tube@1.2.5.tgz'
+name='m_tube@1.2.6.tgz'
 shutil.copyfile(root/'dist'/name,out/name)
 with tarfile.open(out/name) as t:
  p=json.load(t.extractfile('package/package.json'))
- assert p['version']=='1.2.5' and p['mguHmi']==['ID7']
+ assert p['version']=='1.2.6' and p['mguHmi']==['ID7']
  assert p['license']=='GPL-3.0-only'
  for licensefile in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
   assert t.extractfile('package/'+licensefile).read()==(root/licensefile).read_bytes()
@@ -31,7 +31,7 @@ with tarfile.open(out/name) as t:
  assert 'function shape(payload,id,kind,quality)' in t.extractfile('package/javascript/resolver.js').read().decode()
 c=json.loads((published/'catalog.json').read_text())
 assert len(c['components'])==2
-assert {(x['id'],x['version']) for x in c['components']} in ({('m_tube','1.2.4'),('m-tube-player','0.1.9')},{('m_tube','1.2.5'),('m-tube-player','0.1.9')})
+assert {(x['id'],x['version']) for x in c['components']} in ({('m_tube','1.2.5'),('m-tube-player','0.1.9')},{('m_tube','1.2.6'),('m-tube-player','0.1.9')})
 player=next(x for x in c['components'] if x['id']=='m-tube-player')
 newplayer='m-tube-player@0.1.9.tgz'
 assert player['artifact']['name']==newplayer
@@ -57,11 +57,11 @@ def art(n):
 entry=next(x for x in c['components'] if x['id']=='m_tube')
 gate=os.environ.get('MTUBE_GATE_RESULT','av: NOT_RUN UNKNOWN; audio: NOT_RUN UNKNOWN')
 assert re.fullmatch(r'av: [A-Z_0-9]+ [A-Z_0-9]+; audio: [A-Z_0-9]+ [A-Z_0-9]+',gate)
-entry.update(version='1.2.5',title='M_Tube V1.2.5',description='Acquisition implemented. Source metadata test: '+gate+'. Physical playback unverified. Parked video only.',requires=repo['apps']['requires'],artifact=art(name))
+entry.update(version='1.2.6',title='M_Tube V1.2.6',description='Acquisition implemented. Source metadata test: '+gate+'. Physical playback unverified. Parked video only.',requires=repo['apps']['requires'],artifact=art(name))
 player.update(version='0.1.9',artifact=art(newplayer))
 shutil.copyfile(root/'apps/m_tube/icon.png',out/'m_tube.png')
 assert entry['iconSha256']==sha(out/'m_tube.png')
 for x in c['components']:
  assert x['artifact']==art(x['artifact']['name'])
 (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
-print('App 1.2.5 and Player 0.1.9 staged; identical native payloads and GPL source verified.')
+print('App 1.2.6 and Player 0.1.9 staged; identical native payloads and GPL source verified.')

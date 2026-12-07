@@ -25,14 +25,14 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  }
  uplink.configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
- function openResolvedAudio(item,source,permit,position){
+ function openResolvedAudio(item,source,permit,position,beforePlay){
   trace('AUDIO','TRANSFER_START','INFO');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,beforePlay:beforePlay,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
   if(!allowed())throw Error('audio-route-unavailable');
-  if(o.source)return openResolvedAudio(item,o.source,allowed,o.position);
+  if(o.source)return openResolvedAudio(item,o.source,allowed,o.position,o.beforePlay);
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
   const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
@@ -60,7 +60,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  }
  const googleAccount=require('./google-account').create({dir:ctx.dataDir,change:dirty});
  const app=appModel.createApplication({dir:ctx.dataDir,googleAccount:googleAccount,musicFocusPort:musicFocusPort,inspectAudio:()=>require('./audio-route-diagnostics').scan(sig,{pcm:true}),capabilities:{googleAccount:true,audioRoutes:!!(sig&&typeof sig.proxy==='function'&&typeof sig.call==='function'),region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>closePageOnce(),close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
- const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
+ const wheel=wheelInput.create({signals:sig,log:ctx.log,trace:(c,l)=>app.log('WHEEL',c,l),event:v=>app.wheel(v),reset:()=>app.resetWheel()});
  if(cluster)cluster.start(app);
  let closeRequest=null;
  function closePageOnce(){if(closeRequest)return closeRequest;release();Promise.resolve().then(()=>wheel.stop()).catch(logError);closeRequest=(async()=>{if(typeof ui.close!=='function')throw Error('close unavailable');for(let i=0;i<3;i++){try{await ui.close('MAIN');}catch(e){if(i===2)throw e;logError(e);}if(!isVisible())return true;await new Promise(r=>setTimeout(r,150));if(!isVisible())return true;}throw Error('MAIN still visible after close');})().then(v=>{closeRequest=null;return v;},e=>{closeRequest=null;throw e;});return closeRequest;}

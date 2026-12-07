@@ -158,10 +158,12 @@ function start(o){
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
-   trace('AAC_READY');update('oap');trace('OAP_OPEN_START');
+   trace('AAC_READY');
+   if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();if(!allowed())return {reason:reason};}
+   update('oap');trace('OAP_OPEN_START');
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
-  }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
+  }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='video-buffer'?'bube-prebuffer-failed':stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
   finally{if(relay)relay.stop();for(const f of [file,normalized,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
  return {done:done,stop:stop,progress:progress,phase:()=>handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};

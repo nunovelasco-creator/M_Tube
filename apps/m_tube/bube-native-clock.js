@@ -7,7 +7,7 @@ const MAX_START=180000,MAX_DRIFT=.85;
 function start(o){
  if(!o||o.presentationVerified!==true||!o.engine||o.engine.verified!==true||o.engine.audioMode!=='oap-file'||typeof o.engine.open!=='function'||typeof o.openAudio!=='function'||typeof o.allowed!=='function'||typeof o.audioAllowed!=='function'||o.allowed()!==true||o.audioAllowed()!==true)throw Error('bube-engine-unqualified');
  const clock=status.create(o.id);
- let phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish;
+ let phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
  const wait=ms=>Promise.race([new Promise(r=>setTimeout(r,ms)),cancel]);
  const audioAllowed=()=>{try{return !stopped&&o.audioAllowed()===true;}catch(e){return false;}};
@@ -31,7 +31,30 @@ function start(o){
    picture=ring.create({file:decoder.file,record:o.record,allowed:displayAllowed,drop:o.drop});
    const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
    phase='audio';redraw();
-   audio=o.openAudio({allowed:audioAllowed,position:startAt,source:decoder.source});
+   // Prepare video concurrently with the complete AAC file, then hold the
+   // first frame before the native BMW player is allowed to start.
+   const prepare=(async()=>{
+    trace('VIDEO','BUBE_PREBUFFER_START','INFO');
+    await cmd('play '+o.id+' '+startAt.toFixed(3));check();
+    await cmd('pause');
+    const until=Date.now()+90000;
+    let lastState='';
+    while(!stopped){
+     check();const raw=await cmd('status');if(stopped)break;
+     if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());
+     if(raw.state==='error')throw Error('bube-source-error');
+     if(raw.state!==lastState){lastState=raw.state;if(['resolving','buffering','stalled','paused','playing'].includes(lastState))trace('VIDEO','BUBE_PRE_'+lastState.toUpperCase(),'INFO');}
+     if(raw.id===o.id&&raw.state==='paused'&&Number.isInteger(raw.frames)&&raw.frames>0){
+      const h=picture.read();if(!h||!h.seq)throw Error('bube-ring-not-ready');
+      prepared=true;trace('VIDEO','BUBE_PREBUFFER_READY','INFO');return;
+     }
+     if(Date.now()>until)throw Error('bube-prebuffer-timeout');
+     await wait(100);
+    }
+    throw Error('bube-session-stopped');
+   })();
+   prepare.catch(e=>{if(!stopped)stop(String(e&&e.message||'bube-prebuffer-failed'));});
+   audio=o.openAudio({allowed:audioAllowed,position:startAt,source:decoder.source,beforePlay:()=>prepare});
    if(!audio||typeof audio.stop!=='function'||!audio.done||typeof audio.position!=='function'||typeof audio.duration!=='function'||typeof audio.ownsAudioFocus!=='function')throw Error('bube-audio-contract');
    Promise.resolve(audio.done).then(r=>stop(r&&r.reason||'bube-audio-ended'),()=>stop('bube-audio-output-failed'));
    const deadline=Date.now()+MAX_START;
@@ -39,8 +62,9 @@ function start(o){
    if(stopped)return {reason:why};
    check();if(duration()===null)throw Error('bube-audio-duration-unavailable');
    clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');redraw();
-   await cmd('play '+o.id+' '+position().toFixed(3));lastSeek=Date.now();
-   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000;
+   if(!prepared)throw Error('bube-prebuffer-unverified');
+   await cmd('resume');lastSeek=Date.now();trace('VIDEO','BUBE_RESUME','INFO');
+   let lastGood=Date.now(),firstFrameDeadline=Date.now()+45000,driftSince=0;
    while(!stopped){
     check();const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
@@ -56,9 +80,10 @@ function start(o){
      if(!firstFrame&&!retired&&Date.now()>firstFrameDeadline)throw Error('bube-first-frame-timeout');
      if(!frameReady&&picture)picture.unpresent();
      // Correct only the owned video session, never restart/seek the BMW audio.
-     if(!retired&&snap&&['playing','ended','paused'].includes(snap.state)&&delta>MAX_DRIFT&&Date.now()-lastSeek>1800&&p<d-.25){
-      frameReady=false;await cmd('seek '+p.toFixed(3));lastSeek=Date.now();trace('VIDEO','BUBE_CLOCK_SYNC','INFO');
-     }
+     if(!retired&&snap&&snap.state==='playing'&&Number.isFinite(delta)&&delta>MAX_DRIFT){
+      if(!driftSince)driftSince=Date.now();
+      if(Date.now()-driftSince>1800&&Date.now()-lastSeek>6000&&p<d-.25){frameReady=false;await cmd('seek '+p.toFixed(3));lastSeek=Date.now();driftSince=0;trace('VIDEO','BUBE_CLOCK_SYNC','INFO');}
+     }else driftSince=0;
     }
     redraw();await wait(100);
    }
@@ -73,6 +98,6 @@ function start(o){
   return {reason:why};
  })();
  return {done,stop,position,duration,phase:()=>phase,progress:()=>audio&&typeof audio.progress==='function'?audio.progress():null,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
-  unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>!!(frameReady&&displayAllowed()&&picture&&picture.draw(cv,r))};
+  unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
 }
 module.exports={start:start};

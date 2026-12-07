@@ -32,7 +32,7 @@ function create(o){
    })();return cleanup;
   }
   function command(line){
-   if(!allowed()||exited||typeof line!=='string'||!(/^(status|stop|sound off|sound quiet|quality (360|480|720)|seek \d+(\.\d{1,3})?|play [-_A-Za-z0-9]{11} \d+(\.\d{1,3})?)$/.test(line)))return Promise.reject(Error('bube-command-denied'));
+   if(!allowed()||exited||typeof line!=='string'||!(/^(status|stop|pause|resume|sound off|sound quiet|quality (360|480|720)|seek \d+(\.\d{1,3})?|play [-_A-Za-z0-9]{11} \d+(\.\d{1,3})?)$/.test(line)))return Promise.reject(Error('bube-command-denied'));
    if(line.startsWith('play ')&&line.split(' ')[1]!==spec.id)return Promise.reject(Error('bube-track-mismatch'));
    return new Promise((resolve,reject)=>{
     let buf='',done=false;const s=net.connect(socket),timer=setTimeout(()=>end(Error('bube-command-timeout')),3000);

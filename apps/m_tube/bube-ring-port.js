@@ -28,8 +28,10 @@ function create(o){
   try{
    if(!last||last.w!==h.w||last.h!==h.h){drop();do{id=crypto.randomBytes(4).readUInt32LE(0);}while(!id||o.record.videoById.has(id));o.record.setVideo(id,o.file,h.w,h.h);}
    if(!allowed()){drop();return false;}
-   const scale=Math.min(r.w/h.w,r.h/h.h),w=Math.round(h.w*scale),height=Math.round(h.h*scale);
-   cv.video(id,Math.round(r.x+(r.w-w)/2),Math.round(r.y+(r.h-height)/2),w,height,0);
+   const zoom=r.zoom===true&&typeof cv.clip==='function'&&typeof cv.noclip==='function';
+   const scale=(zoom?Math.max:Math.min)(r.w/h.w,r.h/h.h),w=Math.round(h.w*scale),height=Math.round(h.h*scale);
+   if(zoom)cv.clip(r.x,r.y,r.w,r.h);
+   try{cv.video(id,Math.round(r.x+(r.w-w)/2),Math.round(r.y+(r.h-height)/2),w,height,0);}finally{if(zoom)cv.noclip();}
    last=h;if(!allowed()){drop();return false;}return true;
   }catch(e){drop();return false;}
  }

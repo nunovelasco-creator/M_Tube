@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.2.6 — quick acquisition and validated media contracts and native BMW AAC output; development candidate.",
-  "version": "1.2.6",
+  "description": "M_Tube V1.2.7 — quick acquisition and validated media contracts and native BMW AAC output; development candidate.",
+  "version": "1.2.7",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

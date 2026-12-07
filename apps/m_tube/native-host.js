@@ -27,18 +27,18 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  function openResolvedAudio(item,source,permit,position){
   trace('AUDIO','TRANSFER_START','INFO');
-  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.audioUserAgent||source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  }
  function openAudio(item,o){
   const allowed=()=>o.allowed()===true&&audioAllowed();
   if(!allowed())throw Error('audio-route-unavailable');
   if(o.source)return openResolvedAudio(item,o.source,allowed,o.position);
-  if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
+  if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
   const primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
   return audioSource.start({allowed:allowed,resolve:primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace,bubeApi:true}):direct,
    fallback:primary?direct:null,
-   open:(source,permit)=>{trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
+   open:(source,permit)=>{trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never
  // auto-discover a privileged audio device or consider installed binaries a grant.
@@ -49,7 +49,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  const nativePresentation=id7Video.create({displayPort:presentationPort,bubeEngine:bubeEngine,openTrackAudio:openAudio,browser:browserConfig,record:record,redraw:dirty,source:playerSource.DIRECT_MODE,resolverOptions:{root:ctx.dataDir,log:trace},log:trace,
   renderer:()=>ctx.display&&ctx.display.gpu,visible:focused,audioAllowed:audioAllowed,nativeMetadata:nativeMetadata,
   root:()=>fs.realpathSync(os.tmpdir()),shmRoot:'/dev/shm',
-  openAudio:q=>nativeAudio.startNativeAudio({sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
+  openAudio:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});
  const cluster=clusterPorts?(clusterPorts.client?require('./cluster-media-host'):require('./cluster-installed-host')).create(clusterPorts,require('./kit/canvas').Canvas):null;
  function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}
  async function openKeyboard(title){

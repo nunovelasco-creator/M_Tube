@@ -8,6 +8,7 @@ function createSession(o){
  function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
   if(active&&state==='playing')s.playbackId=active.token;
   if(active&&typeof active.handle.phase==='function'){try{s.phase=active.handle.phase();if(s.phase==='source'||s.phase==='audio')s.state='opening';}catch(e){}}
+  try{const p=active&&typeof active.handle.progress==='function'?active.handle.progress():null;if(p)s.progress=p;}catch(e){}
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }
  function log(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}

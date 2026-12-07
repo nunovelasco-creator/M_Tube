@@ -146,7 +146,8 @@ function createScreen(o){
   }
   return out;
  }
- function loadingText(data){const phase=data&&data.media&&data.media.phase;const messages={source:['A obter a fonte de vídeo…','Resolving video source…'],audio:['A preparar o áudio BMW…','Preparing BMW audio…'],video:['A sincronizar a imagem…','Synchronizing video…']};return (messages[phase]||['A aguardar imagem…','Waiting for picture…'])[pt()?0:1];}
+ function transferText(data){const m=data&&data.media,p=m&&m.progress;if(!p)return '';if(p.stage==='remux')return pt()?'A preparar AAC…':'Preparing AAC…';if(p.stage==='validate')return pt()?'A validar AAC…':'Validating AAC…';if(p.stage==='oap')return pt()?'A iniciar leitor BMW…':'Starting BMW player…';if(p.stage!=='transfer')return '';const mb=n=>(n/1048576).toFixed(2),kb=Math.round((p.bytesPerSecond||0)/1024);return (p.percent===null?'':p.percent+'% · ')+mb(p.received||0)+(p.total?' / '+mb(p.total):'')+' MB · '+kb+' KB/s';}
+ function loadingText(data){const phase=data&&data.media&&data.media.phase;const progress=phase==='audio'&&transferText(data);if(progress)return progress;const messages={source:['A obter a fonte de vídeo…','Resolving video source…'],audio:['A preparar o áudio BMW…','Preparing BMW audio…'],video:['A sincronizar a imagem…','Synchronizing video…']};return (messages[phase]||['A aguardar imagem…','Waiting for picture…'])[pt()?0:1];}
  function draw(cv,data){
   data=data||{};const id=playing(data)?data.media.item.id:null;
   const startsVideo=id&&id!==mediaId;
@@ -254,7 +255,7 @@ function createScreen(o){
    if(b.label){const max=Math.floor((b.w-(b.icon?60:24))/(rail?11:13)),str=b.label.length>max?b.label.slice(0,max-1)+'…':b.label;label(str,b.x+(b.icon&&b.id!=='search'?51:b.id==='search'?42:16),b.y+(b.id.startsWith('video-')?b.h-20:b.h/2+8),22,ink);}
   });
   if(data.searchState==='loading'&&cur.route==='search')label(t('searching'),1040,pageY(575),18,'#9eb0c4');
-  if(!inSettings&&data.media&&data.media.kind==='audio'&&data.media.item&&!targets.some(b=>/^(list|home|recent)-(prev|next|clear)$/.test(b.id)))label('♫  '+String(data.media.item.title||'').slice(0,65),246,pageY(570),19,'#51b7e7');
+  if(!inSettings&&!searchMenu&&data.media&&data.media.kind==='audio'&&data.media.item){if(data.media.state==='opening'&&(cur.route==='search'||cur.route==='home'))label(transferText(data)||(pt()?'A obter áudio…':'Resolving audio…'),850,pageY(126),19,'#51b7e7');else if(data.media.state==='playing'&&!targets.some(b=>/^(list|home|recent)-(prev|next|clear)$/.test(b.id)))label('♫  '+String(data.media.item.title||'').slice(0,65),246,pageY(570),19,'#51b7e7');}
   const mediaErrors={
    'video-native-unavailable':['Vídeo: apresentação nativa ainda indisponível neste MGU','Video: native presentation not yet available on this MGU'],
    'audio-adaptive-stream-unsupported':['Áudio: formato de transmissão do YouTube ainda não suportado','Audio: YouTube streaming format not yet supported'],

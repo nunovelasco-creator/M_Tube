@@ -8,8 +8,11 @@ function start(o){
  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||typeof o.allowed!=='function'||o.allowed()!==true||
     (!o.transport&&(!/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')))
   throw Error('Invalid audio source');
- const trace=code=>{if(o.log)try{o.log(code,'INFO');}catch(e){}};
- const expected=o.bytes;
+ const trace=(code,level)=>{if(o.log)try{o.log(code,level||'INFO');}catch(e){}};
+ const expected=o.bytes,started=Date.now();let lastReport=0;
+ function progress(){const size=declared===null?(expected===undefined?null:expected):declared;return {stage:'transfer',received:total,total:size,percent:size?Math.min(100,Math.floor(total*100/size)):null,bytesPerSecond:Math.round(total*1000/Math.max(1,Date.now()-started))};}
+ function report(force){const now=Date.now();if(!force&&now-lastReport<1000)return;lastReport=now;if(o.onProgress)try{o.onProgress(progress());}catch(e){}}
+ function fault(code){return Error(code);}
  if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||expected>MAX_BYTES))throw Error('audio-storage-limit');
  let fd=fs.openSync(o.file,'wx',0o600),req=null,res=null,closed=false,total=0,declared=null,watch=null,idle=null,deadline=null,resolve,reject;
  const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
@@ -18,7 +21,7 @@ function start(o){
   if(closed)return;closed=true;clearInterval(watch);clearTimeout(idle);clearTimeout(deadline);
   if(res)try{res.destroy();}catch(x){}if(req)try{req.destroy();}catch(x){}
   try{fs.closeSync(fd);}catch(x){if(!e)e=x;}fd=null;
-  if(e){try{fs.unlinkSync(o.file);}catch(x){}reject(e);}else resolve({bytes:total});
+  if(e){const code=String(e.message||'');trace(/^audio-[a-z-]+$/.test(code)?code:e.code&&/^HTTP_[345]\d\d$/.test(e.code)?e.code:'audio-transfer-io','ERROR');try{fs.unlinkSync(o.file);}catch(x){}reject(e);}else{report(true);resolve({bytes:total});}
  }
  function activity(){clearTimeout(idle);idle=setTimeout(()=>finish(Error('audio-network-timeout')),30000);}
  watch=setInterval(()=>{if(!allowed())finish(Error('audio-cancelled'));},100);
@@ -31,23 +34,23 @@ function start(o){
    trace('HTTP_'+r.statusCode);
    if(r.statusCode!==200){finish(Object.assign(Error('Audio HTTP refusal'),{code:'HTTP_'+r.statusCode}));return;}
    const mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase();
-   if(['audio/mp4','audio/x-m4a'].indexOf(mime)<0||r.headers['content-encoding']&&r.headers['content-encoding']!=='identity'){finish(Error('Invalid audio response'));return;}
+   if(['audio/mp4','audio/x-m4a'].indexOf(mime)<0||r.headers['content-encoding']&&r.headers['content-encoding']!=='identity'){finish(fault('audio-response-format'));return;}
    if(r.headers['content-length']!==undefined){
     const value=String(r.headers['content-length']);declared=Number(value);
-    if(!/^\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(Error('Invalid audio length'));return;}
+    if(!/^\d+$/.test(value)||!Number.isSafeInteger(declared)||declared<1||declared>MAX_BYTES||expected!==undefined&&expected!==declared){finish(fault('audio-length-mismatch'));return;}
    }
-   activity();
+   activity();report(true);
    r.on('data',chunk=>{
     if(closed)return;
-    if(!allowed()||!Buffer.isBuffer(chunk)||total+chunk.length>MAX_BYTES||declared!==null&&total+chunk.length>declared||expected!==undefined&&total+chunk.length>expected){finish(Error('Audio length or cancellation'));return;}
+    if(!allowed()){finish(fault('audio-cancelled'));return;}if(!Buffer.isBuffer(chunk)||total+chunk.length>MAX_BYTES||declared!==null&&total+chunk.length>declared||expected!==undefined&&total+chunk.length>expected){finish(fault('audio-length-mismatch'));return;}
     if(total===0&&chunk.length)trace('AUDIO_FIRST_BYTES');
-    try{let offset=0;while(offset<chunk.length){const n=fs.writeSync(fd,chunk,offset,chunk.length-offset,null);if(n<=0)throw Error('Short audio write');offset+=n;}total+=chunk.length;activity();}catch(e){finish(e);}
+    try{let offset=0;while(offset<chunk.length){const n=fs.writeSync(fd,chunk,offset,chunk.length-offset,null);if(n<=0)throw Error('Short audio write');offset+=n;}total+=chunk.length;activity();report(false);}catch(e){finish(fault('audio-write-failed'));}
    });
-   r.on('error',finish);r.on('aborted',()=>finish(Error('Incomplete audio')));
-   r.on('end',()=>{if(!allowed()||!total||declared!==null&&total!==declared||expected!==undefined&&total!==expected)finish(Error('Incomplete audio'));else {trace('AUDIO_TRANSFER_DONE');finish();}});
+   r.on('error',finish);r.on('aborted',()=>finish(fault('audio-incomplete-transfer')));
+   r.on('end',()=>{if(!allowed()||!total||declared!==null&&total!==declared||expected!==undefined&&total!==expected)finish(fault('audio-incomplete-transfer'));else {trace('AUDIO_TRANSFER_DONE');finish();}});
   });
   req.on('error',finish);if(closed)req.destroy();
  }catch(e){finish(e);}
- return {promise:promise,cancel:()=>finish(Error('audio-cancelled'))};
+ return {promise:promise,progress:progress,cancel:()=>finish(Error('audio-cancelled'))};
 }
 module.exports={start:start,MAX_BYTES:MAX_BYTES};

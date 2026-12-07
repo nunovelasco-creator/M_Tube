@@ -10,6 +10,7 @@ function startNativeAudio(o){
  const root=fs.realpathSync(o.root),file=fs.realpathSync(o.file),rel=path.relative(root,file);
  if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)||!fs.statSync(file).isFile()||o.audioOnly(file)!==true)throw Error('Validated audio-only file required');
  let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null,focusAt=0;
+ function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
  const connected=c=>c&&c.mainConnectionID===conn&&(c.connectionState==='CS_CONNECTED'||c.connectionState===2);
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function position(){if(stopped||!clock)return null;const age=Date.now()-clock.at;return age>=0&&age<=1000?(clock.ms+age)/1000:null;}
@@ -65,7 +66,7 @@ function startNativeAudio(o){
  async function run(){
   try{
    check();am=await o.sig.proxy(AM,'1');check();await readyProxy(am);check();
-   const route=await discoverRoute();check();
+   const route=await discoverRoute();check();trace('OAP_ROUTE_READY');
    if(route.current.some(c=>c&&c.sourceID===route.src))throw Error('OAP audio already owned by another session');
    mp=await o.sig.proxy(MP,'OapGenericMedia');check();await readyProxy(mp);check();
    const connect=()=>call(am,'connect',{sourceID:route.src,sinkID:route.sink});
@@ -82,8 +83,8 @@ function startNativeAudio(o){
    conn=answer.mainConnectionID;check();
    let ready=false;
    for(let i=0;i<20;i++){check();const current=await connections();check();if(current.some(connected)){ready=true;break;}await wait(250);}
-   if(!ready)throw Error('BMW audio connection not active');
-   playRequested=true;
+   if(!ready)throw Error('BMW audio connection not active');trace('OAP_CONNECTED');
+   playRequested=true;trace('OAP_PLAYFILE');
    const played=await call(mp,'playFile',{path:file,languageCode:0x756e64});check();
    if(played&&(played.error||(played.EntError!==undefined&&played.EntError!=='OK'&&played.EntError!==0)))throw Error('Player refused file');
    // No video surface is opened. Visibility does not participate in audio authorization.
@@ -99,7 +100,7 @@ function startNativeAudio(o){
       if(!current.some(connected)){clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(mp&&typeof mp.getValue==='function'){
        const v=JSON.stringify(await mp.getValue('playerState',3000));if(stopped)return;
-       if(/"PLAYER_STATE_PLAY"/.test(v)){focusAt=Date.now();seenPlaying=true;if(!seeked&&Number.isFinite(o.position)&&o.position>0){seeked=true;await call(mp,'setTime',{newTimeElapsed:Math.round(o.position*1000)});check();}const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
+       if(/"PLAYER_STATE_PLAY"/.test(v)){focusAt=Date.now();if(!seenPlaying)trace('OAP_PLAYING');seenPlaying=true;if(!seeked&&Number.isFinite(o.position)&&o.position>0){seeked=true;await call(mp,'setTime',{newTimeElapsed:Math.round(o.position*1000)});check();}const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
        else if((focusAt=0,clock=null,seenPlaying)&&/PLAYER_STATE_(STOP|END|IDLE)/.test(v)){stopped=true;reason='ended';}
        else if(!seenPlaying&&!retried&&Date.now()-started>=2000){retried=true;await button('PLAY');}
        else if(!seenPlaying&&Date.now()-started>10000){stopped=true;reason='audio-start-timeout';}

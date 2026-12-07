@@ -72,7 +72,7 @@ function start(o){
   }
   return {reason:why};
  })();
- return {done,stop,position,duration,phase:()=>phase,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+ return {done,stop,position,duration,phase:()=>phase,progress:()=>audio&&typeof audio.progress==='function'?audio.progress():null,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>!!(frameReady&&displayAllowed()&&picture&&picture.draw(cv,r))};
 }
 module.exports={start:start};

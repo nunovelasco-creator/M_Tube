@@ -9,10 +9,10 @@ function transport(status,headers,send){
 const tick=()=>new Promise(r=>setImmediate(r));
 async function run(){
  const file=path.join(root,'media'),chunk=Buffer.alloc(1024*1024,23),length=20*chunk.length;
- let response;
- const h=start({url:'https://fixture.invalid/media',file,bytes:length,allowed:()=>true,transport:transport(200,{'content-type':'audio/mp4','content-length':String(length)},r=>{response=r;})});
+ let response;const updates=[];
+ const h=start({url:'https://fixture.invalid/media',file,bytes:length,onProgress:p=>updates.push(p),allowed:()=>true,transport:transport(200,{'content-type':'audio/mp4','content-length':String(length)},r=>{response=r;})});
  await tick();for(let i=0;i<20;i++){response.emit('data',chunk);assert.equal(fs.statSync(file).size,(i+1)*chunk.length);}
- response.emit('end');assert.deepStrictEqual(await h.promise,{bytes:length});fs.unlinkSync(file);
+ assert.equal(h.progress().received,length);assert.equal(h.progress().percent,100);response.emit('end');assert.deepStrictEqual(await h.promise,{bytes:length});assert.equal(updates[updates.length-1].percent,100);fs.unlinkSync(file);
  for(const [status,header,body] of [[403,{},null],[200,{'content-type':'audio/mp4','content-length':'5'},Buffer.alloc(4)],[200,{'content-type':'text/html'},null],[200,{'content-type':'audio/mp4','content-length':String(MAX_BYTES+1)},null]]){
   const q=start({url:'https://fixture.invalid/media',file,allowed:()=>true,transport:transport(status,header,r=>{if(body)r.emit('data',body);r.emit('end');})});
   await assert.rejects(q.promise);assert(!fs.existsSync(file));

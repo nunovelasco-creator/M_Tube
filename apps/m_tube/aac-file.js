@@ -100,12 +100,16 @@ function tagFile(file,stagedTags,values){
 function start(o){
  if(o.allowed()!==true||typeof o.open!=='function')throw Error('Audio unavailable');
  const dir=fs.mkdtempSync(path.join(o.root,'aac-session-')),file=path.join(dir,'track.m4a'),stagedTags=path.join(dir,'metadata.m4a');
- let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null;
+ let stopped=false,request=null,handle=null,relay=null,proc=null,reason='stopped',duration=null,stage='transfer',stats=null;
+ function update(next,p){stage=next;if(p)stats=p;if(o.onProgress)try{o.onProgress();}catch(e){}}
+ function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
+ function progress(){return Object.assign({},stats||{received:0,total:null,percent:null,bytesPerSecond:0},{stage:stage});}
  const allowed=()=>!stopped&&o.allowed()===true;
  function stop(r){if(stopped)return;stopped=true;reason=r||'stopped';if(request)request.cancel();if(relay)relay.stop();if(proc){try{proc.kill('SIGKILL');}catch(e){}}if(handle)handle.stop(reason);}
  const done=(async()=>{
   try{
    if(o.muxed){
+    update('remux');trace('AAC_REMUX_START');
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
     const remote=require('./media-relay');
     relay=remote.start({url:o.url,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
@@ -115,23 +119,23 @@ function start(o){
     });
     relay.stop();relay=null;
     if(fs.statSync(file).size>=64*1024*1024)throw Error('audio-storage-limit');
-    duration=infoFile(file).seconds;
+    update('validate');trace('AAC_VALIDATE_START');duration=infoFile(file).seconds;
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log});
+    request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update('transfer',p)});
     await request.promise;request=null;
-    if(!allowed())return {reason:reason};duration=infoFile(file).seconds;
+    if(!allowed())return {reason:reason};update('validate');trace('AAC_VALIDATE_START');duration=infoFile(file).seconds;
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }
    if(!allowed())return {reason:reason};
-   if(o.log)o.log('AAC_READY','INFO');
+   trace('AAC_READY');update('oap');trace('OAP_OPEN_START');
    handle=o.open({root:dir,file:file,allowed:allowed,audioOnly:f=>f===file&&allowed(),position:o.position});
    if(stopped)handle.stop(reason);return await handle.done;
-  }catch(e){return {reason:stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&['audio-network-timeout','audio-transfer-deadline','audio-storage-limit','audio-converter-unavailable'].includes(e.message)?e.message:o.muxed?'audio-remux-failed':'audio-source-error'};}
+  }catch(e){const code=stopped?reason:relay&&relay.failure()?'audio-'+relay.failure():e&&/^HTTP_[345]\d\d$/.test(e.code||'')?'audio-http-'+e.code.slice(5):e&&/^audio-[a-z-]{1,48}$/.test(e.message||'')?e.message:stage==='validate'?'audio-aac-invalid':stage==='oap'?'audio-oap-open-failed':o.muxed?'audio-remux-failed':'audio-transfer-io';if(!stopped)trace(code,'ERROR');return {reason:code};}
   finally{if(relay)relay.stop();for(const f of [file,stagedTags])try{fs.unlinkSync(f);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}}
  })();
- return {done:done,stop:stop,ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
+ return {done:done,stop:stop,progress:progress,phase:()=>handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }
 module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe,tagFile:tagFile};

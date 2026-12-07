@@ -22,7 +22,7 @@ async function run(){
   });return req;
  }};
  const e=engine.create({bench:true,binary:path.resolve('local-bube-host/m-tube-ytplay'),root,tempRoot:root,shmRoot:root,
-  dependencies:{python:'/usr/bin/python3',ffmpeg:'/usr/bin/ffmpeg',qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
+  dependencies:{python:cp.execFileSync('which',['python3'],{encoding:'utf8'}).trim(),ffmpeg:cp.execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim(),qjs:'/usr/bin/true',ydl:clip,ca:clip},transport,
   resolve(media,kind,opts){resolves++;assert.equal(media,id);assert.equal(kind,'av');assert(opts.allowed());return {promise:Promise.resolve({id,url:video,audioUrl:audio,height:180,width:320,fps:25,duration:5}),cancel(){}};}});
  try{
   assert(e.available());h=await e.open({id,allowed:()=>active,quality:720,videoCacheFrames:'36'});assert.equal(h.source.audioUrl,audio);assert.equal(resolves,1);

@@ -137,7 +137,7 @@ function start(o){
       driftSince=0;if(!stableSince)stableSince=Date.now();
       if(Date.now()-stableSince>=3000)recoveryAttempts=0;
      }else{
-      stableSince=0;if(delta>DRIFT_ENTER||!fresh){if(!driftSince)driftSince=Date.now();}
+      stableSince=0;if(delta>(firstFrame?DRIFT_ENTER:START_DRIFT)||!fresh){if(!driftSince)driftSince=Date.now();}
      }
      const elapsedRecovery=Date.now()-lastSeek;
      const due=!firstFrame?

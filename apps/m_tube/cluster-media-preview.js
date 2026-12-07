@@ -44,8 +44,7 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
    if(m.showArtist&&m.artist)label(m.artist.slice(0,maxChars),tx,y+Math.round(h*.52),Math.max(8,Math.floor(size*.65)),'#bacce0');
    if(m.progress&&h>=27)label('1:15 / 3:00'.slice(0,maxChars),tx,y+Math.round(h*.70),m.hud?Math.max(8,Math.floor(size*.72)):9,m.hud?'#f3f6fb':'#bacce0');
    if(m.progress){const yBar=y+Math.floor(h*.8);
-   cv.fillRect(tx,yBar,available,2,'#587188');
-   cv.fillRect(tx,yBar,Math.round(available*m.ratio),2,'#e34f65');}
+   require('./m-progress').dual(cv,tx,yBar,available,Math.max(2,Math.round(h*.042)),m.ratio,{loaded:8,capacity:12},false,m.progressColor,m.bufferColor);}
   }
  });
 }

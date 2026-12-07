@@ -7,6 +7,25 @@ function id(n){return Number.isInteger(n)&&n>=0&&n<=65535;}
 function rows(reply,keys){if(Array.isArray(reply)&&reply.length<=256)return reply;if(!reply||reply.amError!==undefined&&reply.amError!==0&&reply.amError!=='E_OK')throw Error('bube-audio-route-unavailable');for(const k of keys)if(Array.isArray(reply[k])&&reply[k].length<=256)return reply[k];throw Error('bube-audio-route-unavailable');}
 function avail(r){const a=r.availability;return [1,'A_AVAILABLE'].includes(a&&typeof a==='object'?a.availability:a);}
 function live(r){return ![4,'CS_DISCONNECTED'].includes(r.connectionState);}
+// Read-only preflight under the actual application identity. Never change
+// groups, locks, source availability or the platform's audio arbitration.
+function smartxPreflight(fs,proc){
+ const dir='/run/smartx',lock=dir+'/smartx_CarLifeMedia_CF_48_STEREO_p.lock';
+ try{
+  const d=fs.lstatSync(dir);
+  if(!d.isDirectory())return 'PCM_SMARTX_DIRECTORY_INVALID';
+  const gids=typeof proc.getgroups==='function'?proc.getgroups():[];
+  const gid=typeof proc.getegid==='function'?proc.getegid():null;
+  if(gid!==d.gid&&!gids.includes(d.gid))return 'PCM_SMARTX_GROUP_MISSING';
+  fs.accessSync(dir,fs.constants.X_OK);
+ }catch(e){return 'PCM_SMARTX_DIRECTORY_INACCESSIBLE';}
+ try{
+  const st=fs.lstatSync(lock);
+  if(!st.isFile()||st.nlink!==1||(st.mode&0o777)!==0o660)return 'PCM_CARLIFE_LOCK_MODE';
+  fs.accessSync(lock,fs.constants.R_OK|fs.constants.W_OK);
+ }catch(e){return e&&e.code==='ENOENT'?'PCM_CARLIFE_LOCK_MISSING':'PCM_CARLIFE_LOCK_ACCESS';}
+ return null;
+}
 function create(o){
  if(!o||(o.qualified!==true&&o.experimental!==true)||typeof o.permitted!=='function'||!o.sig||typeof o.sig.proxy!=='function'||typeof o.sig.call!=='function')return null;
  let busy=false;
@@ -17,7 +36,7 @@ function create(o){
   const trace=c=>{if(typeof spec.log==='function')try{spec.log(c);}catch(e){}};
   if(o.experimental===true){
    // Do not create, repair or change a shared SmartX lock.
-   try{const fs=require('fs'),f='/run/smartx/smartx_CarLifeMedia_CF_48_STEREO_p.lock',st=fs.lstatSync(f);if(!st.isFile()||st.nlink!==1||(st.mode&0o777)!==0o660)throw Error('lock');fs.accessSync(f,fs.constants.R_OK|fs.constants.W_OK);}catch(e){trace('PCM_CARLIFE_LOCK_UNQUALIFIED');throw Error('bube-audio-route-unavailable');}
+   const issue=smartxPreflight(require('fs'),process);if(issue){trace(issue);trace('PCM_CARLIFE_LOCK_UNQUALIFIED');throw Error('bube-audio-route-unavailable');}
   }
   busy=true;let p,src,dst,conn=null,timer=null,stamp=0,closed=false,checking=false,lost=false,cleanup;
   const call=(m,a)=>o.sig.call(p,m,a||{},2000);
@@ -54,4 +73,4 @@ function create(o){
  }
  return {verified:true,experimental:o.experimental===true,acquire};
 }
-module.exports={create,DEVICE};
+module.exports={create,DEVICE,smartxPreflight};

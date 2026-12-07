@@ -85,7 +85,9 @@ function start(o){
   try{writes++;fs.write(fd,block,0,block.length,null,written);}catch(e){writing=false;finish(fault('audio-write-failed'));}
  }
  watch=setInterval(()=>{if(!allowed())finish(fault('audio-cancelled'));},100);
- deadline=setTimeout(()=>finish(fault('audio-transfer-deadline')),300000);activity();
+ // A slow but active download may finish during progressive OAP playback.
+ // Retain the independent 30-second idle timeout and storage bounds.
+ deadline=setTimeout(()=>finish(fault('audio-transfer-deadline')),900000);activity();
  try{
   const headers={Accept:'audio/mp4, audio/x-m4a','Accept-Encoding':'identity'};
   const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;

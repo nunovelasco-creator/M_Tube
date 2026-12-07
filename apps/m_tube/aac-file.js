@@ -166,15 +166,18 @@ function start(o){
      const head=require('./oap-aac-head');
      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      let previous=0,attempts=0,headInfo=null,headFailure=null;
-     while(allowed()&&!transferResult&&attempts<8){
+     const headCap=2*1024*1024,headStep=65536;
+     while(allowed()&&!transferResult&&attempts<headCap/headStep){
       const p=request.progress();
-      if(p.received>=65536&&p.received-previous>=65536){
-       previous=p.received;attempts++;
-       headControl=head.build({file,output:headFile,committed:p.received,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
+      const committed=Math.min(headCap,p.received);
+      if(committed>=headStep&&committed-previous>=headStep){
+       previous=committed;attempts++;
+       headControl=head.build({file,output:headFile,committed:committed,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
        try{headInfo=await headControl.promise;}catch(e){headFailure=e&&e.message==='audio-head-unsupported'?'OAP_HEAD_FORMAT_FALLBACK':'OAP_HEAD_VALIDATION_FALLBACK';break;}
        finally{headControl=null;}
        if(headInfo&&headInfo.seconds>=8&&headInfo.seconds<o.sourceDuration-3&&!transferResult)break;
        headInfo=null;try{fs.unlinkSync(headFile);}catch(e){}
+       if(committed===headCap)break;
       }
       await sleep(250);
      }

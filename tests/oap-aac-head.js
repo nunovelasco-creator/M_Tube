@@ -23,11 +23,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   for(let n=0;n<100&&opened.length===0;n++)await sleep(50);
   assert.equal(opened.length,1);assert(opened[0].file.endsWith('head.m4a'));assert(!finishedTransfer);
-  for(let p=end;p<data.length;p+=65536)response.emit('data',data.subarray(p,p+65536));
-  finishedTransfer=true;response.emit('end');
+  const partial=Math.min(data.length-65536,end+262144);
+  for(let p=end;p<partial;p+=65536)response.emit('data',data.subarray(p,Math.min(partial,p+65536)));
   for(let n=0;n<160&&opened.length<2;n++)await sleep(50);
-  assert.equal(opened.length,2);assert(opened[1].file.endsWith('track.m4a'));assert(opened[1].position>=1);assert.equal(requests,1);
-  assert(logs.includes('OAP_HEAD_SWITCH'));assert(logs.includes('OAP_HEAD_READY'));assert(!logs.includes('OAP_HEAD_DISABLED'));
+  assert.equal(opened.length,2,'a longer validated head must open before transfer completes');assert(opened[1].file.endsWith('head-next.m4a'));assert(opened[1].seconds>=opened[0].seconds+8);assert(opened[1].position>=1);assert(!finishedTransfer);assert.equal(requests,1);
+  for(let p=partial;p<data.length;p+=65536)response.emit('data',data.subarray(p,p+65536));
+  finishedTransfer=true;response.emit('end');
+  for(let n=0;n<160&&opened.length<3;n++)await sleep(50);
+  assert.equal(opened.length,3);assert(opened[2].file.endsWith('track.m4a'));assert(opened[2].position>=1);assert.equal(requests,1);
+  assert(logs.includes('OAP_HEAD_EXTEND'));assert(logs.some(c=>c.startsWith('OAP_HEAD_EXTENDED_S_')));assert(logs.includes('OAP_HEAD_SWITCH'));assert(logs.includes('OAP_HEAD_READY'));assert(!logs.includes('OAP_HEAD_DISABLED'));
   console.log('OAP progressive candidate: validated initial AAC before complete download, one transfer, position-preserving full-file handoff; simulated native player.');
  }finally{session.stop('test');await session.done;}
  }finally{fs.rmSync(root,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

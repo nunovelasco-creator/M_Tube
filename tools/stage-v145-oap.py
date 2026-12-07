@@ -36,7 +36,7 @@ with tarfile.open(out/'m-tube-player@0.1.10.tgz') as t:
 entry=next(x for x in c['components'] if x['id']=='m_tube')
 gate=os.environ.get('MTUBE_GATE_RESULT','av: NOT_RUN UNKNOWN; audio: NOT_RUN UNKNOWN')
 assert re.fullmatch(r'av: [A-Z_0-9]+ [A-Z_0-9]+; audio: [A-Z_0-9]+ [A-Z_0-9]+',gate)
-entry.update(version='1.4.5',title='M_Tube V1.4.5',description='Read-only SmartX access diagnostics and bounded progressive OAP improvements. No new PCM service; physical validation pending. Test parked only. Source metadata test: '+gate,artifact=art(name))
+entry.update(version='1.4.5',title='M_Tube V1.4.5',description='Read-only SmartX access diagnostics, rolling validated OAP AAC prefixes, wheel focus refresh and touch search. No new PCM service; physical validation pending. Test parked only. Source metadata test: '+gate,artifact=art(name))
 shutil.copyfile(root/'apps/m_tube/icon.png',out/'m_tube.png')
 assert entry['iconSha256']==sha(out/'m_tube.png')
 for x in c['components']:assert x['artifact']==art(x['artifact']['name'])

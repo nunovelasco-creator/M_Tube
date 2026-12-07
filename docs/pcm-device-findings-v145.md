@@ -5,3 +5,5 @@ V1.4.5 preserves exact Player 0.1.10 and adds read-only preflight reason codes, 
 
 ## Required vehicle acceptance
 Audio must work with Android Auto and CarPlay disconnected and Bube absent. OAP is the native independent route; experimental PCM is not physically qualified. Wheel next/previous must operate only the owned media session; revalidate actual focus instead of treating a stale timestamp as a route denial. Search touch and iDrive must launch native keyboard, recent searches remain separately accessible. Foreground-only renderer must remain stable; preserve OEM popup/back/status priority. No privileged audio changes.
+
+Progressive OAP now attempts rolling immutable validated prefixes up to the existing 2 MiB head bound, using one transfer. Handoffs seek to the observed native clock and may have audible gaps. This does not change remote transfer speed, create a PCM grant, or guarantee continuous playback beyond the bound. Logs record first prefix readiness and extension duration. Synthetic fragmented AAC fixture exercises initial head, extended head, then complete file.

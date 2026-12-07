@@ -1,7 +1,7 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.4.5 — Explicit SmartX permission diagnostics, expanded bounded AAC head probing and slow-transfer allowance; native OAP playback with optional experimental fragmented AAC head. Optional experimental CarLife PCM for video sessions, OAP fallback; vehicle validation pending.",
+  "description": "M_Tube V1.4.5 — Explicit SmartX permission diagnostics, rolling bounded AAC prefixes and slow-transfer allowance; native OAP playback with optional experimental fragmented AAC head. Optional experimental CarLife PCM for video sessions, OAP fallback; vehicle validation pending.",
   "version": "1.4.5",
   "vendor": "custom",
   "loggingId": "OATH",

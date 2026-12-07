@@ -6,7 +6,7 @@ const categories=[
  ['display','Ecrã e tema','Display & theme'],['language','Idioma e região','Language & region'],
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
  ['music','Música','Music'],['focus','Feeds e concentração','Feeds & focus'],
- ['home','Página inicial','Home page'],['integrations','Integrações','Integrations'],
+ ['home','Página inicial e feeds','Home & feeds'],['integrations','Integrações','Integrations'],
  ['sidebar','Botões laterais','Sidebar buttons'],['logs','Logs técnicos','Technical logs'],['clusterMedia','DKOMBI e HUD','Cluster & HUD'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
 ];
 
@@ -847,6 +847,8 @@ rows.sidebar=[
 rows.display=rows.display.filter(r=>r[0]!=='musicTab');
 rows.logs=[];
 rows.google=[['googleStatus','Estado da conta','Account status',null,null,'googleAccount'],['googleSignIn','Iniciar sessão Google','Sign in with Google',null,null,'googleAccount'],['googleSignOut','Terminar sessão / cancelar','Sign out / cancel',null,null,'googleAccount']];
+// Consolidate home and feed controls without changing persisted preference keys.
+rows.home=rows.home.concat(rows.focus);rows.focus=[];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}

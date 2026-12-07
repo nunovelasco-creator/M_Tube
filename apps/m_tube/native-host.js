@@ -59,9 +59,11 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();displayPriority.sync();}}
  }
  const googleAccount=require('./google-account').create({dir:ctx.dataDir,change:dirty});
- const app=appModel.createApplication({dir:ctx.dataDir,googleAccount:googleAccount,musicFocusPort:musicFocusPort,inspectAudio:()=>require('./audio-route-diagnostics').scan(sig,{pcm:true}),capabilities:{googleAccount:true,audioRoutes:!!(sig&&typeof sig.proxy==='function'&&typeof sig.call==='function'),region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>{release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);},close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
+ const app=appModel.createApplication({dir:ctx.dataDir,googleAccount:googleAccount,musicFocusPort:musicFocusPort,inspectAudio:()=>require('./audio-route-diagnostics').scan(sig,{pcm:true}),capabilities:{googleAccount:true,audioRoutes:!!(sig&&typeof sig.proxy==='function'&&typeof sig.call==='function'),region:true,audioProbe:true,mguDiagnostics:true,videoQuality:nativePresentation.verified,clusterMedia:!!cluster},clusterController:cluster&&cluster.controller,diagnostics:()=>require('./mgu-readiness').report({ctx:ctx,displayPort:presentationPort,clusterPorts:clusterPorts}),logError:logError,record:record,dropImage:dropImage,openAudio:openAudio,nativePresentation:nativePresentation,search:searchSource,spell:openKeyboard,cancelSpell:cancelKeyboard,loadThumbnails:images.load,drawThumbnail:images.draw,redraw:dirty,closePage:()=>closePageOnce(),close:()=>{closed=true;cancelKeyboard();artwork.clear();images.close();release();return Promise.all([wheel.stop(),ui.close&&ui.close('MAIN')]);}});
  const wheel=wheelInput.create({signals:sig,log:ctx.log,event:v=>app.wheel(v),reset:()=>app.resetWheel()});
  if(cluster)cluster.start(app);
+ let closeRequest=null;
+ function closePageOnce(){if(closeRequest)return closeRequest;release();Promise.resolve().then(()=>wheel.stop()).catch(logError);closeRequest=(async()=>{if(typeof ui.close!=='function')throw Error('close unavailable');for(let i=0;i<3;i++){try{await ui.close('MAIN');}catch(e){if(i===2)throw e;logError(e);}if(!isVisible())return true;await new Promise(r=>setTimeout(r,150));if(!isVisible())return true;}throw Error('MAIN still visible after close');})().then(v=>{closeRequest=null;return v;},e=>{closeRequest=null;throw e;});return closeRequest;}
  function focused(){try{return !closed&&!panic&&!keyboard&&app.visible()&&isVisible()&&ui.hasFocus('MAIN')===true;}catch(e){return false;}}
  function release(){if(controllerOn){controllerOn=false;try{ctx.controller.grab(false);}catch(e){}}position=null;pressed=false;deflection=null;}
  function kitOwns(){const d=ctx.display;return !!(d&&typeof d.own==='function'&&d.own());}
@@ -76,7 +78,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   if(Number.isInteger(n)&&n>=0&&n<=65535){if(position!==null){const delta=((n-position+32768)&65535)-32768;if(delta&&Math.abs(delta)<=64)app.move(delta>0?1:-1);}position=n;}
   const down=Number(p)===1||Number(p)===2||p==='DREHGEBER_KURZ_GEDRUECKT'||p==='DREHGEBER_LANG_GEDRUECKT';if(down&&!pressed)app.confirm();pressed=down;
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
-  if(dir&&dir!==deflection)app.move(dir==='S'||dir==='E'?1:-1);deflection=dir||null;
+  if(dir&&dir!==deflection)app.move(dir);deflection=dir||null;
  });
  function visibility(on){visible=on;if(on){if(keyboard)return;app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
@@ -98,7 +100,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  if(drawn===revision&&!keepAlive)return;
  drawn=revision;paintedAt=Date.now();
  const cv=ctx.canvas(screen.width,screen.height).clear('#101216');
- const targets=app.draw(cv);
+ const targets=app.draw(cv);cv.pageController=(step,current)=>app.controller(step,current);
  if(typeof cv.target==='function')targets.forEach(t=>cv.target(t.x,t.y,t.w,t.h,()=>{if(canSelect())return app.activate(t.id);},t.id,10));
  return ui.image('MAIN_GFX',cv);});
  return app;

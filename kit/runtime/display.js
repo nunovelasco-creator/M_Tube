@@ -377,6 +377,11 @@ class Display {
             if (tilt === 'W') this._sheetResult(() => this.sheet.back());
             return;
         }
+        if (this.pageController && this.active() && (tilt || d)) {
+            const current = this.focusKey && this.focusKey.indexOf('tgt:') === 0 ? this.focusKey.slice(4) : null;
+            const next = this.pageController(tilt || d, current);
+            if (next) { const target = this._ring().find(p => p.k === 'tgt:' + next); if (target) { this._focus(target); this._repaint(); } return; }
+        }
         // pushed up / down / left / right: the nearest place that way; left with nothing there goes back (leaves the app)
         if (tilt) {
             const to = this._toward(tilt, here);
@@ -700,6 +705,7 @@ class Display {
         r.reset();
         r.tabRects = null;
         r.preferredPageTarget = null;
+        r.pageController = null;
         // full-screen layout: G.frame hands its tabs to the header instead of drawing them
         r.chrome = this.active() && this.place.full && this.screen.chrome !== false ? { tabs: null } : null;
         // where the frame lands on screen (apps that draw some parts in screen pixels, r.xf)
@@ -720,6 +726,7 @@ class Display {
         else if (r.tabInfo) this.tabInfo = r.tabInfo;
         if (!this.sheet) {
             this.pageTargets = r.targets || [];
+            this.pageController = typeof r.pageController === 'function' ? r.pageController : null;
             this.pageScroll = r.scroll && typeof r.scroll === 'object' ? r.scroll : !!r.scroll;
             if (r.own && r.preferredPageTarget && this.active() &&
                 this.pageTargets.some((target) => target.key === r.preferredPageTarget)) this._focus({ k: 'tgt:' + r.preferredPageTarget });

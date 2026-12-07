@@ -125,8 +125,9 @@ function createApplication(o){
   const stopped=media.stop('power');
   function closePage(){if(o.closePage)return o.closePage();}
   const page=Promise.resolve().then(closePage);
-  const completion=Promise.all([page,stopped]).then(()=>musicFocus.release()).then(()=>true);
-  closingPage=completion.then(v=>{closingPage=null;return v;},e=>{closingPage=null;if(!closed){error='close-page-error';show();}if(o.logError)o.logError(e);return false;});
+  const report=e=>{if(o.logError)o.logError(e);};
+  const cleanup=Promise.resolve(stopped).catch(report).then(()=>musicFocus.release()).catch(report);
+  closingPage=Promise.all([page.then(()=>true,e=>{report(e);return false;}),cleanup]).then(v=>{closingPage=null;if(!v[0]&&!closed){error='close-page-error';change();}return v[0];});
   return closingPage;
  }
  let shuttingDown;
@@ -143,6 +144,6 @@ function createApplication(o){
   return shuttingDown;
  }
  function draw(cv){videoDrawn=false;try{return renderer.draw(cv,data());}finally{if(!videoDrawn)media.unpresentVideo();}}
- return {log:log,inspectAudio:inspectAudio,draw:draw,hit:renderer.hit,activate:id=>{const a=renderer.activate(id);if(a)change();return a;},tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,restoreVideo:media.restoreVideo,videoFocusLost:media.videoFocusLost,shutdown:shutdown,wheel:controls.event,resetWheel:controls.reset,refreshCluster:refreshCluster,stopHudAlignment:stopHudAlignment,data:data,powerOff:powerOff,visible:()=>visible,fullScreen:renderer.fullScreen};
+ return {log:log,inspectAudio:inspectAudio,draw:draw,hit:renderer.hit,activate:id=>{const a=renderer.activate(id);if(a)change();return a;},tap:(x,y)=>{const a=renderer.tap(x,y);if(a)change();return a;},move:d=>{renderer.move(d);change();},controller:(d,current)=>{const id=renderer.controller(d,current);if(id)change();return id;},confirm:()=>{const a=renderer.confirm();if(a)change();return a;},search:search,searchQuery:searchQuery,choose:choose,audio:audio,toggleFavorite:toggleFavorite,toggleLater:toggleLater,createPlaylist:createPlaylist,togglePlaylist:togglePlaylist,setPreference:setPreference,hide:hide,show:show,restoreVideo:media.restoreVideo,videoFocusLost:media.videoFocusLost,shutdown:shutdown,wheel:controls.event,resetWheel:controls.reset,refreshCluster:refreshCluster,stopHudAlignment:stopHudAlignment,data:data,powerOff:powerOff,visible:()=>visible,fullScreen:renderer.fullScreen};
 }
 module.exports={createApplication:createApplication};

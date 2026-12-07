@@ -1,5 +1,5 @@
 'use strict';
-const rail=['home','subscriptions','music','library','favorites','resume','settings'];
+const rail=['home','subscriptions','music','library','favorites','resume','history','settings'];
 const library=['history','later','favorites','downloads'];
 const routes=rail.concat(library,['search','playlists','playlist','details','player']);
 function createNavigation(){

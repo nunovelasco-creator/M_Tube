@@ -78,6 +78,7 @@ jobs:
           node tests/window-and-fullscreen.js
           node tests/settings-design.js
           node tests/user-requirements.js
+          node tests/search-grid-navigation.js
       - name: Stage both versioned packages and verify their hashes
         env:
           MTUBE_GATE_RESULT: ${{ steps.gate.outputs.result }}

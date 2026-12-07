@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('path'),base=path.resolve('dist/m_tube/source/javascript'),req=n=>require(path.join(base,n));
+(async()=>{
+ let resolveOpen,end,clock=null,cache={kind:'video',loaded:6,capacity:12};
+ const h={done:new Promise(r=>end=r),stop:r=>end({reason:r}),position:()=>clock,clusterPosition:()=>clock,duration:()=>120,progress:()=>({cache}),ownsAudioFocus:()=>clock!==null};
+ const s=req('session').createSession({openAudio:()=>new Promise(r=>resolveOpen=r)});
+ const item={id:'DemoVideo01',title:'New selection',seconds:120};
+ const p=s.play([item],item.id,'audio');let snap=s.clusterSnapshot();assert.equal(snap.item.id,item.id);assert.equal(snap.position,0);assert.equal(snap.actualState,'opening');
+ await new Promise(r=>setImmediate(r));resolveOpen(h);await p;
+ clock=7;snap=s.clusterSnapshot();assert.equal(snap.position,7);assert.equal(snap.cache.loaded,6);clock=null;assert.equal(s.clusterSnapshot().position,7);
+ end({reason:'ended'});await new Promise(r=>setImmediate(r));assert.equal(s.clusterSnapshot().item.id,item.id);await s.shutdown();assert.equal(s.clusterSnapshot().item,null);
+ const model=req('settings-model'),palette=req('media-palette'),prefs=model.values({clusterMediaDestination:'both',progressColor:'green',bufferColor:'amber',mediaTextColor:'ice'});
+ assert.equal(prefs.progressColor,'green');const card=req('cluster-media').content(prefs,'hud',{state:'playing',item,position:30,cache});
+ assert.equal(card.textColor,'ice');assert.equal(card.cache.loaded,6);
+ const ops=[];req('m-progress').dual({fillRect:(...a)=>ops.push(a)},0,0,100,6,.25,cache,false,'green','amber');
+ assert(ops.some(a=>a[4]===palette.hex('green')&&a[1]===0));assert(ops.some(a=>a[4]===palette.hex('amber')&&a[1]>6));
+ const native=req('bube-status-contract').status({id:item.id,state:'playing',buffered:.2,fps:30,cacheFrames:24},item.id);
+ assert.deepEqual(native.cache,{kind:'video',loaded:6,capacity:24});
+ const nav=req('navigation').createNavigation(),ui=req('screen').createScreen({navigation:nav,setPreference:(k,v)=>{prefs[k]=v;},search(){},shutdown(){}});
+ const cv={fillRect(){},roundRect(){},text(){},line(){},quad(){}};const paint=()=>ui.draw(cv,{prefs,capabilities:{videoQuality:true}});
+ nav.open('settings');paint();ui.activate('settings-display');paint();assert(ui.activate('option-mediaPalette'));let targets=paint();assert(targets.some(t=>t.id==='palette-bufferColor-amber'));assert(ui.activate('palette-progressColor-red'));assert.equal(prefs.progressColor,'red');ui.activate('palette-close');paint();assert(ui.activate('option-backgroundStyle'));targets=paint();assert(targets.some(t=>t.id==='wall-next'));ui.activate('wall-next');assert(paint().some(t=>t.id==='background-obsidian'));ui.close();
+ console.log('Selection before audio, stable metadata, real cache, configurable independent colors and wallpaper pagination passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

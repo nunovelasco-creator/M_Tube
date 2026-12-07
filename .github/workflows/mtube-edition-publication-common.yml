@@ -1,0 +1,136 @@
+name: Shared edition publication implementation
+on:
+  workflow_call:
+    inputs:
+      edition:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+      EDITION: ${{ inputs.edition }}
+      PUBLISH: ${{ inputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 296a80ce03ce54c0bae279e0b9afe36964618a49
+          persist-credentials: false
+      - name: Verify the exact qualified package artifact
+        run: |
+          gh api repos/$GH_REPO/actions/runs/47944766235 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GH_REPO/actions/artifacts/16116367345 > "$RUNNER_TEMP/artifact.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifact.json" <<'PY'
+          import json,sys
+          r,a=[json.load(open(p)) for p in sys.argv[1:]]
+          assert r['conclusion']=='success' and r['head_sha']=='8110eb4a6335db6083d157454df60337ed33c5f4'
+          assert a['workflow_run']['id']==r['id'] and not a['expired']
+          assert a['digest']=='sha256:169ef7c3b846e91227d9658adfcb35bf968acfb0413e9e57f8fb32d3d6ebffeb'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47944766235
+          name: m-tube-v161-v16g-player-v12-candidate-not-store
+          path: candidate
+      - name: Stage selected edition and preserve current catalogue
+        run: |
+          set -eu
+          mkdir previous
+          gh release download catalog --pattern catalog.json --dir previous
+          if [ "$EDITION" = google ] && [ "$PUBLISH" != true ] && ! python3 -c 'import json,sys;sys.exit(0 if any(x["id"]=="m_tube" and x["version"]=="1.6.1" for x in json.load(open("previous/catalog.json"))["components"]) else 1)'; then
+            python3 tools/stage-single-store-v161.py candidate previous simulated-standard standard
+            python3 tools/stage-single-store-v161.py candidate simulated-standard staged google
+            echo 'Dry run only: Google addition simulated after standard V1.6.1. Real publication requires standard first.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 tools/stage-single-store-v161.py candidate previous staged "$EDITION"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-${{ inputs.edition }}-catalogue
+          path: staged/
+          if-no-files-found: error
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real audio and video metadata validation
+        run: |
+          set -o pipefail
+          python3 tests/resolver-real.py --player staged/m-tube-player@1.2.0.tgz --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
+  publish:
+    needs: package
+    if: inputs.publish == true && needs.package.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+      EDITION: ${{ inputs.edition }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-${{ inputs.edition }}-catalogue
+          path: staged
+      - name: Verify current catalogue unchanged and upload selected edition
+        run: |
+          set -eu
+          mkdir served
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog-before-v161.json served/catalog.json
+          backup="catalog-before-v161-$EDITION.json"
+          cp staged/catalog-before-v161.json "staged/$backup"
+          if [ "$EDITION" = standard ]; then
+            names="m_tube@1.6.1.tgz m_tube.png m-tube-player@1.2.0.tgz player-1.2-source.tar.gz m-tube-pcm-source-0.1.10.tar.gz"
+          else
+            names="m_tube_g@1.6.1.tgz m_tube_g.png"
+          fi
+          for name in $names "$backup"; do
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload catalog "staged/$name"
+            fi
+            gh release download catalog --pattern "$name" --dir served
+            cmp "staged/$name" "served/$name"
+          done
+          # Every referenced component and icon must be present, including the other edition.
+          python3 - <<'PY' > "$RUNNER_TEMP/references.txt"
+          import json
+          c=json.load(open('staged/catalog.json'))
+          for x in c['components']:
+              print(x['artifact']['name'])
+              if x.get('icon'): print(x['icon'])
+          PY
+          while IFS= read -r name; do
+            test -f "served/$name" || gh release download catalog --pattern "$name" --dir served
+          done < "$RUNNER_TEMP/references.txt"
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('served');c=json.load(open('staged/catalog.json'))
+          for x in c['components']:
+              a=x['artifact'];f=p/a['name']
+              assert f.stat().st_size==a['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==a['sha256']
+              if x.get('icon'):assert hashlib.sha256((p/x['icon']).read_bytes()).hexdigest()==x['iconSha256']
+          PY
+          title="$(python3 -c 'import json; c=json.load(open("staged/catalog.json")); print("M_Tube V1.6.1 + V1.6.G — Store catalogue" if any(x["id"]=="m_tube_g" for x in c["components"]) else "M_Tube V1.6.1 — Store catalogue")')"
+          printf '%s\n' "$title" 'Shared Player 1.2.0; automated qualification and source metadata test passed; physical MGU validation pending. Test video parked only.' 'Google edition, if present, is experimental: private OAuth provisioning required; live login and persistent session not qualified.' 'Exact qualified source: https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4' > staged/READ-ME-FIRST.txt
+          gh release upload catalog staged/READ-ME-FIRST.txt --clobber
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          gh release edit catalog --title "$title" --notes-file staged/READ-ME-FIRST.txt
+          gh release view catalog --json url,assets

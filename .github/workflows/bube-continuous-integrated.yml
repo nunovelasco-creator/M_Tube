@@ -1,7 +1,7 @@
 name: Bube continuous candidate integrated entry
 on:
   push:
-    branches: [integration/oap-progress-v145]
+    branches: [integration/fast-aac-v146]
 permissions:
   contents: read
 jobs:
@@ -38,9 +38,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,tarfile,pathlib
-          with tarfile.open('dist/m_tube@1.4.5.tgz') as t:
+          with tarfile.open('dist/m_tube@1.4.6.tgz') as t:
               m=json.load(t.extractfile('package/package.json'))
-              assert m['version']=='1.4.5' and m['license']=='GPL-3.0-only'
+              assert m['version']=='1.4.6' and m['license']=='GPL-3.0-only'
               for n in ('LICENSE','LICENSE-AppKit','NOTICE.md'):
                   assert t.extractfile('package/'+n).read()==pathlib.Path(n).read_bytes()
           print('Offline package licence metadata and bundled notices verified.')
@@ -57,6 +57,6 @@ jobs:
       - run: python3 tools/build-bube-target.py --continuous --qualification-target
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v145-carlife-qualification-only
+          name: m-tube-v146-carlife-qualification-only
           path: local-bube-qualification-target/
           if-no-files-found: error

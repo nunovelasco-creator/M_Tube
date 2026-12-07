@@ -3,7 +3,7 @@
 // No external data references, fragmented movies, or video tracks are accepted.
 const fs=require('fs'),path=require('path'),spool=require('./audio-spool');
 const LIMIT=16*1024*1024;
-function parse(b,normalize){
+function parse(b,normalize,committed){
  if(b.length<64||b.length>0x7fffffff)throw Error('Invalid AAC container');
  let count=0;
  function boxes(start,end){
@@ -62,7 +62,55 @@ function parse(b,normalize){
  const stco=offsets[0],n=u32(stco.p+4,stco.end),width=stco.type==='co64'?8:4;
  if((!n&&!(normalize&&fragmented))||n>250000||stco.end-stco.p!==8+n*width)throw Error('Invalid audio chunks');
  for(let i=0;i<n;i++){const p=stco.p+8+i*width,pos=width===8?u32(p,stco.end)*4294967296+u32(p+4,stco.end):u32(p,stco.end);if(!Number.isSafeInteger(pos)||!mdats.some(m=>pos>=m.p&&pos<m.end))throw Error('External chunk offset');}
+ if(committed!==undefined){
+  // Only ordinary fast-start audio, single final mdat, known total length.
+  // Validate all sample extents against declared mdat; calculate the longest
+  // contiguous prefix of complete AAC packets already on disk.
+  const m=mdats[0];
+  if(fragmented||mdats.length!==1||m.end!==b.length||m.p>committed||width!==4||!timescale)throw Error('audio-head-unsupported');
+  if(stbl.some(x=>!['stsd','stts','stsc','stsz','stco','sgpd','sbgp'].includes(x.type)))throw Error('audio-head-unsupported');
+  const sc=one(stbl,'stsc'),sz=one(stbl,'stsz'),ts=one(stbl,'stts');
+  const fixed=u32(sz.p+4,sz.end),samples=u32(sz.p+8,sz.end),runs=u32(sc.p+4,sc.end),times=u32(ts.p+4,ts.end);
+  if(!samples||samples>500000||!runs||runs>n||!times||times>samples||sz.end-sz.p!==12+(fixed?0:4*samples)||sc.end-sc.p!==8+12*runs||ts.end-ts.p!==8+8*times)throw Error('audio-head-unsupported');
+  const layouts=[];
+  for(let i=0;i<runs;i++){
+   const off=sc.p+8+12*i,first=u32(off,sc.end),per=u32(off+4,sc.end),description=u32(off+8,sc.end);
+   if(first<1||first>n||(!i&&first!==1)||(i&&first<=layouts[i-1].first)||!per||per>samples||description!==1)throw Error('audio-head-unsupported');
+   layouts.push({first,per});
+  }
+  let index=0,run=0,complete=0,end=m.p;
+  for(let c=1;c<=n;c++){
+   if(run+1<layouts.length&&c===layouts[run+1].first)run++;
+   let offset=u32(stco.p+8+(c-1)*4,stco.end);
+   if(offset<end||offset<m.p||index+layouts[run].per>samples)throw Error('audio-head-unsupported');
+   for(let j=0;j<layouts[run].per;j++){
+    const len=fixed||u32(sz.p+12+index*4,sz.end);
+    if(!len||len>1024*1024||offset+len>m.end)throw Error('audio-head-unsupported');
+    offset+=len;index++;
+    if(offset<=committed&&complete===index-1)complete++;
+   }
+   end=offset;
+  }
+  if(index!==samples)throw Error('audio-head-unsupported');
+  let sampleCount=0,completeTicks=0;
+  for(let i=0;i<times;i++){
+   const off=ts.p+8+8*i,num=u32(off,ts.end),delta=u32(off+4,ts.end);
+   if(!num||!delta||sampleCount+num>samples||delta>timescale)throw Error('audio-head-unsupported');
+   completeTicks+=Math.max(0,Math.min(num,complete-sampleCount))*delta;
+   sampleCount+=num;
+  }
+  if(sampleCount!==samples||!Number.isSafeInteger(completeTicks))throw Error('audio-head-unsupported');
+  // Leave decoder/read-ahead margin; output is independently revalidated.
+  return {seconds:Math.max(0,completeTicks/timescale-.25),completeSamples:complete};
+ }
  return {channels:channels,rate:rate,bytes:b.length,seconds:seconds};
+}
+function infoPartial(b,total){
+ if(!Buffer.isBuffer(b)||!Number.isSafeInteger(total)||total<=b.length||total>spool.MAX_BYTES)throw Error('audio-head-unsupported');
+ // Header/table reads must be inside committed bytes; virtual length is
+ // solely for checking the final declared mdat and its sample offsets.
+ function check(p,n){if(!Number.isSafeInteger(p)||p<0||p+n>b.length)throw Error('audio-head-unsupported');}
+ return parse({length:total,toString:(enc,p,e)=>{check(p,e-p);return b.toString(enc,p,e);},readUInt32BE:p=>{check(p,4);return b.readUInt32BE(p);},readUInt16BE:p=>{check(p,2);return b.readUInt16BE(p);}},false,b.length);
 }
 function info(b){if(!Buffer.isBuffer(b)||b.length>LIMIT)throw Error('Invalid AAC container');return parse(b);}
 function infoFile(file,normalize){
@@ -160,7 +208,7 @@ function start(o){
     request=spool.start({url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,userAgent:o.userAgent,log:o.log,onProgress:p=>update('transfer',p)});
     let transferResult=null;
     transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
-    // Candidate is deliberately limited to separate clear fragmented AAC at
+    // Candidate accepts separate clear AAC with complete initial metadata at
     // position zero. Other containers or resume requests keep the proven path.
     if(o.progressive===true&&typeof o.ffmpeg==='string'&&Number.isFinite(o.sourceDuration)&&o.sourceDuration>=20&&!(o.position>0)){
      const head=require('./oap-aac-head');
@@ -172,7 +220,7 @@ function start(o){
       const committed=Math.min(headCap,p.received);
       if(committed>=headStep&&committed-previous>=headStep){
        previous=committed;attempts++;
-       headControl=head.build({file,output:headFile,committed:committed,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
+       headControl=head.build({file,output:headFile,committed:committed,total:p.total,validatePartial:infoPartial,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
        try{headInfo=await headControl.promise;}catch(e){headFailure=e&&e.message==='audio-head-unsupported'?'OAP_HEAD_FORMAT_FALLBACK':'OAP_HEAD_VALIDATION_FALLBACK';break;}
        finally{headControl=null;}
        if(headInfo&&headInfo.seconds>=8&&headInfo.seconds<o.sourceDuration-3&&!transferResult)break;
@@ -188,7 +236,7 @@ function start(o){
       if(typeof o.beforePlay==='function'){update('video-buffer');await o.beforePlay();}
       if(!allowed())return {reason};
       if(!transferResult){
-       trace('OAP_HEAD_READY');trace('OAP_HEAD_READY_MS_'+Math.min(999999,Date.now()-startedAt));update('oap');
+       trace('OAP_HEAD_READY');trace('OAP_HEAD_FORMAT_'+(headInfo.prefixFormat||'FMP4'));trace('OAP_HEAD_READY_MS_'+Math.min(999999,Date.now()-startedAt));update('oap');
        handle=o.open({root:dir,file:headFile,allowed,audioOnly:f=>f===headFile&&allowed(),position:0});
        let headResult=null,headPos=0;
        let headDone=Promise.resolve(handle.done).then(r=>(headResult=r||{reason:'audio-head-failed'}),()=>headResult={reason:'audio-head-failed'});
@@ -298,4 +346,4 @@ function start(o){
  })();
  return {done:done,stop:stop,progress:progress,verifyAudioFocus:()=>!handoff&&allowed()&&handle?(handle.verifyAudioFocus?handle.verifyAudioFocus():!!(handle.ownsAudioFocus&&handle.ownsAudioFocus())):false,phase:()=>handoff?'switching':handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()?'playing':'audio',ownsAudioFocus:()=>!!(!handoff&&handle&&handle.ownsAudioFocus&&handle.ownsAudioFocus()),position:()=>!handoff&&handle&&typeof handle.position==='function'?handle.position():null,duration:()=>duration};
 }
-module.exports={info:info,infoFile:infoFile,start:start,startProbe:startProbe,tagFile:tagFile};
+module.exports={info:info,infoFile:infoFile,infoPartial,start:start,startProbe:startProbe,tagFile:tagFile};

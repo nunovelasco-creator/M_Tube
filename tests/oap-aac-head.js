@@ -27,7 +27,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   finishedTransfer=true;response.emit('end');
   for(let n=0;n<160&&opened.length<2;n++)await sleep(50);
   assert.equal(opened.length,2);assert(opened[1].file.endsWith('track.m4a'));assert(opened[1].position>=1);assert.equal(requests,1);
-  assert(logs.includes('OAP_HEAD_SWITCH'));assert(logs.includes('OAP_HEAD_READY'));
+  assert(logs.includes('OAP_HEAD_SWITCH'));assert(logs.includes('OAP_HEAD_READY'));assert(!logs.includes('OAP_HEAD_DISABLED'));
   console.log('OAP progressive candidate: validated initial AAC before complete download, one transfer, position-preserving full-file handoff; simulated native player.');
  }finally{session.stop('test');await session.done;}
  }finally{fs.rmSync(root,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

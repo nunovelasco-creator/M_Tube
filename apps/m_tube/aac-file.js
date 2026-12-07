@@ -137,6 +137,11 @@ function start(o){
  }
  const done=(async()=>{
   try{
+   if(o.progressive!==true)trace('OAP_HEAD_DISABLED');
+   else if(o.muxed)trace('OAP_HEAD_MUXED_FALLBACK');
+   else if(o.position>0)trace('OAP_HEAD_RESUME_FALLBACK');
+   else if(!Number.isFinite(o.sourceDuration)||o.sourceDuration<20)trace('OAP_HEAD_DURATION_FALLBACK');
+   else if(typeof o.ffmpeg!=='string')trace('OAP_HEAD_CONVERTER_FALLBACK');
    if(o.muxed){
     update('remux');trace('AAC_REMUX_START');
     if(typeof o.ffmpeg!=='string')throw Error('audio-converter-unavailable');
@@ -160,13 +165,13 @@ function start(o){
     if(o.progressive===true&&typeof o.ffmpeg==='string'&&Number.isFinite(o.sourceDuration)&&o.sourceDuration>=20&&!(o.position>0)){
      const head=require('./oap-aac-head');
      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-     let previous=0,attempts=0,headInfo=null;
+     let previous=0,attempts=0,headInfo=null,headFailure=null;
      while(allowed()&&!transferResult&&attempts<8){
       const p=request.progress();
       if(p.received>=65536&&p.received-previous>=65536){
        previous=p.received;attempts++;
        headControl=head.build({file,output:headFile,committed:p.received,ffmpeg:o.ffmpeg,allowed:()=>allowed()&&!transferResult,validate:infoFile});
-       try{headInfo=await headControl.promise;}catch(e){if(e&&e.message==='audio-head-unsupported')break;}
+       try{headInfo=await headControl.promise;}catch(e){headFailure=e&&e.message==='audio-head-unsupported'?'OAP_HEAD_FORMAT_FALLBACK':'OAP_HEAD_VALIDATION_FALLBACK';break;}
        finally{headControl=null;}
        if(headInfo&&headInfo.seconds>=8&&headInfo.seconds<o.sourceDuration-3&&!transferResult)break;
        headInfo=null;try{fs.unlinkSync(headFile);}catch(e){}
@@ -226,6 +231,7 @@ function start(o){
        return await fullDone;
       }
      }
+     if(allowed())trace(headFailure||'OAP_HEAD_INSUFFICIENT');
      try{fs.unlinkSync(headFile);}catch(e){}
     }
     const t=await transferTask;request=null;if(!t.ok)throw t.error;

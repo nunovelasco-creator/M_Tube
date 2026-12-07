@@ -1,7 +1,7 @@
-name: V1.5.8 real source gate and Store publication
+name: V1.5.9 real source gate and Store publication
 on:
   push:
-    branches: [candidate/zoom-touch-v158]
+    branches: [candidate/stable-av-v159]
   workflow_dispatch:
     inputs:
       skip_gate:
@@ -106,6 +106,7 @@ jobs:
           node tests/track-controls-v153.js
           node tests/hud-content-v153.js
           node tests/hud-position-editor.js
+          node tests/hud-visibility.js
           node tests/hud-free-position-v157.js
           node tests/cluster-service-ports.js
           node tests/cluster-media-output.js
@@ -125,10 +126,10 @@ jobs:
       - name: Stage both versioned packages and verify their hashes
         env:
           MTUBE_GATE_RESULT: ${{ steps.gate.outputs.result }}
-        run: python3 tools/stage-v158-oap.py published validation
+        run: python3 tools/stage-v159-oap.py published validation
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v158-gated-release
+          name: m-tube-v159-gated-release
           path: validation/
           if-no-files-found: error
   publish:
@@ -145,7 +146,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: m-tube-v158-gated-release
+          name: m-tube-v159-gated-release
           path: candidate
       - name: Verify the two catalogue entries, manifests and hashes
         run: |
@@ -159,9 +160,9 @@ jobs:
           c=json.loads((root/'catalog.json').read_text())
           old=json.loads(pathlib.Path('previous/catalog.json').read_text())
           assert len(old['components'])==2
-          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.8'),('m-tube-player','0.1.9')},{('m_tube','1.2.9'),('m-tube-player','0.1.9')},{('m_tube','1.3.0'),('m-tube-player','0.1.9')},{('m_tube','1.3.1'),('m-tube-player','0.1.9')},{('m_tube','1.3.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.0'),('m-tube-player','0.1.9')},{('m_tube','1.4.1'),('m-tube-player','0.1.9')},{('m_tube','1.4.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.3'),('m-tube-player','0.1.10')},{('m_tube','1.4.4'),('m-tube-player','0.1.10')},{('m_tube','1.4.5'),('m-tube-player','0.1.10')},{('m_tube','1.4.6'),('m-tube-player','0.1.10')},{('m_tube','1.4.7'),('m-tube-player','0.1.10')},{('m_tube','1.4.8'),('m-tube-player','0.1.10')},{('m_tube','1.4.9'),('m-tube-player','0.1.10')},{('m_tube','1.5.0'),('m-tube-player','0.1.10')},{('m_tube','1.5.1'),('m-tube-player','0.1.10')},{('m_tube','1.5.2'),('m-tube-player','0.1.10')},{('m_tube','1.5.3'),('m-tube-player','0.1.10')},{('m_tube','1.5.6'),('m-tube-player','0.1.10')},{('m_tube','1.5.7'),('m-tube-player','0.1.10')})
+          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.8'),('m-tube-player','0.1.9')},{('m_tube','1.2.9'),('m-tube-player','0.1.9')},{('m_tube','1.3.0'),('m-tube-player','0.1.9')},{('m_tube','1.3.1'),('m-tube-player','0.1.9')},{('m_tube','1.3.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.0'),('m-tube-player','0.1.9')},{('m_tube','1.4.1'),('m-tube-player','0.1.9')},{('m_tube','1.4.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.3'),('m-tube-player','0.1.10')},{('m_tube','1.4.4'),('m-tube-player','0.1.10')},{('m_tube','1.4.5'),('m-tube-player','0.1.10')},{('m_tube','1.4.6'),('m-tube-player','0.1.10')},{('m_tube','1.4.7'),('m-tube-player','0.1.10')},{('m_tube','1.4.8'),('m-tube-player','0.1.10')},{('m_tube','1.4.9'),('m-tube-player','0.1.10')},{('m_tube','1.5.0'),('m-tube-player','0.1.10')},{('m_tube','1.5.1'),('m-tube-player','0.1.10')},{('m_tube','1.5.2'),('m-tube-player','0.1.10')},{('m_tube','1.5.3'),('m-tube-player','0.1.10')},{('m_tube','1.5.6'),('m-tube-player','0.1.10')},{('m_tube','1.5.7'),('m-tube-player','0.1.10')},{('m_tube','1.5.8'),('m-tube-player','0.1.10')})
           assert len(c['components'])==2
-          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.5.8'),('m-tube-player','0.1.10')}
+          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.5.9'),('m-tube-player','0.1.10')}
           for x in c['components']:
               a=x['artifact']
               p=root/a['name']
@@ -172,7 +173,7 @@ jobs:
                   if x['id']=='m_tube':
                       assert x['requires']['m-tube-player']=='0.1.10'
                       manifest=json.load(t.extractfile('package/package.json'))
-                      assert manifest['version']=='1.5.8' and manifest['license']=='GPL-3.0-only'
+                      assert manifest['version']=='1.5.9' and manifest['license']=='GPL-3.0-only'
                       assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
                       assert x['iconSha256']==sha(root/'m_tube.png')
                   else:
@@ -192,7 +193,7 @@ jobs:
         run: |
           set -eu
           mkdir served
-          for name in 'm_tube@1.5.8.tgz' 'm-tube-player@0.1.10.tgz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
+          for name in 'm_tube@1.5.9.tgz' 'm-tube-player@0.1.10.tgz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
             if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
               gh release download catalog --pattern "$name" --dir served
             else
@@ -208,10 +209,10 @@ jobs:
           else
             exit 1
           fi
-          printf '%s\n' 'M_Tube V1.5.8 / Player 0.1.10. Zoom touch inside app-owned area; clean fullscreen, persistent crop-to-fill, full logical HUD positioning with transparent instrument reference, HUD size controls, initial video sync recovery; optional Bube FFmpeg / OAP streaming adapter, parallel startup, visual HUD editor and classified Python HTTPS errors; unchanged native Player; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
+          printf '%s\n' 'M_Tube V1.5.9 / Player 0.1.10. AV sync hysteresis and same-track metadata continuity during OAP handoff; zoom touch inside app-owned area; clean fullscreen, persistent crop-to-fill, full logical HUD positioning with transparent instrument reference, HUD size controls, initial video sync recovery; optional Bube FFmpeg / OAP streaming adapter, parallel startup, visual HUD editor and classified Python HTTPS errors; unchanged native Player; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
           gh release upload catalog candidate/catalog.json --clobber
           gh release download catalog --pattern catalog.json --dir served
           cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.5.8 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
+          gh release edit catalog --title 'M_Tube V1.5.9 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
           gh release view catalog --json url,assets

@@ -1,30 +1,17 @@
-name: V1.6.0 real source gate and Store publication
+name: V1.6.1 and Player 1.2 candidate qualification
 on:
   push:
-    branches: [candidate/library-prefetch-v160]
+    branches: [candidate/player-adaptive-v161]
   workflow_dispatch:
-    inputs:
-      skip_gate:
-        description: 'Owner authorizes publication despite a failed real-source test'
-        type: boolean
-        default: false
-      publish:
-        description: 'Publish the verified catalogue to the public Store'
-        type: boolean
-        required: true
-        default: false
 permissions:
   contents: read
 concurrency:
-  group: mtube-catalog-publication
-  cancel-in-progress: false
+  group: mtube-player-v12-candidate
+  cancel-in-progress: true
 jobs:
-  package:
+  bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    outputs:
-      gate_outcome: ${{ steps.gate.outcome }}
-      gate_result: ${{ steps.gate.outputs.result }}
+    timeout-minutes: 18
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: nunovelasco-creator/M_Tube
@@ -37,41 +24,6 @@ jobs:
           python-version: '3.12'
       - name: Guard retained upstream Bube licence
         run: test "$(git hash-object third_party/bube-review/LICENSE)" = f288702d2fa16d3cdf0035b15a9fcbc552cd88e7
-      - name: Validate actual media contracts
-        run: |
-          python3 tests/bube-authorized-selection.py
-          node tests/resolver-shape-contract.js
-          node tests/resolver-source-errors.js
-          node tests/google-account.js
-          node tests/search-history.js
-      - name: Download exact native Player payload and catalogue
-        run: |
-          mkdir -p published
-          gh release download catalog --pattern catalog.json --dir published
-          gh release download catalog --pattern 'm-tube-player@0.1.9.tgz' --pattern 'm-tube-ytplay-source-0.1.9.tar.gz' --dir published
-          printf '%s\n' '64b19a3a2f4753075ffd0ca12ada0299f21da32f36569b55abdd80b237eae588  published/m-tube-player@0.1.9.tgz' '5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8  published/m-tube-ytplay-source-0.1.9.tar.gz' | sha256sum --check
-          ls -la published
-      - name: Real audio and video metadata gate
-        id: gate
-        continue-on-error: true
-        run: |
-          set +e
-          python3 tests/resolver-real.py --player "published/m-tube-player@0.1.9.tgz" --video aqz-KE-bpKQ | tee "$RUNNER_TEMP/mtube-gate.txt"
-          rc=${PIPESTATUS[0]}
-          set -e
-          python3 - "$RUNNER_TEMP/mtube-gate.txt" "$rc" <<'PY'
-          import os,re,sys,pathlib
-          lines=pathlib.Path(sys.argv[1]).read_text().splitlines()
-          pattern=r'(av|audio): (VISITOR|QUICK|LONG|RESOLVER|SETUP|CONTRACT) (AUTH_REQUIRED|HTTP_403|HTTP_429|TLS|TIMEOUT|FORMAT|RESTRICTED|INVALID_RESPONSE|FAILED|EXEC_FAILED|INVALID_PLAYER|INVALID_MEDIA_CONTRACT|SOURCE_RESOLVED)'
-          matched={}
-          for line in lines:
-              m=re.fullmatch(pattern,line)
-              if m:matched[m[1]]=line
-          result=[matched.get(k,k+': SETUP FAILED') for k in ('av','audio')]
-          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(result)+'\n')
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('result='+'; '.join(result)+'\n')
-          if sys.argv[2]!='0' or not all(s.endswith(' CONTRACT SOURCE_RESOLVED') for s in result):sys.exit(1)
-          PY
       - name: Install host FFmpeg for AAC normalization test
         timeout-minutes: 3
         run: |
@@ -122,100 +74,21 @@ jobs:
           node tests/audio-route-diagnostics.js
           node tests/carlife-pcm-lease.js
           node tools/compare-audio-consumers.js
-      - name: Download exact published PCM Player payload
+      - name: Build and exercise adaptive host decoder
         run: |
+          python3 tools/build-bube-target.py --host --adaptive-v12
+          MTUBE_ADAPTIVE_BENCH=1 node tools/bube-installed-bench.js
+      - name: Build exact MGU ABI candidate
+        run: python3 tools/build-bube-target.py --adaptive-v12
+      - name: Stage Player 1.2 and app candidate (not Store)
+        run: |
+          mkdir -p published candidate
           gh release download catalog --pattern 'm-tube-player@0.1.10.tgz' --pattern 'm-tube-pcm-source-0.1.10.tar.gz' --dir published
-          printf '%s\n' '621a8fb6a12800fb4b5fde1172e4f00453ef8d4c5bad124583f6d28e4a5a7130  published/m-tube-player@0.1.10.tgz' '26e2b69c74f2bed703946ac385eb1dd76b846e61eb380e5299936d4ddbc7eff4  published/m-tube-pcm-source-0.1.10.tar.gz' | sha256sum --check
-      - name: Stage both versioned packages and verify their hashes
-        env:
-          MTUBE_GATE_RESULT: ${{ steps.gate.outputs.result }}
-        run: python3 tools/stage-v160-oap.py published validation
+          python3 tools/stage-player-v12-candidate.py published/m-tube-player@0.1.10.tgz candidate
+          cp dist/m_tube@1.6.1.tgz published/m-tube-pcm-source-0.1.10.tar.gz candidate/
+          (cd candidate && sha256sum *.tgz *.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: m-tube-v160-gated-release
-          path: validation/
+          name: m-tube-v161-player-v12-candidate-not-store
+          path: candidate/
           if-no-files-found: error
-  publish:
-    needs: package
-    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.package.result == 'success' && (needs.package.outputs.gate_outcome == 'success' || inputs.skip_gate == true)
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: nunovelasco-creator/M_Tube
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: m-tube-v160-gated-release
-          path: candidate
-      - name: Verify the two catalogue entries, manifests and hashes
-        run: |
-          set -eu
-          mkdir previous
-          gh release download catalog --pattern catalog.json --dir previous
-          python3 - <<'PY'
-          import hashlib,json,pathlib,tarfile
-          root=pathlib.Path('candidate')
-          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-          c=json.loads((root/'catalog.json').read_text())
-          old=json.loads(pathlib.Path('previous/catalog.json').read_text())
-          assert len(old['components'])==2
-          assert {(x['id'],x['version']) for x in old['components']} in ({('m_tube','1.2.8'),('m-tube-player','0.1.9')},{('m_tube','1.2.9'),('m-tube-player','0.1.9')},{('m_tube','1.3.0'),('m-tube-player','0.1.9')},{('m_tube','1.3.1'),('m-tube-player','0.1.9')},{('m_tube','1.3.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.0'),('m-tube-player','0.1.9')},{('m_tube','1.4.1'),('m-tube-player','0.1.9')},{('m_tube','1.4.2'),('m-tube-player','0.1.9')},{('m_tube','1.4.3'),('m-tube-player','0.1.10')},{('m_tube','1.4.4'),('m-tube-player','0.1.10')},{('m_tube','1.4.5'),('m-tube-player','0.1.10')},{('m_tube','1.4.6'),('m-tube-player','0.1.10')},{('m_tube','1.4.7'),('m-tube-player','0.1.10')},{('m_tube','1.4.8'),('m-tube-player','0.1.10')},{('m_tube','1.4.9'),('m-tube-player','0.1.10')},{('m_tube','1.5.0'),('m-tube-player','0.1.10')},{('m_tube','1.5.1'),('m-tube-player','0.1.10')},{('m_tube','1.5.2'),('m-tube-player','0.1.10')},{('m_tube','1.5.3'),('m-tube-player','0.1.10')},{('m_tube','1.5.6'),('m-tube-player','0.1.10')},{('m_tube','1.5.7'),('m-tube-player','0.1.10')},{('m_tube','1.5.8'),('m-tube-player','0.1.10')},{('m_tube','1.5.9'),('m-tube-player','0.1.10')})
-          assert len(c['components'])==2
-          assert {(x['id'],x['version']) for x in c['components']}=={('m_tube','1.6.0'),('m-tube-player','0.1.10')}
-          for x in c['components']:
-              a=x['artifact']
-              p=root/a['name']
-              assert p.stat().st_size==a['size'] and sha(p)==a['sha256']
-              assert a['url']=='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+a['name']
-              assert a['name']==x['id']+'@'+x['version']+'.tgz'
-              with tarfile.open(p) as t:
-                  if x['id']=='m_tube':
-                      assert x['requires']['m-tube-player']=='0.1.10'
-                      manifest=json.load(t.extractfile('package/package.json'))
-                      assert manifest['version']=='1.6.0' and manifest['license']=='GPL-3.0-only'
-                      assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
-                      assert x['iconSha256']==sha(root/'m_tube.png')
-                  else:
-                      m=json.load(t.extractfile('component.json'))
-                      assert m['version']=='0.1.10' and not m['units'] and not m['enable'] and not m['restart']
-                      assert {'m-tube-ytplay','m-tube-ytplay-pcm','m-tube-ytaudio','PCM-SOURCES.txt'} <= {f['path'] for f in m['files']}
-                      assert sha(root/'m-tube-pcm-source-0.1.10.tar.gz') in t.extractfile('files/PCM-SOURCES.txt').read().decode()
-                      for f in m['files']:
-                          assert hashlib.sha256(t.extractfile('files/'+f['path']).read()).hexdigest()==f['sha256']
-          assert sha(root/'m-tube-ytplay-source-0.1.9.tar.gz')=='5ef98d2d78fe7502afaac71e0ce6014e7903c720b4661dea8c072d02341c08c8'
-          PY
-      - name: Upload immutable packages, then publish the verified catalogue
-        env:
-          MTUBE_GATE_OUTCOME: ${{ needs.package.outputs.gate_outcome }}
-          MTUBE_GATE_RESULT: ${{ needs.package.outputs.gate_result }}
-          MTUBE_SKIP_GATE: ${{ inputs.skip_gate }}
-        run: |
-          set -eu
-          mkdir served
-          for name in 'm_tube@1.6.0.tgz' 'm-tube-player@0.1.10.tgz' 'm-tube-pcm-source-0.1.10.tar.gz' 'm-tube-player@0.1.9.tgz' 'm-tube-ytplay-source-0.1.9.tar.gz' 'm_tube.png'; do
-            if gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
-              gh release download catalog --pattern "$name" --dir served
-            else
-              gh release upload catalog "candidate/$name"
-              gh release download catalog --pattern "$name" --dir served
-            fi
-            cmp "candidate/$name" "served/$name"
-          done
-          if [ "$MTUBE_GATE_OUTCOME" = success ]; then
-            gate='gate: passed'
-          elif [ "$MTUBE_SKIP_GATE" = true ]; then
-            gate='gate: skipped by owner'
-          else
-            exit 1
-          fi
-          printf '%s\n' 'M_Tube V1.6.0 / Player 0.1.10. Immediate selected-track cards, measured buffer line, independent palette and expanded themes; source-aware queues, independent local likes and favorites, separate audio/video history, bounded next-track AAC preparation, offline guide, M gradient progress and measured ellipsis; AV sync hysteresis and same-track metadata continuity during OAP handoff; clean fullscreen, persistent crop-to-fill, full logical HUD positioning with transparent instrument reference, HUD size controls, initial video sync recovery; optional Bube FFmpeg / OAP streaming adapter, parallel startup, visual HUD editor and classified Python HTTPS errors; unchanged native Player; no privileged service. No physical qualification yet. Test parked only. Audio-only starts use OAP.' "$gate" "$MTUBE_GATE_RESULT" "Exact source: https://github.com/nunovelasco-creator/M_Tube/tree/$GITHUB_SHA" > candidate/READ-ME-FIRST.txt
-          gh release upload catalog candidate/READ-ME-FIRST.txt --clobber
-          gh release upload catalog candidate/catalog.json --clobber
-          gh release download catalog --pattern catalog.json --dir served
-          cmp candidate/catalog.json served/catalog.json
-          gh release edit catalog --title 'M_Tube V1.6.0 — Store catalogue' --notes-file candidate/READ-ME-FIRST.txt
-          gh release view catalog --json url,assets

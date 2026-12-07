@@ -25,6 +25,7 @@ with tarfile.open(out/name) as t:
  assert 'continuous:true' in main and 'continuous:false' in main
  assert 'hud-position-editor' in s and 'package/javascript/hud-position-editor.js' in t.getnames()
  assert 'package/javascript/bube-ffmpeg-audio.js' in t.getnames()
+ assert t.extractfile('package/javascript/audio-https-reader.py').read()==(root/'apps/m_tube/audio-https-reader.py').read_bytes()
 def art(n):
  p=out/n;return dict(name=n,size=p.stat().st_size,sha256=sha(p),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n)
 c=json.loads((published/'catalog.json').read_text())

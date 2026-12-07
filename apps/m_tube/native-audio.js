@@ -114,8 +114,19 @@ function startNativeAudio(o){
   }catch(e){if(!stopped){stopped=true;reason=String(e&&e.message||'audio-error').slice(0,120);}}
   finally{await release();finish({reason:reason});}
  }
+ async function verifyAudioFocus(){
+  const expected=conn;
+  if(!allowed()||expected===null||!playRequested||!mp||typeof mp.getValue!=='function')return false;
+  try{
+   if(!(await connections()).some(connected)||!allowed()||conn!==expected){focusAt=0;return false;}
+   const v=JSON.stringify(await mp.getValue('playerState',3000));
+   if(!/"PLAYER_STATE_PLAY"/.test(v)||!allowed()||conn!==expected){focusAt=0;return false;}
+   if(!(await connections()).some(connected)||!allowed()||conn!==expected){focusAt=0;return false;}
+   focusAt=Date.now();return true;
+  }catch(e){focusAt=0;return false;}
+ }
  let wakeStop=()=>{};
  Promise.resolve().then(run);
- return {done:done,position:position,ownsAudioFocus:()=>!stopped&&conn!==null&&focusAt>0&&Date.now()-focusAt<=1000,stop:r=>{stop(r);wakeStop();}};
+ return {done:done,position:position,verifyAudioFocus,ownsAudioFocus:()=>!stopped&&conn!==null&&focusAt>0&&Date.now()-focusAt<=1000,stop:r=>{stop(r);wakeStop();}};
 }
 module.exports={startNativeAudio:startNativeAudio};

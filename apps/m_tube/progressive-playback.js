@@ -39,7 +39,7 @@ function start(o){
   finally{active=null;redraw();}
  })();
  return {done,stop,phase:()=>active&&active.phase?active.phase():phase,progress:()=>active&&active.progress?active.progress():phase==='recovering'?{stage:'recovering'}:null,
- position,duration:()=>active&&active.duration?active.duration():null,ownsAudioFocus:()=>!!(active&&active.ownsAudioFocus&&active.ownsAudioFocus()),
+ position,duration:()=>active&&active.duration?active.duration():null,verifyAudioFocus:()=>audioAllowed()&&active?(active.verifyAudioFocus?active.verifyAudioFocus():!!(active.ownsAudioFocus&&active.ownsAudioFocus())):false,ownsAudioFocus:()=>!!(active&&active.ownsAudioFocus&&active.ownsAudioFocus()),
  retainAudio:()=>!!(active&&active.retainAudio&&active.retainAudio()),resumeVideo:()=>{if(!active||!active.resumeVideo)return false;retired=false;const ok=active.resumeVideo();if(!ok)retired=true;return ok;},
  unpresent:()=>{if(active&&active.unpresent)active.unpresent();},draw:(cv,r)=>!!(active&&active.draw&&active.draw(cv,r))};
 }

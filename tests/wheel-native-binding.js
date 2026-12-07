@@ -22,6 +22,12 @@ async function run(){
  owned=true;handler(1);handler(0);assert.deepEqual(steps,[1,1,-1]);
  handler(2);now+=2100;handler(0);assert.deepEqual(steps,[1,1,-1],'long press does not skip');
  await binding.stop();handler(0);handler(2);handler(0);assert.deepEqual(steps,[1,1,-1]);assert.equal(closes,2);
- console.log('Steering wheel: optional BMW subscription, owned route only, press debounce and late callback cleanup.');
+ let id=1,focus=false,verifyResolve,verifiedSteps=[],vlog=[];
+ const refreshed=createWheel({owns:()=>focus,identity:()=>id,verify:()=>new Promise(r=>{verifyResolve=r;}),step:d=>{verifiedSteps.push(d);return true;},clock:()=>now,log:c=>vlog.push(c)});
+ const tick=()=>new Promise(r=>setImmediate(r));
+ refreshed.event(2);refreshed.event(0);await tick();assert(vlog.includes('WHEEL_FOCUS_VERIFY'));focus=true;verifyResolve(true);await tick();assert.deepEqual(verifiedSteps,[1]);
+ now+=300;focus=false;refreshed.event(1);refreshed.event(0);await tick();verifyResolve(false);await tick();assert.deepEqual(verifiedSteps,[1]);
+ now+=300;refreshed.event(1);refreshed.event(0);await tick();id=2;focus=true;verifyResolve(true);await tick();assert.deepEqual(verifiedSteps,[1]);
+ console.log('Wheel: live owned route refresh and stale session rejection passed.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

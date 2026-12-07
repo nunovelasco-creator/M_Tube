@@ -56,6 +56,8 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function cancelKeyboard(){keyboardEpoch++;if(pendingSpell&&typeof pendingSpell.cancel==='function')pendingSpell.cancel();pendingSpell=null;keyboard=false;dirty();}
  async function openKeyboard(title){
   const token=++keyboardEpoch;keyboard=true;release();
+   trace('APP','KEYBOARD_OPEN_DEFERRED','INFO');
+   await new Promise(r=>setImmediate(r));
   try{app.videoFocusLost().catch(logError);if(closed||panic||token!==keyboardEpoch)return null;
    const h=speller.spell(ctx.app,title,code=>trace('APP',code,'INFO'));pendingSpell=h;return await h;
   }finally{if(token===keyboardEpoch){pendingSpell=null;keyboard=false;dirty();displayPriority.sync();}}
@@ -73,7 +75,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function grab(){if(kitOwns()||!focused()||!ctx.controller||typeof ctx.controller.grab!=='function')return;if(!controllerOn)try{ctx.controller.grab(true);controllerOn=true;}catch(e){release();}}
  // Native Recorder targets are registered on every frame. App Kit uses
  // these same rectangles for touch and for the rotary controller in its ID7 layout.
- if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(focused())app.tap(x,y);});
+ if(typeof ctx.onTap==='function')ctx.onTap((x,y)=>{if(!kitOwns()&&focused())app.tap(x,y);});
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
   const n=Number(v.frontRotaryEncoderOperation),p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
@@ -93,7 +95,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   lost:()=>{if(!keyboard)app.videoFocusLost().catch(logError);},
   restored:()=>{if(!keyboard)app.restoreVideo();dirty();}
  });
- if(ctx.onLayout)ctx.onLayout(()=>{displayPriority.sync();dirty();});
+ if(ctx.onLayout)ctx.onLayout(()=>{trace('APP','DISPLAY_LAYOUT_CHANGED','INFO');displayPriority.sync();dirty();});
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});
  if(ctx.onPanic)ctx.onPanic(on=>{panic=on!==false;if(panic){release();app.shutdown().catch(logError);}});
  if(!closed&&!panic)wheel.start().catch(logError);

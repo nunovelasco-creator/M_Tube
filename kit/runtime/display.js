@@ -537,7 +537,20 @@ class Display {
         const he = HMI.status.h ? (Number.isFinite(this.headEnd) ? this.headEnd : hx) : W;
         if (this.own()) {
             // The app can draw its own page without composing a header. Keep the system's back/status areas.
-            this.gpu.claim([{ x: hx, y: 0, w: he - hx, h: this.headH() }, { x: hx, y: this.headH(), w: W - hx, h: pl.h - this.headH() }].filter(q => q.w > 0 && q.h > 0).map(logical));
+            const claims = [{ x: hx, y: 0, w: he - hx, h: this.headH() }, { x: hx, y: this.headH(), w: W - hx, h: pl.h - this.headH() }].filter(q => q.w > 0 && q.h > 0).map(logical);
+            // Immersive header has no Kit title. Claim actual app search targets
+            // only, without claiming native back or status areas.
+            if (pl.immersive && this.screen && this.screen.name === 'MAIN') {
+                const right = HMI.status.h ? HMI.status.x - pl.x : W;
+                for (const t of this.pageTargets || []) {
+                    if (t.key !== 'search' && t.key !== 'search-history') continue;
+                    const x = Math.max(hx, t.x * pl.scale + pl.ox), y = Math.max(0, t.y * pl.scale + pl.oy);
+                    const x2 = Math.min(right, (t.x + t.w) * pl.scale + pl.ox);
+                    const y2 = Math.min(this.headH(), (t.y + t.h) * pl.scale + pl.oy);
+                    if (x2 > x && y2 > y) claims.push(logical({x, y, w:x2-x, h:y2-y}));
+                }
+            }
+            this.gpu.claim(claims);
             return;
         }
         if (!this.onTab || this.tabs.length < 2) { this.gpu.claim([]); return; }

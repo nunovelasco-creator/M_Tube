@@ -2,25 +2,39 @@
 // Confirm a media-button tap on release; accept the first tap without
 // a preceding neutral notification. Only the currently owned audio can skip.
 function createWheel(o){
- let pressed=null,lastDirection=0,lastAt=0,lastUnknown=null,lastUnknownAt=0;
+ let pressed=null,lastDirection=0,lastAt=0,lastUnknown=null,lastUnknownAt=0,generation=0,pending=false;
  const now=o.clock||Date.now;
  function trace(c,l){if(o.log)try{o.log(c,l||'INFO');}catch(e){}}
- function reset(){pressed=null;lastDirection=0;lastAt=0;lastUnknown=null;lastUnknownAt=0;}
+ function reset(){generation++;pending=false;pressed=null;lastDirection=0;lastAt=0;lastUnknown=null;lastUnknownAt=0;}
  function owns(){try{return o.owns()===true;}catch(e){return false;}}
  function event(v){
-  const n=v&&typeof v==='object'?v.operationPushButtonAudioAutomaticTuningSteeringWheel:v;
+  const raw=v&&typeof v==='object'?v.operationPushButtonAudioAutomaticTuningSteeringWheel:v;
+  const n=typeof raw==='string'?raw.trim():raw;
   if(n===3||n==='3'||n==='SIGNAL_UNBEFUELLT')return;
   const dir=n===1||n==='1'||n==='SUCHLAUF_ABWAERTS_MENUE_SKIP_LINKS'?-1:n===2||n==='2'||n==='SUCHLAUF_AUFWAERTS_MENUE_SKIP_RECHTS'?1:0;
   if(n===0||n==='0'||n==='NICHT_BETAETIGT'||n==='NICHT_GEDRUECKT'||n==='KEINE_BETAETIGUNG'){
    const tap=pressed;pressed=null;
    if(!tap)return;
    trace('WHEEL_RELEASE');
-   if(!tap.owned||!owns()){trace('WHEEL_NO_FOCUS','ERROR');return;}
    if(now()-tap.at>2000){trace('WHEEL_LONG_PRESS');return;}
    if(lastDirection===tap.dir&&now()-lastAt<200)return;
-   lastAt=now();lastDirection=tap.dir;
-   trace(tap.dir===1?'WHEEL_NEXT':'WHEEL_PREVIOUS');
-   try{Promise.resolve(o.step(tap.dir)).then(ok=>trace(ok===false?'WHEEL_STEP_UNAVAILABLE':'WHEEL_STEP_OK'),()=>trace('WHEEL_STEP_UNAVAILABLE','ERROR'));}catch(e){trace('WHEEL_STEP_UNAVAILABLE','ERROR');}
+   function dispatch(){
+    lastAt=now();lastDirection=tap.dir;
+    trace(tap.dir===1?'WHEEL_NEXT':'WHEEL_PREVIOUS');
+    try{Promise.resolve(o.step(tap.dir)).then(ok=>trace(ok===false?'WHEEL_STEP_UNAVAILABLE':'WHEEL_STEP_OK'),()=>trace('WHEEL_STEP_UNAVAILABLE','ERROR'));}catch(e){trace('WHEEL_STEP_UNAVAILABLE','ERROR');}
+   }
+   if(typeof o.verify!=='function'||typeof o.identity!=='function'){
+    if(!tap.owned||!owns()){trace('WHEEL_NO_FOCUS','ERROR');return;}
+    dispatch();return;
+   }
+   if(pending||tap.identity===null||tap.identity!==o.identity()){trace('WHEEL_NO_FOCUS','INFO');return;}
+   const epoch=generation;pending=true;trace('WHEEL_FOCUS_VERIFY');
+   Promise.resolve().then(()=>o.verify()).then(ok=>{
+    if(epoch!==generation)return;
+    pending=false;
+    if(ok!==true||tap.identity!==o.identity()||!owns()){trace('WHEEL_NO_FOCUS','ERROR');return;}
+    dispatch();
+   },()=>{if(epoch===generation){pending=false;trace('WHEEL_NO_FOCUS','ERROR');}});
    return;
   }
   if(!dir){
@@ -36,9 +50,9 @@ function createWheel(o){
   }
   if(pressed&&pressed.dir===dir)return;
   // A change directly to the other direction cancels the prior press.
-  pressed={dir,at:now(),owned:owns()};
+  pressed={dir,at:now(),owned:owns(),identity:typeof o.identity==='function'?o.identity():null};
   trace(dir===1?'WHEEL_SIGNAL_NEXT':'WHEEL_SIGNAL_PREVIOUS');
-  if(!pressed.owned)trace('WHEEL_NO_FOCUS','INFO');
+  if(!pressed.owned)trace(typeof o.verify==='function'?'WHEEL_FOCUS_CHECK_PENDING':'WHEEL_NO_FOCUS','INFO');
  }
  return {event,reset};
 }

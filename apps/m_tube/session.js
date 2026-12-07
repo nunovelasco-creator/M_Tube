@@ -60,6 +60,8 @@ function createSession(o){
   return request(item,kind||'audio',resume);
  }
  function step(delta){if(closed||!ownsAudioFocus()){log('WHEEL','WHEEL_NO_FOCUS','INFO');return Promise.resolve(false);}const kind=active.kind;if(!permitted(kind)){log('WHEEL','WHEEL_PRESENTATION_UNAVAILABLE','INFO');return Promise.resolve(false);}const next=queue.step(delta);if(!next){log('WHEEL','WHEEL_QUEUE_BOUNDARY','INFO');return Promise.resolve(false);}return request(next,kind,0);}
+ function wheelIdentity(){return active&&active.token===revision&&!closed?active.token:null;}
+ async function verifyAudioFocus(){const a=active;if(!a||wheelIdentity()===null)return false;try{const ok=typeof a.handle.verifyAudioFocus==='function'?await a.handle.verifyAudioFocus():ownsAudioFocus();return ok===true&&active===a&&a.token===revision&&!closed&&ownsAudioFocus();}catch(e){return false;}}
  function ownsAudioFocus(){try{return !!(active&&active.token===revision&&active.handle.ownsAudioFocus&&active.handle.ownsAudioFocus()===true);}catch(e){return false;}}
  // Rendering is a view operation only; no decoder restart or audio renegotiation.
  function drawVideo(cv,rect){
@@ -94,6 +96,6 @@ function createSession(o){
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus};
+ return {play:play,step:step,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

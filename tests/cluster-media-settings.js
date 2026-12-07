@@ -64,3 +64,12 @@ assert.deepEqual(shown.map(x=>[x.name,!!x.card]),[['DKOMBI',true],['HUD',true]])
 assert.deepEqual(shown[1].rect,c.box('hud',{w:800,h:480},prefs));
 assert.deepEqual([shown[1].card.cover,shown[1].card.progress],[true,false]);
 assert(preview.state(m.values({clusterMediaDestination:'off'}),true).every(x=>!x.card));
+
+const base=m.values({hudMediaSize:'60%',hudMediaX:'250',hudMediaY:'250'}),scene={w:800,h:480};
+const original=c.box('hud',scene,base),wideCard=c.box('hud',scene,{...base,hudMediaWidth:'120%'}),tall=c.box('hud',scene,{...base,hudMediaHeight:'120%'});
+assert.equal(original.h,wideCard.h);assert.equal(original.w,tall.w);assert(wideCard.w>original.w&&tall.h>original.h);
+for(const w of ['20%','60%','120%'])for(const h of ['20%','60%','120%'])for(const x of ['-250','0','250'])for(const y of ['-250','0','250'])assert(c.hudRectAllowed(c.box('hud',scene,{...base,hudMediaWidth:w,hudMediaHeight:h,hudMediaX:x,hudMediaY:y})));
+const fonts=[];class FakeCanvas{constructor(w,h){this.d=new Uint8Array(w*h*4);}text(s,x,y,n){fonts.push(n);}textWidth(s,n){return s.length*n*.6;}fillRect(){}}
+for(const textSize of ['normal','large','extra'])draw(FakeCanvas,216,72,{...data,hud:true,textSize,cover:false,shadow:false,progress:true},null);
+assert(fonts[2]>fonts[0]&&fonts[4]>fonts[2]);
+console.log('Independent HUD dimensions, legacy migration, bounded geometry and readable type scaling passed.');

@@ -29,7 +29,7 @@ function create(o){
     if(!calibrating&&!track.progress&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
     const mediaLabel=track.progress?[track.title,track.artist,track.duration,Math.floor(track.position)]:null;
-    const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.progress,picture&&(sample?0:art.version)]);
+    const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.progress,track.textSize,picture&&(sample?0:art.version)]);
     let l=layers[target];
     if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(target);l=null;}
     if(!l){

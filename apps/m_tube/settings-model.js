@@ -814,7 +814,10 @@ rows.clusterMedia=[
  ['hudProgress','HUD: título e tempo','HUD: title and progress',layerSteps,'on','clusterMedia'],
  ['hudMediaVisibility','HUD: tempo de apresentação','HUD: display duration',['always','5','10','15','20','30','60'],'always','clusterMedia'],
  ['hudAlignment','HUD: imagem de alinhamento','HUD: alignment image',null,null,'clusterMedia'],
- ['hudMediaSize','HUD: tamanho','HUD: size',pct,'60%','clusterMedia'],
+ ['hudMediaSize','HUD: tamanho (legado)','HUD: size (legacy)',pct,'60%','clusterMedia'],
+ ['hudMediaWidth','HUD: comprimento','HUD: width',['auto'].concat(pct),'auto','clusterMedia'],
+ ['hudMediaHeight','HUD: altura','HUD: height',['auto'].concat(pct),'auto','clusterMedia'],
+ ['hudMediaText','HUD: tamanho da letra','HUD: text size',['normal','large','extra'],'large','clusterMedia'],
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
  ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
 ];

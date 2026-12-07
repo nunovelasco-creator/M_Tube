@@ -13,7 +13,7 @@ function create(o){
   return chain(async()=>{
    if(!desired||token!==epoch)return false;
    try{
-    const s=await o.signals.watch(IFACE,'1',{statusSearchSwitch1:v=>{if(desired&&token===epoch)o.event(v);}},o.log);
+    const s=await o.signals.watch(IFACE,'1',{statusSearchSwitch1:v=>{if(desired&&token===epoch)o.event(v);}},o.log,{pollMs:250});
     if(!desired||token!==epoch){await release(s);return false;}
     if(!s||s.error){await release(s);desired=false;reset();trace('WHEEL_WATCH_FAILED','ERROR');return false;}
     sub=s;trace(s.available===false?'WHEEL_SERVICE_PENDING':'WHEEL_WATCH_READY');return true;

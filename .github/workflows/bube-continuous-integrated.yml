@@ -24,6 +24,10 @@ jobs:
           python3 kit/tools/build.py --sdk-free m_tube
           node tests/window-and-fullscreen.js
           node tests/settings-design.js
+          node tests/cluster-media-settings.js
+          node tests/cluster-settings-navigation.js
+          node tests/hud-alignment.js
+          node tests/wheel-native-binding.js
       - name: Validate licence metadata inside the offline build
         run: |
           python3 - <<'PY'

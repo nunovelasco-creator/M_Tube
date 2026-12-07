@@ -15,11 +15,13 @@ function box(target,scene,prefs){
  const b=limits[target];
  if(!b||!scene||!Number.isInteger(scene.w)||!Number.isInteger(scene.h)||scene.w<80||scene.h<40)return null;
  const hud=target==='hud',pct=hud?clamp(finite(parseFloat(prefs.hudMediaSize),60),20,120)/100:1;
+ const widthScale=hud?clamp(finite(parseFloat(prefs.hudMediaWidth),pct*100),20,120)/100:1;
+ const heightScale=hud?clamp(finite(parseFloat(prefs.hudMediaHeight),pct*100),20,120)/100:1;
  // Retain the upper area for all sizes. A card wholly to the right of
  // the measured BMW speed rectangle may travel down into the side corridor.
  if(hud&&scene.w===800&&scene.h===480){
-  const safe={x:120,y:100,w:485,h:210},scale=Math.min(pct,safe.w/b.w,safe.h/b.h);
-  const w=Math.round(b.w*scale),h=Math.round(b.h*scale);
+  const safe={x:120,y:100,w:485,h:210};
+  const w=Math.round(Math.min(b.w*widthScale,safe.w)),h=Math.round(Math.min(b.h*heightScale,safe.h));
   const dx=clamp(finite(Number(prefs.hudMediaX),0),-250,250),dy=clamp(finite(Number(prefs.hudMediaY),0),-250,250);
   const x=clamp(Math.round(safe.x+(safe.w-w)/2)+dx,safe.x,safe.x+safe.w-w);
   const bottom=x>=362?378:310;
@@ -29,8 +31,7 @@ function box(target,scene,prefs){
  // coordinates and card together; clamping reference pixels on a smaller
  // HUD left the X control pinned to the same edge across much of its range.
  const referenceScale=hud?Math.min(scene.w/800,scene.h/480):1;
- const scale=Math.min(pct*referenceScale,scene.w/b.w,scene.h/b.h);
- const w=Math.round(b.w*scale),h=Math.round(b.h*scale);
+ const w=Math.round(Math.min(widthScale*referenceScale*b.w,scene.w)),h=Math.round(Math.min(heightScale*referenceScale*b.h,scene.h));
  const dx=hud?clamp(finite(Number(prefs.hudMediaX),0),-250,250):0,dy=hud?clamp(finite(Number(prefs.hudMediaY),0),-250,250):0;
  const ax=hud?Math.round(b.baseX*scene.w/800):b.baseX;
  const ay=hud?Math.round(b.baseY*scene.h/480):b.baseY;
@@ -43,7 +44,7 @@ function content(prefs,target,session){
  if(typeof i.id!=='string'||typeof i.title!=='string'||!i.title.trim()||!Number.isFinite(session.position)||session.position<0)return null;
  const dur=Number.isFinite(session.duration)&&session.duration>0?session.duration:finite(i.seconds,0),pos=Math.floor(dur>0?clamp(session.position,0,dur):session.position);
  const c={id:i.id,title:i.title.slice(0,100),artist:String(i.author||'').slice(0,90),duration:dur,position:pos,
-  ratio:dur>0?pos/dur:null,cover:prefs[prefix+'Cover']==='on',shadow:prefs[prefix+'Shade']==='on',progress:prefs[prefix+'Progress']==='on'};
+  ratio:dur>0?pos/dur:null,hud:target==='hud',textSize:target==='hud'?(prefs.hudMediaText||'large'):'normal',cover:prefs[prefix+'Cover']==='on',shadow:prefs[prefix+'Shade']==='on',progress:prefs[prefix+'Progress']==='on'};
  return c.cover||c.shadow||c.progress?c:null;
 }
 // Report effective movement relative to the zero-offset position at this size.

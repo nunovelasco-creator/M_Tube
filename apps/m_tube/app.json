@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.5.8 — Fullscreen zoom touch placed inside app claim; Fullscreen clean video with remembered crop, live HUD card resize; Optional Bube FFmpeg / OAP audio consumer, validated AAC fragments; Parallel Bube decoder startup and existing BMW OAP audio transfer; startup latency metrics; Visual HUD alignment editor and classified Python HTTPS diagnostics; queue controls, independent HUD text, verified wheel press fallback, PCM preflight; optional bounded single-transfer combined MP4 experiment; relay cancellation isolation, experimental same-route AAC replacement with confirmed release fallback, ordinary and fragmented rolling bounded AAC prefixes and slow-transfer allowance; native OAP playback with optional experimental fragmented AAC head. Optional experimental CarLife PCM for video sessions, OAP fallback; vehicle validation pending.",
-  "version": "1.5.9",
+  "description": "M_Tube V1.6.0 — Clean fullscreen with iDrive zoom; source-aware queue, separate local favorites and likes, audio and video history; bounded next-track source and AAC preparation; offline PT/EN guide; M gradient progress and measured title ellipsis. Stable Bube FFmpeg/OAP, HUD and DKOMBI independent metadata. Existing native display and audio grants; test parked only.",
+  "version": "1.6.0",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

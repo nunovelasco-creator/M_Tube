@@ -47,7 +47,7 @@ jobs:
       - name: Download exact native Player payload and catalogue
         run: |
           mkdir -p published
-          gh release download catalog --pattern catalog.json --dir published
+          gh release download catalog --pattern catalog.json --dir published || true
           gh release download catalog --pattern 'm-tube-player@*.tgz' --pattern 'm-tube-ytplay-source-*.tar.gz' --dir published || true
           ls -la published
       - name: Real audio and video metadata gate

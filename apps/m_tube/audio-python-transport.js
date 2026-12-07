@@ -6,18 +6,19 @@ const cp=require('child_process'),path=require('path'),E=require('events'),PassT
 function create(o){
  const deps=o.dependencies||require('./resolver').dependencies();
  return {get(opts,receive){
-  const q=new E();let bridge,child,body,closed=false,failed=false,meta=false,header=Buffer.alloc(0),exited=false,stdoutEnded=false,code=null;
+  const q=new E();let bridge,child,body,closed=false,failed=false,meta=false,header=Buffer.alloc(0),exited=false,stdoutEnded=false,code=null,stderr='',detail=null;
   const allowed=()=>{try{return !closed&&o.allowed()===true;}catch(e){return false;}};
   function destroy(){if(closed)return;closed=true;if(body&&!body.destroyed)body.destroy();if(child&&!exited)try{child.kill('SIGKILL');}catch(e){}if(bridge)bridge.stop();q.emit('close');}
   q.destroy=destroy;q.setTimeout=()=>q;
-  function fault(){if(closed||failed)return;failed=true;const e=Error('audio-python-transfer');if(body)body.emit('error',e);else q.emit('error',e);destroy();}
+  function fault(){if(closed||failed)return;failed=true;const e=Error(detail||'audio-python-transfer');if(body)body.emit('error',e);else q.emit('error',e);destroy();}
   function complete(){if(closed||!stdoutEnded||!exited)return;if(code!==0||!meta){fault();return;}body.end();if(bridge)bridge.stop();q.emit('close');}
   process.nextTick(async()=>{
    try{
     if(!allowed()){destroy();return;}
     bridge=(o.proxy||require('./stream-proxy')).start(allowed);
     const proxy=await bridge.ready;if(!allowed()){destroy();return;}
-    child=(o.spawn||cp.spawn)(deps.python,['-u',path.join(__dirname,'audio-https-reader.py')],{stdio:['pipe','pipe','ignore'],env:{PATH:'/usr/bin:/bin',HOME:'/tmp',PYTHONNOUSERSITE:'1',LANG:'C'}});
+    child=(o.spawn||cp.spawn)(deps.python,['-u',path.join(__dirname,'audio-https-reader.py')],{stdio:['pipe','pipe','pipe'],env:{PATH:'/usr/bin:/bin',HOME:'/tmp',PYTHONNOUSERSITE:'1',LANG:'C'}});
+    if(child.stderr)child.stderr.on('data',chunk=>{stderr=(stderr+String(chunk)).slice(-1024);const m=/(?:^|\n)PYHTTPS_(INPUT|PROXY|CA|CONNECT|RESPONSE|BODY)_(TLS|TIMEOUT|CONNECTION|IO|INVALID|FAILED)\n/.exec(stderr);if(m)detail='audio-python-'+m[1].toLowerCase()+'-'+m[2].toLowerCase();});
     child.once('error',fault);child.stdin.on('error',fault);child.stdout.on('error',fault);
     child.once('close',c=>{exited=true;code=c;complete();});
     child.stdout.on('end',()=>{stdoutEnded=true;complete();});

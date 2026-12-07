@@ -57,7 +57,7 @@ function start(o){
      if(raw.state==='error')throw Error('bube-source-error');
      if(raw.state!==lastState){lastState=raw.state;if(['resolving','buffering','stalled','paused','playing'].includes(lastState))trace('VIDEO','BUBE_PRE_'+lastState.toUpperCase(),'INFO');}
      if(raw.id===o.id&&raw.state==='paused'&&Number.isInteger(raw.frames)&&raw.frames>0){
-      const h=picture.read();if(!h||!h.seq)throw Error('bube-ring-not-ready');
+      const h=picture.read();if(!h||!h.seq){if(Date.now()>until)throw Error('bube-ring-not-ready');await wait(100);continue;}
       prepared=true;trace('VIDEO','BUBE_PREBUFFER_READY','INFO');elapsed('VIDEO','BUBE_PREBUFFER_MS_',decoderAt);releasePrepare();return;
      }
      if(Date.now()>until)throw Error('bube-prebuffer-timeout');
@@ -79,11 +79,13 @@ function start(o){
    function resetPicture(){firstFrame=false;frameReady=false;firstFrameDeadline=Date.now()+45000;driftSince=0;recoveryAttempts=0;recoveryAt=0;recoveryLead=0;waitingFresh=false;phase='video';}
    async function align(p,d,lead){
     const h=picture.read();frameBeforeSeek=h?h.seq:0;waitingFresh=true;recoveryAt=Date.now();lastSeek=recoveryAt;recoveryAttempts++;frameReady=false;picture.unpresent();phase='video';
+    if(!Number.isFinite(d)||d<=0)throw Error('bube-audio-duration-unavailable');
     const target=Math.max(0,Math.min(p+lead,Math.max(0,d-1)));
     trace('VIDEO','BUBE_SYNC_ATTEMPT_'+recoveryAttempts,'INFO');await cmd('seek '+target.toFixed(3));await cmd('resume');redraw();
    }
    while(!stopped){
-    check();const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
+    check();if(retired){phase='playing';lastGood=Date.now();redraw();await wait(100);continue;}
+    const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
@@ -95,30 +97,30 @@ function start(o){
      if(switchingVideo||retryPicture){switchingVideo=false;retryPicture=false;resetPicture();if(!retired){await align(p,d,0);await wait(100);continue;}}
      lastGood=Date.now();
      if(snap&&snap.duration!==null&&d!==null&&Math.abs(snap.duration-d)>Math.max(1.5,d*.02))throw Error('bube-track-duration-mismatch');
-     if(retired){phase='audio';redraw();await wait(100);continue;}
+     if(retired){phase='playing';redraw();await wait(100);continue;}
      const signed=snap&&snap.position!==null?p-snap.position:null,delta=signed===null?Infinity:Math.abs(signed);
      const state=snap&&snap.state;
      const h=snap&&snap.pictureReady?picture.read():null;
      const fresh=!!(h&&h.seq&&(!waitingFresh||h.seq!==frameBeforeSeek));
      if(waitingFresh&&fresh){waitingFresh=false;recoveryLead=Math.min(3,Math.max(0,(Date.now()-recoveryAt)/1000));}
      frameReady=!!(fresh&&delta<=MAX_DRIFT&&displayAllowed());
-     if(frameReady){if(!firstFrame){firstFrame=true;phase='playing';trace('VIDEO','BUBE_FIRST_FRAME','INFO');}driftSince=0;recoveryAttempts=0;recoveryAt=0;}
+     if(frameReady){if(!firstFrame){firstFrame=true;trace('VIDEO','BUBE_FIRST_FRAME','INFO');}phase='playing';driftSince=0;recoveryAttempts=0;recoveryAt=0;}
      else{
       picture.unpresent();
       if(!driftSince)driftSince=Date.now();
       const elapsedRecovery=Date.now()-lastSeek;
       // Seek is asynchronous. Let the decoder buffer before another recovery;
       // compensate measured seek-to-first-frame delay when the video is behind.
-      const due=state==='paused'||state==='playing'&&Number.isFinite(delta)&&delta>MAX_DRIFT&&Date.now()-driftSince>1000&&elapsedRecovery>2500||
+      const due=state==='paused'&&elapsedRecovery>1500||state==='playing'&&Number.isFinite(delta)&&delta>MAX_DRIFT&&Date.now()-driftSince>1000&&elapsedRecovery>2500||
        ['buffering','stalled'].includes(state)&&elapsedRecovery>12000;
       if(due&&recoveryAttempts<4&&p<d-1){
        const lead=Number.isFinite(signed)&&signed>MAX_DRIFT?Math.min(3,Math.max(recoveryLead, recoveryAttempts?Math.min(2,signed):0)):0;
        await align(p,d,lead);driftSince=0;continue;
       }
-      if(!firstFrame&&Date.now()>firstFrameDeadline||recoveryAttempts>=4&&elapsedRecovery>12000){
+      if((!firstFrame&&Date.now()>firstFrameDeadline)||(recoveryAttempts>=4&&elapsedRecovery>12000)){
        trace('VIDEO','BUBE_SYNC_EXHAUSTED_AUDIO_RETAINED','ERROR');
        if(!retire())throw Error('bube-first-frame-timeout');
-       phase='audio';redraw();
+       phase='playing';if(['playing','buffering','stalled','resolving'].includes(raw.state))try{await cmd('pause');}catch(e){}redraw();
       }
      }
     }

@@ -805,7 +805,11 @@ rows.player.unshift(['pcmProgressive','PCM CarLife (teste experimental)','CarLif
 rows.player.unshift(['audioTransport','Cliente HTTPS do áudio','Audio HTTPS client',['node','python','ffmpeg'],'node']);
 rows.player.unshift(['oapProgressive','Áudio OAP progressivo (experimental)','Progressive OAP audio (experimental)',['off','on'],'off']);
 rows.about.splice(1,0,['userManual','Manual de utilização','User guide',null,null,'info'],['audioProbe','Teste de som local','Local sound test',null,null,'audioProbe'],['mguDiagnostics','Diagnóstico MGU (leitura)','MGU diagnostics (read-only)',null,null,'mguDiagnostics']);
-rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa'],'m-dashboard']);
+rows.display.unshift(['backgroundStyle','Fundo','Background',['m-dashboard','m-carbon','flow','blue-flakes','weave-duo','hexa','midnight','m-redline','aurora','titanium','m-stripes','obsidian'],'m-dashboard']);
+const palette=require('./media-palette');
+rows.display.find(r=>r[0]==='theme')[3].push('midnight','graphite','motorsport');
+rows.display.splice(2,0,['mediaPalette','Paleta de cores','Color palette',null,null,'info']);
+rows.display.push(['progressColor','Barra de tempo','Time bar',['M'].concat(palette.keys),'M'],['bufferColor','Barra de buffer','Buffer bar',['M'].concat(palette.keys),'M'],['mediaTextColor','Texto multimédia','Media text',palette.keys,'white']);
 const layerSteps=['off','on'], pct=['20%','30%','40%','50%','60%','70%','80%','90%','100%','110%','120%'];
 const offsets=Array.from({length:501},(_,i)=>String(i-250));
 rows.clusterMedia=[

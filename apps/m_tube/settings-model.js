@@ -828,6 +828,8 @@ rows.clusterMedia=[
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
  ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
 ];
+// Exact coordinates saved by the visual editor; legacy offsets remain supported.
+rows.clusterMedia.push(['hudPositionX','HUD X','HUD X',['auto',...Array.from({length:801},(_,i)=>String(i))],'auto','clusterMedia'],['hudPositionY','HUD Y','HUD Y',['auto',...Array.from({length:481},(_,i)=>String(i))],'auto','clusterMedia']);
 rows.sidebar=[
  ['railHome','Página inicial','Home',['on','off'],'on'],
  ['railSubscriptions','Subscrições','Subscriptions',['on','off'],'on'],

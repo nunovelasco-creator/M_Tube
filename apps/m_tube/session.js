@@ -4,7 +4,7 @@
 const queues=require('./play-queue');
 function createSession(o){
  if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');
- const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null;
+ const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null,selected=null,selectionId=0;
  function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
   if(active&&state==='playing')s.playbackId=active.token;
   if(active&&typeof active.handle.phase==='function'){try{s.phase=active.handle.phase();if(['source','audio','buffering','resolving','recovering','stalled','switching'].includes(s.phase))s.state='opening';}catch(e){}}
@@ -12,9 +12,16 @@ function createSession(o){
   try{const d=active&&typeof active.handle.duration==='function'?active.handle.duration():null;if(Number.isFinite(d)&&d>0)s.duration=d;}catch(e){}return s;
  }
  // Cluster metadata has its own lifecycle, independent of the video phase.
- function clusterSnapshot(){const s=snapshot(),a=active;if(!a||closed||a.token!==revision||state!=='playing'||!desired)return {...s,state:'idle',position:null};
-  if(typeof a.handle.clusterPosition==='function'){try{const p=a.handle.clusterPosition();return Number.isFinite(p)&&p>=0?{...s,state:'playing',position:p}:{...s,state:'opening',position:null};}catch(e){return {...s,state:'opening',position:null};}}
-  return s;
+ function clusterSnapshot(){
+  const s=snapshot(),a=active;
+  if(closed||!selected)return {...s,state:'idle',item:null,position:null};
+  if(a&&a.token===revision&&a.item.id===selected.item.id){
+   let p=null;try{p=typeof a.handle.clusterPosition==='function'?a.handle.clusterPosition():position(a);}catch(e){}
+   if(Number.isFinite(p)&&p>=0)selected.position=p;
+   if(Number.isFinite(s.duration)&&s.duration>0)selected.duration=s.duration;
+   if(s.progress&&s.progress.cache)selected.cache=s.progress.cache;
+  }
+  return {...s,state:'playing',selected:true,actualState:s.state,item:{...selected.item},playbackId:selected.id,position:selected.position,duration:selected.duration,cache:selected.cache};
  }
  function log(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function notify(){if(o.change)try{o.change(snapshot());}catch(e){}}
@@ -30,10 +37,10 @@ function createSession(o){
  function retire(reason){const a=active;active=null;if(!a)return Promise.resolve();stopCheckpoint(a);record(a,false);try{a.handle.stop(reason);}catch(e){}return Promise.resolve(a.handle.done).catch(()=>{});}
  function permitted(kind){if(closed)return false;if(kind==='audio')return true;try{return visible&&o.nativePresentation&&o.nativePresentation.verified===true&&o.nativePresentation.allowed()===true&&typeof o.nativePresentation.open==='function';}catch(e){return false;}}
  function failOpening(token){if(token!==revision||closed)return false;let detail;try{detail=o.nativePresentation&&o.nativePresentation.reason&&o.nativePresentation.reason();}catch(e){}desired=null;state='error';lastError=detail||'video-presentation-unavailable';log('VIDEO',lastError,'ERROR');notify();return false;}
- function request(item,kind,resume,historyKind){
+ function request(item,kind,resume,historyKind,preserveSelection){
   if(closed||!item||!permitted(kind))return Promise.resolve(false);
   let prepared=null;if(o.takePrepared&&!(resume>0))try{prepared=o.takePrepared(item,kind,{quality:o.videoQuality&&o.videoQuality(),preferMuxed:o.preferMuxed&&o.preferMuxed()===true});}catch(e){}cancelPrepared();
-  const token=++revision;desired={item:item,kind:kind,historyKind:historyKind||kind};state='opening';lastError=null;log(kind==='video'?'VIDEO':'AUDIO','OPEN','INFO');notify();
+  const token=++revision;if(!preserveSelection||!selected||selected.item.id!==item.id)selected={item:{...item},id:++selectionId,position:0,duration:Number(item.seconds)||0,cache:null};desired={item:item,kind:kind,historyKind:historyKind||kind};state='opening';lastError=null;log(kind==='video'?'VIDEO':'AUDIO','OPEN','INFO');notify();
   return chain(async()=>{
    await retire('replace');if(closed||token!==revision)return false;if(!permitted(kind))return failOpening(token);
    let h;try{
@@ -94,8 +101,8 @@ function createSession(o){
   try{if(a.handle.retainAudio()!==true)return false;}catch(e){return false;}
   markRetained(a);return true;
  }
- function hide(){visible=false;if(retainAudio())return Promise.resolve(true);notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0,a.historyKind);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0,desired.historyKind);return Promise.resolve(true);}
- function reopen(a){const p=position(a);log('VIDEO','PICTURE_REOPEN','INFO');request(a.item,'video',p===null?0:p,a.historyKind).catch(()=>{});return true;}
+ function hide(){visible=false;if(retainAudio())return Promise.resolve(true);notify();if(active&&active.token===revision&&active.kind==='video'){const a=active,p=position(a);return request(a.item,'audio',p||0,a.historyKind,true);}if(desired&&desired.kind==='video')return request(desired.item,'audio',0,desired.historyKind,true);return Promise.resolve(true);}
+ function reopen(a){const p=position(a);log('VIDEO','PICTURE_REOPEN','INFO');request(a.item,'video',p===null?0:p,a.historyKind,true).catch(()=>{});return true;}
  function restoreVideo(){
   const a=active;
   if(!a||closed||a.token!==revision||a.kind!=='audio'||a.historyKind!=='video'||!permitted('video'))return false;
@@ -105,13 +112,13 @@ function createSession(o){
   a.kind='video';a.retainedVideo=false;desired={item:a.item,kind:'video',historyKind:a.historyKind};log('VIDEO','PICTURE_RESTORED','INFO');notify();return true;
  }
  function show(){if(!closed){visible=true;if(!restoreVideo())notify();}}
- function stop(reason){cancelPrepared();revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
+ function stop(reason){selected=null;cancelPrepared();revision++;desired=null;lastError=null;state='idle';notify();return chain(()=>retire(reason||'stop'));}
  // An OEM popup can withdraw focus while this page is still visible.
  function videoFocusLost(){
   if(retainAudio())return Promise.resolve(true);
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
- function shutdown(){cancelPrepared();closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
+ function shutdown(){selected=null;cancelPrepared();closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
  return {play:play,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

@@ -1,44 +1,79 @@
 # M_Tube · BMW iDrive 7
 
-**Independent multimedia experience for BMW MGU / ID7.** M-inspired carbon styling, compact navigation, and synchronized media information on the centre display, head-up display (HUD) and digital instrument cluster (DKOMBI).
+**Independent multimedia application for BMW MGU / iDrive 7.** M-inspired design, windowed and fullscreen playback while parked, audio mode, local media collections, customizable themes, and media cards in the HUD and DKOMBI.
 
-> **V1.0.0 — development candidate.** Not yet available in the MGU Store. Real vehicle streaming, background audio continuity and Android Auto music arbitration are still being qualified. Design previews are not photographs of a released product.
+[![Store catalogue](https://img.shields.io/badge/MGU_Store-V1.6.1_%2B_V1.6.G-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-[User guide](docs/USER-GUIDE.md) · [Visual design & gallery](docs/GALLERY.md) · [Architecture](ARCHITECTURE.md) · [Validation status](VALIDATION.md) · [Credits and licenses](NOTICE.md)
+[Installation & user manual](docs/USER-GUIDE.md) · [Image gallery](docs/GALLERY.md) · [Community discussions](https://github.com/nunovelasco-creator/M_Tube/discussions) · [Report an issue](https://github.com/nunovelasco-creator/M_Tube/issues)
 
-## Interface preview
+## Compatibility and release status
 
-![M_Tube Home — software-rendered sample](docs/gallery/software/01-home.png)
-
-![Windowed player — offline sample artwork](docs/gallery/software/02-windowed.png)
-
-*Software-rendered previews using synthetic media fixtures. These are not live vehicle screenshots.* [See all screens and both media cards](docs/GALLERY.md).
-
-## Experience
-
-| Area | V1 design |
+| Platform | Status |
 | --- | --- |
-| Browse | Search videos, thumbnails, local favorites, saved playlists and resume history |
-| Player | Windowed and fullscreen video while parked, audio-only mode, autoplay |
-| Background | Retain audio and the same playback clock when leaving the app |
-| HUD | Compact artwork/title/time card; configurable display duration |
-| DKOMBI | Compact static media card on the right, with progress; no video or replacement gauges |
-| Personalization | Carbon/dark/light themes, wallpapers, language, optional sidebar shortcuts; Settings is always visible |
-| Diagnostics | Local technical log, clear log, read-only audio route diagnostic |
-| Audio focus | Intended to pause Android Auto music at launch and release music focus on Shutdown; native integration pending |
+| BMW MGU / ID7 | All vehicle testing reported to date has been on ID7. Earlier releases have been tested in an ID7 BMW; the latest Player 1.2 and editions still require physical regression testing. |
+| BMW ID8 | Not validated. Compatibility is not confirmed. |
+| Automated testing | Both V1.6 editions and Player 1.2 passed package qualification and local decoder tests. The live source test returned AUTH_REQUIRED; the owner approved a test release. |
 
-## Preview and availability
+Video and HUD adjustments are for parked use only. BMW navigation, gauges, warnings and other safety indications retain priority.
 
-The [gallery](docs/GALLERY.md) documents the approved design direction and the reproducible software capture workflow. Synthetic demo playback and artwork in the captures are not evidence of live YouTube playback. See [validation](VALIDATION.md) for what has actually passed.
+## Two independent editions
 
-The current candidate is intentionally excluded from the Store catalogue. Do not install an SDK-free build in a car. Video is for parked use only. BMW navigation, instrument readings and safety alerts retain priority.
+| | M_Tube V1.6.1 | M_Tube G V1.6.G |
+| --- | --- | --- |
+| Application ID | `m_tube` | `m_tube_g` |
+| Google account | Not included | Experimental OAuth device authorization with QR code; private client provisioning required |
+| Player | Shared Player 1.2.0 | Shared Player 1.2.0 |
+| Local preferences and collections | Separate | Separate |
 
-## Development
+Both editions are listed in the [MGU Store release catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog). They can be installed separately, but simultaneous playback is not supported. The Google edition is not affiliated with Google. Live Google login and persistent sessions remain unvalidated.
 
-- App: `apps/m_tube` (`m_tube`)
-- Native component: `native/m-tube-player`
-- Build for bench testing: `python3 kit/tools/build.py --sdk-free m_tube`
-- Upstream player integration: [integration/bube-source-v1](https://github.com/nunovelasco-creator/M_Tube/tree/integration/bube-source-v1), review in progress.
-- [Hardware validation](VALIDACAO-HARDWARE-DKOMBI-HUD.md) · [GitHub Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
+## Interface gallery
 
-M_Tube is an independent project, not affiliated with BMW or YouTube. Media availability depends on provider authorization and compatible hardware.
+The images below are **earlier software-rendered captures from the application code**, using offline sample media. They demonstrate the interface and card design, not live video playback or the exact final V1.6 layout. Physical vehicle photographs will be added when available.
+
+### Home
+
+![M_Tube Home software capture](docs/gallery/software/01-home.png)
+
+### Windowed player and queue
+
+![M_Tube windowed player software capture](docs/gallery/software/02-windowed.png)
+
+### Fullscreen
+
+![Fullscreen software capture](docs/gallery/software/03-fullscreen.png)
+
+### HUD and DKOMBI
+
+| HUD media card | DKOMBI media card |
+| --- | --- |
+| ![HUD card](docs/gallery/software/hud-card.png) | ![DKOMBI card](docs/gallery/software/panel-card.png) |
+
+[View the complete gallery](docs/GALLERY.md) · [Illustrated user manual](docs/USER-GUIDE.md)
+
+## Features
+
+- Search, thumbnails, local Favorites, Library, audio-only Music history and video Resume history.
+- Windowed/fullscreen playback while parked, remembered iDrive zoom, next/previous and autoplay.
+- Player 1.2 adaptive video frame cache: selectable limits of 12, 24, 36 or 48 frames (24 default).
+- Media selection cards for HUD and DKOMBI with customizable elements, placement, time and buffer colors.
+- Themes, proportionally fitted wallpapers, a single Settings page with organized submenus and configurable sidebar shortcuts.
+- Local logs, sound test, version details and an offline user guide.
+
+Actual media availability and display/audio behavior depend on provider authorization and BMW hardware. See the [release notes](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) for the latest qualification status.
+
+## Open source and community improvements
+
+The source code is publicly available for inspection, learning and improvement under the project's [license](LICENSE). Contributions are welcome.
+
+Please share suggested improvements, optimizations, compatibility reports and screenshots in the **comments of a [GitHub Discussion](https://github.com/nunovelasco-creator/M_Tube/discussions)** or a relevant [Issue](https://github.com/nunovelasco-creator/M_Tube/issues). For code changes, include a link to your proposed patch or pull request so the community can review it. Include your iDrive generation, app and Player versions, and reproducible steps. Never publish account tokens, passwords, VINs or private navigation details.
+
+### Source of the published editions
+
+- [Exact V1.6.1 / V1.6.G qualified source](https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4)
+- [App source](https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4/apps/m_tube)
+- [Player build source](https://github.com/nunovelasco-creator/M_Tube/blob/8110eb4a6335db6083d157454df60337ed33c5f4/tools/build-bube-target.py)
+- [Google edition provisioning](https://github.com/nunovelasco-creator/M_Tube/blob/8110eb4a6335db6083d157454df60337ed33c5f4/GOOGLE-EDITION-V16G.md)
+- [Architecture (development reference)](ARCHITECTURE.md) · [Historical validation record](VALIDATION.md) · [Credits and third-party licenses](NOTICE.md)
+
+M_Tube is an independent project, not affiliated with BMW, Google or YouTube.

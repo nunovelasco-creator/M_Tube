@@ -29,25 +29,7 @@ Both editions are listed in the [MGU Store release catalogue](https://github.com
 
 ## Interface gallery
 
-The images below are **earlier software-rendered captures from the application code**, using offline sample media. They demonstrate the interface and card design, not live video playback or the exact final V1.6 layout. Physical vehicle photographs will be added when available.
-
-### Home
-
-![M_Tube Home software capture](docs/gallery/software/01-home.png)
-
-### Windowed player and queue
-
-![M_Tube windowed player software capture](docs/gallery/software/02-windowed.png)
-
-### Fullscreen
-
-![Fullscreen software capture](docs/gallery/software/03-fullscreen.png)
-
-### HUD and DKOMBI
-
-| HUD media card | DKOMBI media card |
-| --- | --- |
-| ![HUD card](docs/gallery/software/hud-card.png) | ![DKOMBI card](docs/gallery/software/panel-card.png) |
+The current V1.6.1 settings captures below come from the published application renderer. The separate [promotional gallery](docs/GALLERY.md) distinguishes AI-generated concepts from actual software-rendered captures.
 
 ### New settings menu — V1.6.1
 

@@ -2,7 +2,7 @@
 
 **M_Tube V1.6.1 and M_Tube G V1.6.G · shared Player 1.2.0**
 
-All physical vehicle tests reported to date were performed on BMW ID7. ID8 has not been validated. The latest editions passed automated package and local decoder tests, but still need in-car regression testing. The images in this guide are earlier software-rendered captures from the application with sample media, not photographs of a vehicle or exact V1.6 screenshots. Menu names and layouts may differ slightly.
+All physical vehicle tests reported to date were performed on BMW ID7. ID8 has not been validated. The latest editions passed automated package and local decoder tests, but still need in-car regression testing. Current V1.6.1 settings images are rendered from the published application code. Any promotional concepts are explicitly labeled AI-generated and are not photographs of installed hardware.
 
 [Back to project](../README.md) · [Full visual gallery](GALLERY.md) · [Store release](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
 
@@ -14,8 +14,6 @@ All physical vehicle tests reported to date were performed on BMW ID7. ID8 has n
 4. Open the chosen application. Both editions can coexist with separate local settings and libraries; use one playback session at a time.
 
 Use the published Store packages, not SDK-free development previews. Video playback and display adjustments are for parked use only. No ID8 support is claimed.
-
-![Home — earlier software capture](gallery/software/01-home.png)
 
 ## 2. Search, music and library
 
@@ -34,11 +32,7 @@ The queue follows the order of the selected collection: search results, Favorite
 
 ## 3. Windowed video and fullscreen
 
-![Windowed player and upcoming queue — earlier software capture](gallery/software/02-windowed.png)
-
 With the vehicle parked, tap the video or press iDrive to toggle between windowed mode and fullscreen. Previous and Next are shown in windowed mode. Use supported steering-wheel media controls to change tracks. In fullscreen, push iDrive up to fill the screen and down to restore the original aspect ratio; the selected zoom is remembered.
-
-![Fullscreen — earlier software capture](gallery/software/03-fullscreen.png)
 
 Audio may continue while navigating other BMW menus, subject to the platform's audio focus. Returning to the app restores video when permitted by the vehicle display system. Use Shutdown to stop the session and release its resources.
 
@@ -57,8 +51,6 @@ Open **Display & theme** to select a theme or wallpaper. Wallpapers are fitted p
 ![Color palette — actual V1.6.1](gallery/v161/palette-v161-en.png)
 
 Open **Sidebar buttons** to enable or disable optional shortcuts. The sidebar compacts automatically; Settings remains available.
-
-![Sidebar settings — earlier software capture](gallery/software/06-sidebar.png)
 
 ## 5. Player 1.2 adaptive buffer
 
@@ -79,17 +71,13 @@ Start with 24 frames. Changes apply to the next playback session. Increasing the
 
 Open **Settings → Cluster and HUD**. Select HUD only, DKOMBI only, both, or off; configure artwork, shade, title, artist, time, size and position where available. Use the preview and parked HUD visual position editor to adjust placement without obscuring original instrument information.
 
-| HUD media card | DKOMBI media card |
-| --- | --- |
-| ![HUD software sample](gallery/software/hud-card.png) | ![DKOMBI software sample](gallery/software/panel-card.png) |
-
 The card follows the selected track, with playback time and buffer information when available. The HUD has a configurable visibility timer; DKOMBI is independent of that timer. Both are subject to BMW display permissions and original navigation, gauge and alert priorities. Neither is intended for video playback.
 
 ## 7. Google account — M_Tube G only
 
 The G edition contains official Google OAuth device authorization. Before using it, a valid OAuth client for limited-input devices must be provisioned privately by an authorized administrator. See the [Google edition configuration guide](https://github.com/nunovelasco-creator/M_Tube/blob/8110eb4a6335db6083d157454df60337ed33c5f4/GOOGLE-EDITION-V16G.md).
 
-1. Open **Settings → Account and sign-in → Sign in with Google**.
+1. Open **Settings → Google account → Sign in with Google**.
 2. Scan the QR code with your phone, or open the displayed Google URL.
 3. Enter the displayed code on Google's official page and approve read-only YouTube account access.
 4. The app checks the authorization and displays account/channel status.
@@ -103,8 +91,6 @@ Back is not Shutdown. Leaving the app can retain the audio session when permitte
 ## 9. Troubleshooting and diagnostics
 
 Open **Settings → Technical logs** to review timestamps and diagnostic codes, or clear the local journal. **About** includes the version, a local sound test and read-only MGU diagnostics when supported.
-
-![Technical logs — earlier software capture](gallery/software/08-logs.png)
 
 | Diagnostic | Meaning |
 | --- | --- |

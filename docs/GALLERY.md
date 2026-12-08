@@ -2,34 +2,6 @@
 
 [Project home](../README.md) · [Illustrated user manual](USER-GUIDE.md) · [Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
 
-## Software captures
-
-These images were generated from the actual application rendering code using offline sample media. They represent earlier interface layouts, not photographs of installed hardware, live YouTube playback or a current V1.6 screenshot. They illustrate the design and navigation principles. The V1.6 editions add new icons, themes, wallpaper fitting, a single Settings page, the color palette and adaptive buffer indicators; updated captures are needed for those changes.
-
-| Home | Windowed playback |
-| --- | --- |
-| ![Home](gallery/software/01-home.png) | ![Windowed player](gallery/software/02-windowed.png) |
-
-### Fullscreen
-
-![Fullscreen](gallery/software/03-fullscreen.png)
-
-| Settings | Sidebar settings |
-| --- | --- |
-| ![Settings](gallery/software/05-settings.png) | ![Sidebar settings](gallery/software/06-sidebar.png) |
-
-| Settings preview | Technical logs |
-| --- | --- |
-| ![Settings preview](gallery/software/07-settings.png) | ![Technical log](gallery/software/08-logs.png) |
-
-### Static media cards
-
-| HUD | DKOMBI |
-| --- | --- |
-| ![HUD card](gallery/software/hud-card.png) | ![DKOMBI card](gallery/software/panel-card.png) |
-
-These are separate software-rendered overlays, not complete vehicle displays. The DKOMBI card is designed to coexist with the original instruments and navigation; video is confined to the permitted central display while parked.
-
 ## V1.6.1 — current settings renderer captures
 
 Generated from the exact published source with the standard edition's capability configuration. These are software-rendered screenshots, not vehicle photographs.
@@ -55,4 +27,4 @@ No verified physical vehicle photos are present in the repository gallery yet. A
 
 Share these images in [GitHub Discussions](https://github.com/nunovelasco-creator/M_Tube/discussions) or relevant [Issues](https://github.com/nunovelasco-creator/M_Tube/issues). Remove VINs, account details, location information and credentials before posting. Only verified captures will be labeled as vehicle photographs.
 
-The [UI gallery workflow](https://github.com/nunovelasco-creator/M_Tube/actions/workflows/ui-gallery.yml) reproduces the software captures. It is not a physical playback test.
+The [V1.6.1 settings gallery workflow](https://github.com/nunovelasco-creator/M_Tube/actions/workflows/v161-settings-gallery.yml) reproduces the current settings captures from the published source. It is not a physical playback test. The older software-preview gallery was retired.

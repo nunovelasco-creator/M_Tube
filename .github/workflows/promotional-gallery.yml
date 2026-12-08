@@ -1,0 +1,28 @@
+name: Promotional gallery documentation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/gallery/concepts/*.jpg'
+      - '.github/workflows/promotional-gallery.yml'
+      - 'tools/link-promotional-gallery.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mtube-promotional-gallery
+  cancel-in-progress: true
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/link-promotional-gallery.py
+      - name: Publish documentation only
+        run: |
+          set -eu
+          git add -- README.md docs/GALLERY.md docs/USER-GUIDE.md docs/gallery/concepts/README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Embed labeled AI-generated promotional concepts'
+          git pull --rebase origin main
+          git push origin HEAD:refs/heads/main

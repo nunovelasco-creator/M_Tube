@@ -56,7 +56,8 @@ jobs:
               assert p['mguHmi']==['ID7']
               assert 'pcm:true' in t.extractfile('package/javascript/edition.js').read().decode()
               assert 'V1.6.PCM' in t.extractfile('package/javascript/version.js').read().decode()
-              assert "permitted=()=>!require('./edition').pcm" in t.extractfile('package/javascript/main.js').read().decode()
+              assert p['main']=='javascript/app.js'
+              assert "permitted=()=>!require('./edition').pcm" in t.extractfile('package/'+p['main']).read().decode()
               assert 'package/javascript/smartx-inventory.js' in t.getnames()
               assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
           old=json.load(open('previous/catalog.json'))

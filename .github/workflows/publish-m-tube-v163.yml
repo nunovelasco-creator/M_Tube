@@ -1,0 +1,123 @@
+name: M_Tube V1.6.3 PCM — Diagnostic test publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-m-tube-v163.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Update the existing PCM edition to V1.6.3 (does not enable PCM output)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Verify the exact successful diagnostic qualification artifact
+        run: |
+          gh api repos/$GH_REPO/actions/runs/48060811976 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GH_REPO/actions/artifacts/16167132986 > "$RUNNER_TEMP/artifact.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifact.json" <<'PY'
+          import json,sys
+          r,a=[json.load(open(p)) for p in sys.argv[1:]]
+          assert r['conclusion']=='success' and r['head_sha']=='bad45869a8a9df81a3973391a1b4488122a29e26'
+          assert a['workflow_run']['id']==r['id'] and not a['expired']
+          assert a['digest']=='sha256:ebdb7e88970439dd97de9c10dbe68364516e8abc2d180bb0a01f0a6b0dcc75be'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48060811976
+          name: m-tube-v163-pcm-candidate
+          path: candidate
+      - name: Validate package and preserve both existing applications
+        run: |
+          set -eu
+          mkdir previous staged
+          gh release download catalog --pattern catalog.json --dir previous
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          python3 - <<'PY'
+          import copy,hashlib,json,pathlib,shutil,tarfile
+          root=pathlib.Path('candidate');out=pathlib.Path('staged')
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          names={'m_tube_pcm@1.6.3.tgz','m_tube_pcm.png','PCM-V163.md'}
+          assert {l.split()[1] for l in (root/'SHA256SUMS').read_text().splitlines()}==names
+          for n in names:shutil.copyfile(root/n,out/n)
+          with tarfile.open(out/'m_tube_pcm@1.6.3.tgz') as t:
+              p=json.load(t.extractfile('package/package.json'))
+              assert p['name']=='m_tube_pcm' and p['version']=='1.6.3' and p['license']=='GPL-3.0-only'
+              assert p['mguHmi']==['ID7']
+              assert 'pcm:true' in t.extractfile('package/javascript/edition.js').read().decode()
+              assert 'V1.6.3' in t.extractfile('package/javascript/version.js').read().decode()
+              assert p['main']=='javascript/app.js'
+              assert "permitted=()=>!require('./edition').pcm" in t.extractfile('package/'+p['main']).read().decode()
+              assert 'package/javascript/smartx-inventory.js' in t.getnames()
+              assert {'package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= set(t.getnames())
+          old=json.load(open('previous/catalog.json'))
+          assert old['schema']==2
+          entries=old['components']
+          assert len(entries)==4 and {(x['id'],x['version']) for x in entries}=={('m_tube','1.6.1'),('m_tube_g','1.6.1'),('m-tube-player','1.2.0'),('m_tube_pcm','1.6.2')}
+          player=next(x for x in entries if x['id']=='m-tube-player')
+          assert player['artifact']['sha256']=='fe7acaf30263cb26130ee3e8bb55327e14db0585d42b7d6f35575231aa37a077'
+          app=copy.deepcopy(next(x for x in entries if x['id']=='m_tube_pcm'))
+          assert app['requires']['m-tube-player']=='1.2.0'
+          n='m_tube_pcm@1.6.3.tgz'
+          app.update(id='m_tube_pcm',version='1.6.3',title='M_Tube V1.6.3 PCM',description='OnlineEntertainment-focused read-only audio route inventory; HUD/DKOMBI bar color palette shortcuts. Existing OAP sound test; PCM output not qualified. Shared Player 1.2.0.',icon='m_tube_pcm.png',iconSha256=sha(out/'m_tube_pcm.png'),artifact=dict(name=n,size=(out/n).stat().st_size,sha256=sha(out/n),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n))
+          c=copy.deepcopy(old);c['components']=[app if x['id']=='m_tube_pcm' else x for x in c['components']]
+          assert [x for x in c['components'] if x['id']!='m_tube_pcm']==[x for x in entries if x['id']!='m_tube_pcm']
+          (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+          shutil.copyfile('previous/catalog.json',out/'catalog-before-v163.json')
+          print('Three unrelated entries preserved exactly; PCM diagnostic update staged.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v163-store-diagnostic-staged
+          path: staged/
+          if-no-files-found: error
+  publish:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && needs.package.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v163-store-diagnostic-staged
+          path: staged
+      - name: Update only the PCM diagnostic edition
+        run: |
+          set -eu
+          mkdir served
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog-before-v163.json served/catalog.json
+          for name in 'm_tube_pcm@1.6.3.tgz' 'm_tube_pcm.png' 'PCM-V163.md' 'catalog-before-v163.json'; do
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload catalog "staged/$name"
+            fi
+            gh release download catalog --pattern "$name" --dir served
+            cmp "staged/$name" "served/$name"
+          done
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          gh release view catalog --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          printf '\n%s\n' 'V1.6.3 PCM diagnostic update: OnlineEntertainment filter, route occupancy assessment and shared HUD/DKOMBI color palette shortcuts. No new PCM output. Existing Player and both original editions unchanged.' 'Physical ID7 test pending; ID8 unverified.' 'Diagnostic source: https://github.com/nunovelasco-creator/M_Tube/tree/bad45869a8a9df81a3973391a1b4488122a29e26' >> "$RUNNER_TEMP/notes.md"
+          gh release edit catalog --title 'M_Tube V1.6.1 + V1.6.G + V1.6.3 PCM — Store catalogue' --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view catalog --json url,assets

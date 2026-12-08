@@ -1,35 +1,44 @@
 # M_Tube — Visual gallery
 
-The owner-approved direction is a premium graphite/carbon look with red selection outlines, the three M accent colors, rounded beveled controls and no fixed sidebar backing.
+[Project home](../README.md) · [Illustrated user manual](USER-GUIDE.md) · [Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
 
-The promotional images are conceptual illustrations, not live screenshots, actual YouTube thumbnails or evidence of installed playback. A corrected DKOMBI concept uses the OEM navigation map and gauges, with a compact static media card on the right rather than a central video window. Exact physical placement and final appearance remain subject to testing.
+## Software captures
 
-## Reproducible UI snapshots
-
-The [UI gallery workflow](https://github.com/nunovelasco-creator/M_Tube/actions/workflows/ui-gallery.yml) renders the actual M_Tube screen and cluster card code with deterministic local sample data. Its artifact contains Home, windowed playback, fullscreen, sidebar settings, logs, HUD and DKOMBI card PNGs. The same workflow publishes its output in the software gallery below when successful. These are software-rendered captures, not car photographs. The fixture artwork is synthetic; it does not claim to be real YouTube media.
-
-The approved promotional files can be added under `docs/gallery/concepts/` after review and removal of private navigation details. The obsolete central-video DKOMBI concept must not be used. Actual vehicle photographs and screenshots with authorized real video content will be added after physical validation.
-
-[Read the English user guide](USER-GUIDE.md)
-
-## Software gallery (offline sample data)
+These images were generated from the actual application rendering code using offline sample media. They represent earlier interface layouts, not photographs of installed hardware, live YouTube playback or a current V1.6 screenshot. They illustrate the design and navigation principles. The V1.6 editions add new icons, themes, wallpaper fitting, a single Settings page, the color palette and adaptive buffer indicators; updated captures are needed for those changes.
 
 | Home | Windowed playback |
 | --- | --- |
 | ![Home](gallery/software/01-home.png) | ![Windowed player](gallery/software/02-windowed.png) |
 
-| Sidebar settings | Technical logs |
-| --- | --- |
-| ![Sidebar settings](gallery/software/06-sidebar.png) | ![Technical log](gallery/software/08-logs.png) |
-
-**Fullscreen sample**
+### Fullscreen
 
 ![Fullscreen](gallery/software/03-fullscreen.png)
 
-**Static media overlays, not complete vehicle displays**
+| Settings | Sidebar settings |
+| --- | --- |
+| ![Settings](gallery/software/05-settings.png) | ![Sidebar settings](gallery/software/06-sidebar.png) |
+
+| Settings preview | Technical logs |
+| --- | --- |
+| ![Settings preview](gallery/software/07-settings.png) | ![Technical log](gallery/software/08-logs.png) |
+
+### Static media cards
 
 | HUD | DKOMBI |
 | --- | --- |
 | ![HUD card](gallery/software/hud-card.png) | ![DKOMBI card](gallery/software/panel-card.png) |
 
-The DKOMBI card is designed to appear alongside the original navigation and instruments, not replace them.
+These are separate software-rendered overlays, not complete vehicle displays. The DKOMBI card is designed to coexist with the original instruments and navigation; video is confined to the permitted central display while parked.
+
+## Real vehicle gallery — contributions welcome
+
+No verified physical vehicle photos are present in the repository gallery yet. All reported in-car tests to date have been on BMW ID7. ID8 compatibility still needs validation. We welcome parked photographs of the following screens, with the tested app version and iDrive generation:
+
+- Home, search results and windowed/fullscreen playback.
+- Settings, wallpapers, themes and color palette.
+- HUD and DKOMBI media cards alongside the original instruments.
+- M_Tube G QR screen, with authorization codes and account details obscured.
+
+Share these images in [GitHub Discussions](https://github.com/nunovelasco-creator/M_Tube/discussions) or relevant [Issues](https://github.com/nunovelasco-creator/M_Tube/issues). Remove VINs, account details, location information and credentials before posting. Only verified captures will be labeled as vehicle photographs.
+
+The [UI gallery workflow](https://github.com/nunovelasco-creator/M_Tube/actions/workflows/ui-gallery.yml) reproduces the software captures. It is not a physical playback test.

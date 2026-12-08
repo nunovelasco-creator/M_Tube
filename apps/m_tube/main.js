@@ -5,7 +5,7 @@ mgu.run({async start(ctx){
  const display=require('./native-display-port').create(ctx);
  let app=null;
  const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false});
- const permitted=()=>!!(app&&app.data().prefs.pcmProgressive==='on');
+ const permitted=()=>!require('./edition').pcm&&!!(app&&app.data().prefs.pcmProgressive==='on');
  // Explicit experimental selection is not evidence of physical qualification.
  // The existing AudioManager must accept the request for a currently free route.
  const route=require('./carlife-pcm-lease').create({experimental:true,permitted,sig:ctx.signals});

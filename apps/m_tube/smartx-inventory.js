@@ -21,6 +21,7 @@ function inspectLocal(io){
    }catch(e){}
   }
  }catch(e){result.state=e&&e.code==='EACCES'?'DENIED':e&&e.code==='ENOENT'?'MISSING':'UNKNOWN';}
+ result.entries.sort((a,b)=>(a.family==='USB'?0:1)-(b.family==='USB'?0:1)||a.name.localeCompare(b.name));
  return result;
 }
 async function scan(sig,io){
@@ -42,4 +43,10 @@ async function scan(sig,io){
  }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
  return result;
 }
-module.exports={scan,inspectLocal,family};
+// Compare snapshots without inferring that a similarly named file is the same route.
+function compare(report,previous){
+ if(!previous)return report;
+ function changes(next,old,key,fields){const before=new Map(old.map(x=>[key(x),x]));return next.map(x=>{const y=before.get(key(x));return Object.assign({},x,{changed:!y||fields.some(k=>x[k]!==y[k])});});}
+ return Object.assign({},report,{sources:changes(report.sources,previous.sources,x=>x.id+':'+x.name,['availability','connection']),local:Object.assign({},report.local,{entries:changes(report.local.entries,previous.local.entries,x=>x.name,['type','access'])})});
+}
+module.exports={scan,inspectLocal,family,compare};

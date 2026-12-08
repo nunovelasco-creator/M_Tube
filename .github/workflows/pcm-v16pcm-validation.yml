@@ -1,0 +1,51 @@
+name: V1.6.PCM independent diagnostics qualification
+on:
+  push:
+    branches: [candidate/pcm-smartx-v16pcm]
+    paths:
+      - 'apps/m_tube/**'
+      - 'kit/tools/build.py'
+      - 'tools/build-pcm-edition.py'
+      - 'tests/smartx-inventory-v16pcm.js'
+      - '.github/workflows/pcm-v16pcm-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mtube-v16pcm-diagnostics
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build standard app and test unchanged interface
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/settings-design.js
+          node tests/wallpaper-settings-v160.js
+          node tests/window-and-fullscreen.js
+          node tests/audio-route-diagnostics.js
+          node tests/carlife-pcm-lease.js
+          node tests/selection-palette-v160.js
+      - name: Build independent PCM diagnostics edition
+        run: |
+          python3 tools/build-pcm-edition.py
+          node tests/smartx-inventory-v16pcm.js
+          mkdir -p pcm-candidate
+          cp dist/m_tube_pcm@1.6.2.tgz dist/m_tube_pcm.png docs/PCM-V16PCM.md pcm-candidate/
+          (cd pcm-candidate && sha256sum *.tgz *.png *.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v16pcm-diagnostic-candidate-not-store
+          path: pcm-candidate/
+          if-no-files-found: error

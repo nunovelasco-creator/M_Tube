@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
+const inv=req('smartx-inventory');
+assert.equal(req('edition').pcm,true);assert.equal(req('version'),'V1.6.PCM');
+assert.equal(require('../apps/m_tube/edition').pcm,undefined);
+let calls=[],closed=0,links=[],usbAvailability=2,files=['smartx_USBMedia_CF_48_STEREO_p.lock','smartx_CarLifeMedia_CF_48_STEREO_fifo','smartx_skip-link','unrelated'];
+const fileStat=(type)=>({isDirectory:()=>type==='dir',isSymbolicLink:()=>type==='link',isFIFO:()=>type==='fifo',isFile:()=>type==='file',isSocket:()=>false});
+const io={lstatSync(p){assert(p==='/run/smartx'||p.startsWith('/run/smartx/'));return fileStat(p==='/run/smartx'?'dir':p.endsWith('skip-link')?'link':p.endsWith('fifo')?'fifo':'file');},readdirSync(p){assert.equal(p,'/run/smartx');return files;},accessSync(p,mode){assert(mode>0);if(p.includes('USB'))throw Error('denied');}};
+const sig={proxy:async(s,n)=>{assert(s.includes('CommandControl'));assert.equal(n,'1');return {shutdown(){closed++;}};},call:async(p,m,a)=>{calls.push(m);assert.deepEqual(a,{});if(m==='getListMainSources')return {amError:0,listMainSources:[{sourceID:8,name:'USBMedia',availability:usbAvailability},{sourceID:4,name:'OapGenericMedia',availability:1},{sourceID:7,name:'CarLifeMedia',availability:1},{sourceID:7,name:'duplicate',availability:1}]};if(m==='getListMainSinks')return {amError:0,listMainSinks:[{sinkID:99,name:'MediaSink_Front'}]};if(m==='getListMainConnections')return {amError:0,listConnections:links};throw Error('Unexpected non-read call');}};
+(async()=>{
+ const first=await inv.scan(sig,io);assert.equal(first.catalog,'READABLE');assert.equal(first.front,'IDLE');assert.equal(first.sources.length,2);assert.equal(first.sources[0].family,'USB');assert.equal(first.sources[0].availability,'UNAVAILABLE');assert.equal(first.local.entries.length,2);assert.equal(first.local.entries[0].access,'NO_RW');assert.equal(first.output,'UNVERIFIED');
+ usbAvailability=1;links=[{sourceID:8,sinkID:99,connectionState:2}];const second=inv.compare(await inv.scan(sig,io),first);assert.equal(second.front,'OCCUPIED');assert.equal(second.sources[0].connection,'ACTIVE_OR_PENDING');assert.equal(second.sources[0].changed,true);assert.equal(second.sources[1].changed,false);assert.equal(second.local.entries[0].changed,false);
+ links=[{sourceID:8}];assert.equal((await inv.scan(sig,io)).catalog,'UNKNOWN');
+ const denied=await inv.scan(null,{lstatSync(){const e=Error();e.code='EACCES';throw e;}});assert.equal(denied.local.state,'DENIED');assert.equal(denied.output,'UNVERIFIED');
+ assert(calls.every(m=>/^getListMain(Sources|Sinks|Connections)$/.test(m)));assert.equal(closed,3);
+ const nav=req('navigation').createNavigation();let count=0,tone=0,labels=[];
+ const screen=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},inspectSmartx(){count++;},option(k){assert.equal(k,'audioProbe');tone++;}});
+ const cv={text:t=>labels.push(t),fillRect(){},roundRect(){},line(){},quad(){}};
+ const data={prefs:{},capabilities:{pcmDiagnostics:true,videoQuality:true,audioProbe:true,clusterMedia:true,region:true,mguDiagnostics:true,audioRoutes:true},pcmReport:second,pcmBusy:false};
+ nav.open('settings');let t=screen.draw(cv,data);assert(t.some(x=>x.id==='settings-pcm'));assert(!t.some(x=>x.id==='settings-google'));assert.equal(t.filter(x=>x.id.startsWith('settings-')).length,12);
+ assert(screen.activate('settings-pcm'));t=screen.draw(cv,data);assert(t.some(x=>x.id==='pcm-scan'));assert(t.some(x=>x.id==='pcm-oap-test'));assert(labels.some(x=>String(x).includes('USBMedia')));assert(screen.activate('pcm-scan'));assert.equal(count,1);assert(screen.activate('pcm-oap-test'));assert.equal(tone,1);
+ screen.close();
+ console.log('PCM edition: isolated identity, read-only catalogue and SmartX metadata, USB comparison, denied access, existing OAP reference and UI passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
+const a=req('pcm-candidate-inventory'),names=a.candidates;
+const s=name=>({name,id:1024,availability:'AVAILABLE',connection:'NO_LINK'}),f=name=>({name:name+'_CF_48_STEREO_p',type:'FIFO',access:'RW_BITS'});
+const r={catalog:'READABLE',front:'IDLE',sources:[s('OnlineEntertainment'),s('GameStationMedia'),s('CarPlayMedia')],local:{state:'READABLE',entries:[f('GameStationMedia'),f('CarPlayMedia')]}};
+const pick=(report,name)=>a.assess(report).find(x=>x.name===name);
+assert.equal(pick(r,'GameStationMedia').state,'NAME_MATCH_ONLY');assert.equal(pick(r,'GameStationMedia').authorization,'UNVERIFIED');assert.equal(pick(r,'OnlineEntertainment').state,'ENDPOINT_NOT_OBSERVED');
+assert.equal(pick({...r,front:'OCCUPIED'},'GameStationMedia').state,'SINK_OCCUPIED');assert.equal(pick({...r,local:{state:'DENIED',entries:[]}},'OnlineEntertainment').state,'ENDPOINT_UNKNOWN');
+assert.equal(pick({...r,local:{state:'READABLE',entries:[{...f('GameStationMedia'),access:'NO_RW'}]}},'GameStationMedia').state,'ACCESS_DENIED');
+assert.equal(pick({...r,sources:[{...s('OnlineEntertainment'),connection:'ACTIVE_OR_PENDING'}]},'OnlineEntertainment').state,'SOURCE_OCCUPIED');
+assert.equal(pick({...r,sources:[s('OnlineEntertainment'),s('OnlineEntertainment')]},'OnlineEntertainment').state,'AMBIGUOUS');
+assert.equal(pick({...r,catalog:'UNKNOWN'},'OnlineEntertainment').state,'CATALOG_UNKNOWN');
+assert(!names.includes('CarPlayMedia')&&!names.includes('CarLifeMedia')&&!names.includes('OAPGenericInterrupt')&&!names.includes('USBMedia'));
+const nav=req('navigation').createNavigation(),labels=[],data={prefs:{},capabilities:{pcmDiagnostics:true},pcmReport:{...r,candidates:a.assess(r),frontSources:[]}},ui=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},inspectSmartx(){}});
+const cv={text:t=>labels.push(t),fillRect(){},roundRect(){},line(){},quad(){}};nav.open('settings');ui.draw(cv,data);assert(ui.activate('settings-pcm'));ui.draw(cv,data);assert(ui.activate('pcm-filter-candidates'));ui.draw(cv,data);assert(labels.some(x=>String(x).includes('GameStationMedia')));assert(labels.some(x=>String(x).includes('NAME_MATCH_ONLY')));ui.close();
+console.log('PCM candidates: exact-name metadata correlation, missing/denied/occupied states, excluded OEM routes and read-only menu passed.');

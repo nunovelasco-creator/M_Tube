@@ -5,7 +5,7 @@ const AM='org.genivi.am.commandinterface.CommandControl';
 const id=n=>Number.isInteger(n)&&n>=0&&n<=65535;
 const name=n=>typeof n==='string'&&/^[A-Za-z0-9][A-Za-z0-9_. +:-]{0,95}$/.test(n)?n:null;
 function rows(v,keys){if(Array.isArray(v)&&v.length<=256)return v;if(!v||v.amError!==undefined&&![0,'E_OK'].includes(v.amError))throw Error('catalog');for(const k of keys)if(Array.isArray(v[k])&&v[k].length<=256)return v[k];throw Error('catalog');}
-function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/onlineentertainment/.test(n))return 'ONLINE_ENTERTAINMENT';if(/usb/.test(n))return 'USB';if(/carlife/.test(n))return 'CARLIFE';if(/androidauto|aapmedia|aapgenericmedia/.test(n))return 'ANDROID_AUTO';if(/carplay/.test(n))return 'CARPLAY';if(/oapgenericmedia/.test(n))return 'OAP';if(/mtubemedia/.test(n))return 'M_TUBE';if(/bluetooth|a2dp/.test(n))return 'BLUETOOTH';if(/radio|tuner/.test(n))return 'RADIO';return 'OTHER';}
+function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/onlineentertainment/.test(n))return 'ONLINE_ENTERTAINMENT';if(/usb/.test(n))return 'USB';if(/carlife/.test(n))return 'CARLIFE';if(/androidauto|aapmedia|aapgenericmedia/.test(n))return 'ANDROID_AUTO';if(/carplay/.test(n))return 'CARPLAY';if(/oapgenericmedia/.test(n))return 'OAP';if(/mtubemedia/.test(n))return 'M_TUBE';if(/bluetooth|a2dp/.test(n))return 'BLUETOOTH';if(/radio|tuner|fmdab/.test(n))return 'RADIO';return 'OTHER';}
 function priority(x){return x.family==='ONLINE_ENTERTAINMENT'?0:x.family==='USB'?1:2;}
 function availability(s){const a=s.availability,v=a&&typeof a==='object'?a.availability:a;return [1,'A_AVAILABLE'].includes(v)?'AVAILABLE':[2,'A_UNAVAILABLE'].includes(v)?'UNAVAILABLE':'UNKNOWN';}
 function inspectLocal(io){
@@ -26,7 +26,7 @@ function inspectLocal(io){
  return result;
 }
 async function scan(sig,io){
- const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,online:'UNKNOWN',output:'UNVERIFIED'};let p;
+ const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,online:'UNKNOWN',output:'UNVERIFIED',frontSources:[],candidates:[]};let p;
  try{
   if(!sig||typeof sig.proxy!=='function'||typeof sig.call!=='function')return result;
   p=await sig.proxy(AM,'1');const call=m=>sig.call(p,m,{},1800);
@@ -40,11 +40,13 @@ async function scan(sig,io){
   const live=links.filter(c=>![4,'CS_DISCONNECTED'].includes(c.connectionState));
   result.front=dest===null?'UNKNOWN':live.some(c=>c.sinkID===dest)?'OCCUPIED':'IDLE';
   result.sources=sources.filter(s=>s&&id(s.sourceID)&&name(s.name)&&sources.filter(x=>x&&x.sourceID===s.sourceID).length===1).map(s=>({id:s.sourceID,name:name(s.name),family:family(s.name),availability:availability(s),connection:live.some(c=>c.sourceID===s.sourceID)?'ACTIVE_OR_PENDING':'NO_LINK'})).sort((a,b)=>priority(a)-priority(b)||a.id-b.id);
+  result.frontSources=dest===null?[]:live.filter(c=>c.sinkID===dest).map(c=>{const matches=result.sources.filter(s=>s.id===c.sourceID);return {id:c.sourceID,name:matches.length===1?matches[0].name:'UNKNOWN',connectionId:id(c.mainConnectionID)?c.mainConnectionID:null};});
   const online=sources.filter(x=>x&&name(x.name)&&family(x.name)==='ONLINE_ENTERTAINMENT');
   const one=online.length===1&&id(online[0].sourceID)&&sources.filter(x=>x&&x.sourceID===online[0].sourceID).length===1;
   if(!online.length)result.online='NOT_ADVERTISED';else if(!one)result.online='AMBIGUOUS';else if(availability(online[0])!=='AVAILABLE')result.online='UNAVAILABLE_OR_UNKNOWN';else if(result.front==='UNKNOWN')result.online='FRONT_UNKNOWN';else if(live.some(c=>c.sourceID===online[0].sourceID)||result.front==='OCCUPIED')result.online='OCCUPIED';else result.online='ADVERTISED_IDLE';
   result.catalog='READABLE';
  }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
+ result.candidates=require('./pcm-candidate-inventory').assess(result);
  return result;
 }
 // Compare snapshots without inferring that a similarly named file is the same route.

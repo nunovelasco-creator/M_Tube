@@ -80,7 +80,7 @@ function createScreen(o){
   }
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }
- function pcmEntries(data){const r=data.pcmReport;if(!r)return [];const match=x=>pcmFilter==='all'||x.family===pcmFilter;return (r.sources||[]).filter(match).map(x=>({name:'AM '+x.id+' · '+x.name,status:(x.changed?'* ':'')+x.availability+' / '+x.connection})).concat((r.local.entries||[]).filter(match).map(x=>({name:'SmartX · '+x.name,status:(x.changed?'* ':'')+x.type+' / '+x.access})));}
+ function pcmEntries(data){const r=data.pcmReport;if(!r)return [];if(pcmFilter==='candidates')return (r.candidates||[]).flatMap(x=>[{name:x.name+(x.id===null?'':' · AM '+x.id),status:x.state},{name:x.endpoint?'FIFO · '+x.endpoint:'Endpoint · '+(pt()?'não confirmado':'unconfirmed'),status:x.access+' / '+x.authorization}]);const match=x=>pcmFilter==='all'||x.family===pcmFilter;return (r.sources||[]).filter(match).map(x=>({name:'AM '+x.id+' · '+x.name,status:(x.changed?'* ':'')+x.availability+' / '+x.connection})).concat((r.local.entries||[]).filter(match).map(x=>({name:'SmartX · '+x.name,status:(x.changed?'* ':'')+x.type+' / '+x.access})));}
  function layout(data){
   const cur=n.current(),out=[];
   function add(id,x,y,w,h,label,icon,action,active,detail){out.push({id:id,x:x,y:pageY(y),w:w,h:pageY(y+h)-pageY(y),label:label,icon:icon,action:action,active:!!active,detail:detail});}
@@ -120,7 +120,7 @@ function createScreen(o){
    }
    else if(category==='pcm'){
     const pages=Math.max(1,Math.ceil(pcmEntries(data).length/4));settingsPage=Math.min(settingsPage,pages-1);
-    [['all',pt()?'Todas':'All'],['ONLINE_ENTERTAINMENT','OnlineEntertainment'],['USB','USB']].forEach((q,i)=>add('pcm-filter-'+q[0],246+i*444,207,428,42,q[1],'',()=>{pcmFilter=q[0];settingsPage=0;if(!data.pcmBusy&&o.inspectSmartx)o.inspectSmartx();},pcmFilter===q[0]));
+    [['all',pt()?'Todas':'All'],['ONLINE_ENTERTAINMENT','OnlineEntertainment'],['candidates',pt()?'Candidatos PCM':'PCM candidates']].forEach((q,i)=>add('pcm-filter-'+q[0],246+i*444,207,428,42,q[1],'',()=>{pcmFilter=q[0];settingsPage=0;if(!data.pcmBusy&&o.inspectSmartx)o.inspectSmartx();},pcmFilter===q[0]));
     add('pcm-scan',246,149,640,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Verificar todas as rotas':'Scan all routes'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){settingsPage=0;o.inspectSmartx();}});
     add('pcm-oap-test',904,149,662,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(o.option&&!data.pcmBusy)o.option('audioProbe');});
     if(settingsPage>0)add('pcm-prev',246,536,320,48,t('previous'),'back',()=>settingsPage--);
@@ -253,7 +253,7 @@ function createScreen(o){
    else {
     fitted('AM: '+r.catalog+'   SmartX: '+r.local.state+'   Front: '+r.front+'   '+(settingsPage+1)+' / '+pages,246,pageY(276),22,ink,1320);
     entries.slice(settingsPage*4,settingsPage*4+4).forEach((x,i)=>{const y=pageY(289+i*48);theme.round(cv,246,y,1320,pageY(332+i*48)-y,7,surface);fitted(x.name,260,y+27,21,ink,820);fitted(x.status,1100,y+27,18,quiet,450);});
-    fitted(pcmFilter==='ONLINE_ENTERTAINMENT'?(pt()?'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · saída PCM não autorizada/validada.':'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · PCM output not authorized/validated.'):(pt()?' * Alteração desde o último teste. Saída PCM não confirmada.':' * Changed since last scan. PCM output not verified.'),246,pageY(521),18,quiet,1320);
+    fitted(r.frontSources&&r.frontSources.length?(pt()?'Front ocupado: ':'Front occupied: ')+r.frontSources.map(x=>x.name+' ('+x.id+')'+(x.connectionId===null?'':' #'+x.connectionId)).join(', '):pcmFilter==='candidates'?(pt()?'Correspondência de nome não confirma autorização PCM.':'Name match does not confirm PCM authorization.'):pcmFilter==='ONLINE_ENTERTAINMENT'?(pt()?'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · saída PCM não autorizada/validada.':'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · PCM output not authorized/validated.'):(pt()?' * Alteração desde o último teste. Saída PCM não confirmada.':' * Changed since last scan. PCM output not verified.'),246,pageY(521),18,quiet,1320);
    }
   }
   if(inSettings&&category==='logs'){

@@ -90,7 +90,7 @@ function createApplication(o){
  async function inspectSmartx(){
   if(closed||!visible||pcmBusy||!o.capabilities||o.capabilities.pcmDiagnostics!==true||typeof o.inspectSmartx!=='function')return false;
   const token=++pcmEpoch,previous=pcmReport;pcmBusy=true;change();
-  try{const report=await o.inspectSmartx();if(closed||token!==pcmEpoch)return false;pcmReport=require('./smartx-inventory').compare(report,previous);log('AUDIO_ROUTE',report.catalog==='READABLE'?'PCM_INVENTORY_OK':'PCM_INVENTORY_PARTIAL','INFO');log('AUDIO_ROUTE','PCM_ONLINE_'+report.online,'INFO');return true;}
+  try{const report=await o.inspectSmartx();if(closed||token!==pcmEpoch)return false;pcmReport=require('./smartx-inventory').compare(report,previous);log('AUDIO_ROUTE',report.catalog==='READABLE'?'PCM_INVENTORY_OK':'PCM_INVENTORY_PARTIAL','INFO');log('AUDIO_ROUTE','PCM_ONLINE_'+report.online,'INFO');for(const c of report.candidates||[])log('AUDIO_ROUTE','PCM_'+c.name+'_'+c.state,'INFO');return true;}
   catch(e){if(!closed&&token===pcmEpoch)log('AUDIO_ROUTE','PCM_INVENTORY_FAILED','ERROR');return false;}
   finally{if(token===pcmEpoch){pcmBusy=false;change();}}
  }

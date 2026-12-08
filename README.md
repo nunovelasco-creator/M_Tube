@@ -49,6 +49,12 @@ The images below are **earlier software-rendered captures from the application c
 | --- | --- |
 | ![HUD card](docs/gallery/software/hud-card.png) | ![DKOMBI card](docs/gallery/software/panel-card.png) |
 
+### New settings menu — V1.6.1
+
+![Actual V1.6.1 settings renderer capture](docs/gallery/v161/settings-v161-en.png)
+
+*Captured directly from the published V1.6.1 code; offline rendering, not a vehicle photograph.*
+
 [View the complete gallery](docs/GALLERY.md) · [Illustrated user manual](docs/USER-GUIDE.md)
 
 ## Features

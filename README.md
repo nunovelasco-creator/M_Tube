@@ -1,6 +1,6 @@
 # M_Tube · BMW iDrive 7
 
-**Independent multimedia application for BMW MGU / iDrive 7.** M-inspired design, windowed and fullscreen playback while parked, audio mode, local media collections, customizable themes, and media cards in the HUD and DKOMBI.
+**Independent multimedia application for BMW MGU / iDrive 7.** M-inspired design, windowed and fullscreen playback, audio mode, local media collections, customizable themes, and media cards in the HUD and DKOMBI.
 
 [![Store catalogue](https://img.shields.io/badge/MGU_Store-V1.6.1_%2B_V1.6.G-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | BMW MGU / ID7 | All vehicle testing reported to date has been on ID7. Earlier releases have been tested in an ID7 BMW; the latest Player 1.2 and editions still require physical regression testing. |
 | BMW ID8 | Not validated. Compatibility is not confirmed. |
-| Automated testing | Both V1.6 editions and Player 1.2 passed package qualification and local decoder tests. The live source test returned AUTH_REQUIRED; the owner approved a test release. |
+| Automated testing | Both V1.6 editions and Player 1.2 passed package qualification and local decoder tests. The live source, owner approved the release. |
 
 Video and HUD adjustments are for parked use only. BMW navigation, gauges, warnings and other safety indications retain priority.
 

@@ -1,69 +1,115 @@
-# M_Tube — User guide (English)
+# M_Tube — Illustrated user manual
 
-**V1.0.0 preview documentation.** This guide describes the intended user experience and existing interface. The streaming engine and physical vehicle behavior remain under validation; installation instructions will be finalized only after a supported Store release.
+**M_Tube V1.6.1 and M_Tube G V1.6.G · shared Player 1.2.0**
 
-## Quick start
+All physical vehicle tests reported to date were performed on BMW ID7. ID8 has not been validated. The latest editions passed automated package and local decoder tests, but still need in-car regression testing. The images in this guide are earlier software-rendered captures from the application with sample media, not photographs of a vehicle or exact V1.6 screenshots. Menu names and layouts may differ slightly.
 
-```mermaid
-flowchart TD
- A[Open M_Tube] --> B[Search or open a saved item]
- B --> C{Playback mode}
- C -->|Parked video| D[Windowed or fullscreen]
- C -->|Audio only| E[Music playback]
- D --> F[Leave app: retain audio]
- E --> F
- F --> G[HUD and DKOMBI media information]
- G --> H{Finished listening?}
- H -->|No| B
- H -->|Yes| I[Shutdown: release audio and cards]
-```
+[Back to project](../README.md) · [Full visual gallery](GALLERY.md) · [Store release](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
 
-## Navigation and library
+## 1. Installation and first launch
 
-- Use the touchscreen or iDrive rotary controller to select a visible item. Use Back to return; the power button is Shutdown.
-- Search using the BMW keyboard, select a video or the audio-only action. Favorites and Save manage the local library. Resume opens viewing history.
-- Home, Subscriptions, Music, Library, Favorites and Resume are optional sidebar shortcuts. Settings is always available.
-- The sidebar automatically closes gaps when shortcuts are disabled; the selected wallpaper stays visible behind it. The current implementation does not support arbitrary drag-and-drop ordering.
+1. Open the MGU Store on a compatible ID7 system with the M_Tube repository catalogue configured.
+2. Select **M_Tube V1.6.1** for the standard edition or **M_Tube G V1.6.G** for the experimental Google account edition.
+3. Ensure the shared **M_Tube Player 1.2.0** dependency is installed. There is only one shared Player.
+4. Open the chosen application. Both editions can coexist with separate local settings and libraries; use one playback session at a time.
 
-## Playback
+Use the published Store packages, not SDK-free development previews. Video playback and display adjustments are for parked use only. No ID8 support is claimed.
 
-Select a video while parked. Select the video window to toggle fullscreen and select it again to return. Autoplay and Resume are available in Settings → Player & playback. Select audio-only playback for music. The available stream quality depends on the provider, decoder and vehicle; 4K is not certified.
+![Home — earlier software capture](gallery/software/01-home.png)
 
-The intended background behavior is to keep the same audio session when you switch BMW menus, hiding only the central video surface. Returning restores video where presentation is permitted. The physical result, next-track behavior and steering-wheel controls must still pass vehicle validation.
+## 2. Search, music and library
 
-## HUD and DKOMBI
+Use the touchscreen or iDrive controller to select **Search** and enter a query with the BMW keyboard. Select a title to start video while parked, or the music-note action for audio only.
 
-Open Settings → Cluster & HUD. Choose Cluster only, HUD only, both or off. Artwork, shade and title/progress can be configured independently. Use the cluster sample and the parked HUD alignment tools to check placement.
-
-| Setting | HUD | DKOMBI |
-| --- | --- | --- |
-| Content | Static artwork, title, artist, time and progress | Static artwork, title, artist, time and progress |
-| Display time | Always, 5, 10, 15, 20, 30 or 60 seconds | No timer: remains during playback |
-| Next track | Starts a new HUD timer | Updates immediately |
-| BMW alerts/navigation | Retain priority | Retain priority |
-
-**The HUD display timer never hides the DKOMBI card.** Neither display is a video player; the DKOMBI card is compact and leaves the original gauges and navigation intact. These are display overlays, not touch playback controls.
-
-## Personalization
-
-Settings → Display & theme: choose Carbon, Dark or Light, select a wallpaper, text size and logo. Settings → Sidebar buttons: enable or disable individual shortcuts; Restore all buttons restores defaults. Settings → Language & region: choose language and supported regional preferences.
-
-## Android Auto and Shutdown
-
-The intended music policy pauses the previous musical source when M_Tube opens, retains focus through navigation and releases it after Shutdown. Native Android Auto arbitration is not yet verified. Calls, navigation prompts and vehicle alerts must not be suppressed. Shutdown stops the M_Tube session and removes its cards; the system may allow the previous source to resume. Back is not Shutdown.
-
-## Troubleshooting
-
-Open Settings → Technical logs. The journal stores up to 120 local events, with timestamps, stage and controlled diagnostic codes. Photograph the relevant entries while parked. Clear log removes the local record. Audio diagnostics queries the currently announced front audio route without changing it.
-
-| Event | Meaning |
+| Action | Purpose |
 | --- | --- |
-| DIRECT_START / DIRECT_RESOLVED | Source resolution attempt / resolved |
-| audio-http-403 or video-media-http-403 | Provider refused the media request |
-| BACKGROUND_CONTINUED / PICTURE_RESTORED | Background audio transition / picture restoration |
+| Heart | Add or remove a local Favorite |
+| Like | Add or remove an item from the local M_Tube Library |
+| Music | History of audio-only tracks |
+| Resume | Video playback history and saved playback position |
+| Previous / Next | Move through the current queue |
+| Autoplay | Continue to the next item in the selected list |
+
+The queue follows the order of the selected collection: search results, Favorites or another list. The next track may be prepared in advance when the connection and audio session permit it.
+
+## 3. Windowed video and fullscreen
+
+![Windowed player and upcoming queue — earlier software capture](gallery/software/02-windowed.png)
+
+With the vehicle parked, tap the video or press iDrive to toggle between windowed mode and fullscreen. Previous and Next are shown in windowed mode. Use supported steering-wheel media controls to change tracks. In fullscreen, push iDrive up to fill the screen and down to restore the original aspect ratio; the selected zoom is remembered.
+
+![Fullscreen — earlier software capture](gallery/software/03-fullscreen.png)
+
+Audio may continue while navigating other BMW menus, subject to the platform's audio focus. Returning to the app restores video when permitted by the vehicle display system. Use Shutdown to stop the session and release its resources.
+
+## 4. Settings and appearance
+
+Open **Settings**. The V1.6 interface groups features in a single settings page, with separate submenus for display, playback, quality, music, HUD/DKOMBI, sidebar, home, language, data, logs and About. The Google account menu appears only in the G edition.
+
+![Settings — earlier software capture; V1.6 menu organization has changed](gallery/software/05-settings.png)
+
+Open **Display & theme** to select a theme or wallpaper. Wallpapers are fitted proportionally. Use **Color palette** to adjust the progress bar, buffer bar and media text independently. The M-color gradient is the default for the bars.
+
+Open **Sidebar buttons** to enable or disable optional shortcuts. The sidebar compacts automatically; Settings remains available.
+
+![Sidebar settings — earlier software capture](gallery/software/06-sidebar.png)
+
+## 5. Player 1.2 adaptive buffer
+
+Open **Settings → Quality → Adaptive video cache**. The choices specify the maximum decoded-frame cache rather than a fixed network download size.
+
+| Frames | Approximate capacity at 30 fps |
+| ---: | ---: |
+| 12 | 0.4 seconds |
+| 24 (default) | 0.8 seconds |
+| 36 | 1.2 seconds |
+| 48 | 1.6 seconds |
+
+Start with 24 frames. Changes apply to the next playback session. Increasing the limit can increase memory use and does not guarantee smoother streaming. The adaptive OAP decoder starts with a small buffer and can increase its target during stalls. The experimental PCM route is not covered by this adaptive setting. The thinner buffer indicator reports available measured cache information, not an estimate of internet speed.
+
+## 6. HUD and DKOMBI media cards
+
+Open **Settings → Cluster and HUD**. Select HUD only, DKOMBI only, both, or off; configure artwork, shade, title, artist, time, size and position where available. Use the preview and parked HUD visual position editor to adjust placement without obscuring original instrument information.
+
+| HUD media card | DKOMBI media card |
+| --- | --- |
+| ![HUD software sample](gallery/software/hud-card.png) | ![DKOMBI software sample](gallery/software/panel-card.png) |
+
+The card follows the selected track, with playback time and buffer information when available. The HUD has a configurable visibility timer; DKOMBI is independent of that timer. Both are subject to BMW display permissions and original navigation, gauge and alert priorities. Neither is intended for video playback.
+
+## 7. Google account — M_Tube G only
+
+The G edition contains official Google OAuth device authorization. Before using it, a valid OAuth client for limited-input devices must be provisioned privately by an authorized administrator. See the [Google edition configuration guide](https://github.com/nunovelasco-creator/M_Tube/blob/8110eb4a6335db6083d157454df60337ed33c5f4/GOOGLE-EDITION-V16G.md).
+
+1. Open **Settings → Account and sign-in → Sign in with Google**.
+2. Scan the QR code with your phone, or open the displayed Google URL.
+3. Enter the displayed code on Google's official page and approve read-only YouTube account access.
+4. The app checks the authorization and displays account/channel status.
+
+Do not enter your Google password into M_Tube or share OAuth credentials. Live Google sign-in is not yet qualified; the current session is cleared at Shutdown. Google authorization does not guarantee or override media playback availability. A verified screenshot of this new flow is not yet available.
+
+## 8. Background audio, Android Auto and Shutdown
+
+Back is not Shutdown. Leaving the app can retain the audio session when permitted. Shutdown ends M_Tube playback and releases its cards and owned resources. BMW controls whether a previous audio source resumes; Android Auto arbitration remains dependent on hardware and platform behavior. Calls, navigation prompts and vehicle warnings retain priority.
+
+## 9. Troubleshooting and diagnostics
+
+Open **Settings → Technical logs** to review timestamps and diagnostic codes, or clear the local journal. **About** includes the version, a local sound test and read-only MGU diagnostics when supported.
+
+![Technical logs — earlier software capture](gallery/software/08-logs.png)
+
+| Diagnostic | Meaning |
+| --- | --- |
+| AUTH_REQUIRED | Provider requested authorization; a live source was not verified |
+| audio-http-403 / media-http-403 | Provider refused the media request |
+| BUBE_FIRST_FRAME_TIMEOUT | The first video frame did not arrive within its allowed interval |
+| NEXT_AUDIO_REUSED / NEXT_SOURCE_REUSED | Prepared next-track data was reused |
 | FOCUS_PORT_UNVERIFIED | Native music-focus adapter not qualified |
-| ROUTE_CATALOG_UNAVAILABLE | Read-only audio inventory unavailable |
 
-Report the app version, MGU variant, steps to reproduce and sanitized log codes. Remove map locations, personal account information and credentials before sharing photographs.
+For support, open a [Discussion](https://github.com/nunovelasco-creator/M_Tube/discussions) or [Issue](https://github.com/nunovelasco-creator/M_Tube/issues). Include iDrive generation, app and Player versions, steps, and sanitized logs or parked screenshots. Remove private account details, VINs and navigation information.
 
-See [validation status](../VALIDATION.md) before reporting a feature as working on a specific vehicle.
+## 10. Community and source
+
+The code is available for inspection and improvement under the project license. Share ideas and patches in discussion or issue comments. See [the exact release source](https://github.com/nunovelasco-creator/M_Tube/tree/8110eb4a6335db6083d157454df60337ed33c5f4).
+
+ID7 is the only physically tested generation so far. ID8 users are invited to contribute compatibility evidence; compatibility is not promised.

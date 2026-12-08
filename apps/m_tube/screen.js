@@ -9,6 +9,7 @@ const railKeys={home:'railHome',subscriptions:'railSubscriptions',music:'musicTa
 const LOG_PAGE=6;
 const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress","kombiPreview"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudTitle","hudArtist","hudProgress"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaWidth","hudMediaHeight","hudMediaX","hudMediaY","hudAlignment"]],["HUD · Apresentação","HUD · Presentation",["hudMediaVisibility","hudMediaText"]],["Pré-visualização na app","In-app preview",[]]];
 const descriptions={
+ pcm:['Inventário de rotas e permissões','Route and access inventory'],
  display:['Escolhe o tema, o fundo e a letra','Choose the theme, background and text size'],
  sidebar:['Mostra ou oculta cada botão','Show or hide each shortcut'],
  logs:['Consulta e limpa o registo técnico','View and clear technical log'],
@@ -74,6 +75,7 @@ function createScreen(o){
   }
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }
+ function pcmEntries(data){const r=data.pcmReport;if(!r)return [];return (r.sources||[]).map(x=>({name:'AM '+x.id+' · '+x.name,status:x.availability+' / '+x.connection})).concat((r.local.entries||[]).map(x=>({name:'SmartX · '+x.name,status:x.type+' / '+x.access})));}
  function layout(data){
   const cur=n.current(),out=[];
   function add(id,x,y,w,h,label,icon,action,active,detail){out.push({id:id,x:x,y:pageY(y),w:w,h:pageY(y+h)-pageY(y),label:label,icon:icon,action:action,active:!!active,detail:detail});}
@@ -106,12 +108,18 @@ function createScreen(o){
     add('manual-close',680,530,440,48,pt()?'Voltar a Sobre':'Back to About','',()=>{manualPage=null;focusId=clusterFocus='option-userManual';});return out;
    }
    if(!category){
-    const available=(data.categories||model.categories).filter(r=>r[0]==='about'||r[0]==='logs'||(model.rows[r[0]]||[]).some(row=>usable(row,data)));
-    const order=['display','player','quality','music','clusterMedia','sidebar','home','language','google','data','logs','about'];
+    const available=(data.categories||model.categories).filter(r=>r[0]==='about'||r[0]==='logs'||(r[0]==='pcm'&&data.capabilities&&data.capabilities.pcmDiagnostics===true)||(model.rows[r[0]]||[]).some(row=>usable(row,data)));
+    const order=['display','player','quality','music','clusterMedia','sidebar','home','language','google','data','logs','pcm','about'];
     const ordered=available.filter(r=>order.includes(r[0])).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
     ordered.forEach((r,i)=>add('settings-'+r[0],246+i%3*444,150+Math.floor(i/3)*103,428,91,pt()?r[1]:r[2],'',()=>{category=r[0];settingsPage=0;focusId=clusterFocus=category==='about'?'option-userManual':null;if(category==='clusterMedia')moveClusterPage(0);if(o.setting)o.setting(r[0]);},false,(descriptions[r[0]]||['',''])[pt()?0:1]));
    }
-   else if(category==='logs'){
+   else if(category==='pcm'){
+    const pages=Math.max(1,Math.ceil(pcmEntries(data).length/5));settingsPage=Math.min(settingsPage,pages-1);
+    add('pcm-scan',246,149,640,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Verificar todas as rotas':'Scan all routes'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){settingsPage=0;o.inspectSmartx();}});
+    add('pcm-oap-test',904,149,662,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(o.option&&!data.pcmBusy)o.option('audioProbe');});
+    if(settingsPage>0)add('pcm-prev',246,536,320,48,t('previous'),'back',()=>settingsPage--);
+    if(settingsPage+1<pages)add('pcm-next',1230,536,336,48,t('next'),'next',()=>settingsPage++);
+   }else if(category==='logs'){
     const entries=Array.isArray(data.logs)?data.logs:[],pages=Math.max(1,Math.ceil(entries.length/LOG_PAGE));settingsPage=Math.min(settingsPage,pages-1);
     if(typeof o.inspectAudio==='function'&&data.capabilities&&data.capabilities.audioRoutes===true)add('logs-audio-routes',770,149,444,50,pt()?'Diagnóstico áudio':'Audio diagnostics','',()=>{o.inspectAudio();settingsPage=0;});
     add('logs-clear',1230,149,336,50,pt()?'Limpar log':'Clear log','',()=>{if(o.clearLogs)o.clearLogs();settingsPage=0;focusId='logs-clear';});
@@ -226,6 +234,15 @@ function createScreen(o){
   if(clusterMenu&&settingsPage===clusterPages.length-1)
    require('./cluster-media-preview').draw(cv,prefs,pt(),label,pageY,ink,quiet);
   if(inSettings&&paletteMenu){['Barra de tempo','Barra de buffer','Cor do texto'].forEach((s,i)=>label(pt()?s:['Time bar','Buffer bar','Text color'][i],246,pageY(183+i*112),22,ink));}
+  if(inSettings&&category==='pcm'){
+   const r=data.pcmReport,entries=pcmEntries(data),pages=Math.max(1,Math.ceil(entries.length/5));
+   if(!r)label(data.pcmBusy?(pt()?'A consultar o sistema…':'Reading system inventory…'):(pt()?'Seleciona Verificar todas as rotas.':'Select Scan all routes.'),246,pageY(250),23,quiet);
+   else {
+    fitted('AM: '+r.catalog+'   SmartX: '+r.local.state+'   Front: '+r.front+'   '+(settingsPage+1)+' / '+pages,246,pageY(230),22,ink,1320);
+    entries.slice(settingsPage*5,settingsPage*5+5).forEach((x,i)=>{const y=pageY(247+i*51);theme.round(cv,246,y,1320,pageY(293+i*51)-y,7,surface);fitted(x.name,260,y+27,21,ink,820);fitted(x.status,1100,y+27,18,quiet,450);});
+    fitted(pt()?'Inventário apenas — saída PCM não confirmada.':'Inventory only — PCM output not verified.',246,pageY(521),18,quiet,1320);
+   }
+  }
   if(inSettings&&category==='logs'){
    const entries=Array.isArray(data.logs)?data.logs:[],pages=Math.max(1,Math.ceil(entries.length/LOG_PAGE));
    label((pt()?'Eventos: ':'Events: ')+entries.length+' · '+(settingsPage+1)+' / '+pages,246,pageY(187),22,quiet);

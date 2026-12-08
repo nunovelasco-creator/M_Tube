@@ -847,6 +847,8 @@ rows.sidebar=[
 // One music switch, shown only in the sidebar editor.
 rows.display=rows.display.filter(r=>r[0]!=='musicTab');
 rows.logs=[];
+categories.push(['pcm','PCM / SmartX','PCM / SmartX']);
+rows.pcm=[];
 rows.google=[['googleStatus','Estado da conta','Account status',null,null,'googleAccount'],['googleSignIn','Iniciar sessão Google','Sign in with Google',null,null,'googleAccount'],['googleSignOut','Terminar sessão / cancelar','Sign out / cancel',null,null,'googleAccount']];
 // Consolidate home and feed controls without changing persisted preference keys.
 rows.home=rows.home.concat(rows.focus);rows.focus=[];

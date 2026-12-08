@@ -625,7 +625,7 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
     # --- source/ (the npm package) ---
     pkg = {
         'name': app_id, 'version': ver, 'description': spec.get('description', spec['title']),
-        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'GPL-3.0-only' if app_id in ('m_tube', 'm_tube_g') else 'UNLICENSED',
+        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'GPL-3.0-only' if app_id in ('m_tube', 'm_tube_g', 'm_tube_pcm') else 'UNLICENSED',
         'engines': {'node': '>=8.7.0'},
         'oapAppSettings': {
             'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
@@ -641,7 +641,7 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
         pkg['mguInternet'] = True
     if spec.get('autostart'):
         pkg['mguAppStartType'] = 'autostart'
-    if app_id in ('m_tube', 'm_tube_g'):
+    if app_id in ('m_tube', 'm_tube_g', 'm_tube_pcm'):
         for name in ('LICENSE', 'LICENSE-AppKit', 'NOTICE.md'):
             shutil.copy(os.path.join(os.path.dirname(KIT), name), os.path.join(src, name))
     json.dump(pkg, open(os.path.join(src, 'package.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
@@ -658,7 +658,7 @@ def build(app_id, language='en', preview_only=False, sdk_free=False):
     for f in os.listdir(adir):
         if f.endswith('.js'):
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', 'app.js' if f == 'main.js' else f))
-        elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE') or (app_id in ('m_tube', 'm_tube_g') and f in ('bube-local-resolver.py', 'resolver-launch.py', 'bube-authorized-resolver.py', 'resolver_stdlib.py', 'audio-https-reader.py')):
+        elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE') or (app_id in ('m_tube', 'm_tube_g', 'm_tube_pcm') and f in ('bube-local-resolver.py', 'resolver-launch.py', 'bube-authorized-resolver.py', 'resolver_stdlib.py', 'audio-https-reader.py')):
             # files the app reads as they are (doom: the game as WebAssembly, its data, its licences)
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', f))
         elif os.path.isdir(os.path.join(adir, f)):

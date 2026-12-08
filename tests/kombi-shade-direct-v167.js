@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path');
+const base=process.env.MTUBE_TEST_JS_DIR||path.resolve('dist/m_tube/source/javascript'),req=n=>require(path.join(base,n));
+assert.equal(req('version'),'V1.6.7');assert.notEqual(req('edition').pcm,true);
+const nav=req('navigation').createNavigation(),m=req('settings-model'),e=req('kombi-shade-editor');
+const data={prefs:m.values({kombiShade:'on',kombiShadeWidth:'50%',kombiShadeHeight:'50%'}),capabilities:{clusterMedia:true}};
+const cv={own:true,fillRect(){},roundRect(){},text(){},line(){},quad(){}};let commits=0;
+const ui=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},option(k){const r=m.find(k);data.prefs={...data.prefs,[k]:r[3][(r[3].indexOf(data.prefs[k])+1)%r[3].length]};},shadePosition(pair,save){data.prefs={...data.prefs,...pair};if(save)commits++;return true;}});
+const draw=()=>ui.draw(cv,data),go=id=>{const target=draw().find(t=>t.id===id);assert(target,id);assert(target.x>=0&&target.y>=0&&target.x+target.w<=1600&&target.y+target.h<=520,id);assert(ui.tap(target.x+target.w/2,target.y+target.h/2),id);};
+nav.open('settings');go('dkombi-shade-direct');
+assert.equal(draw().filter(t=>t.id.startsWith('option-kombiShade')).length,6);
+go('option-kombiShadeTransparency');go('kombi-shade-editor');assert(ui.isShadeEditor());
+const x=e.rect(data.prefs).x;go('shade-left');assert.equal(e.rect(data.prefs).x,x-1);go('shade-zoom-out');assert.equal(e.rect(data.prefs).w,234);assert.equal(commits,2);
+go('shade-close');assert(!ui.isShadeEditor());go('back');assert(draw().some(t=>t.id==='dkombi-shade-direct'));assert.equal(cv.preferredPageTarget,'dkombi-shade-direct');
+go('settings-clusterMedia');go('kombi-shade-open');assert.equal(draw().filter(t=>t.id.startsWith('option-kombiShade')).length,6);go('back');assert(draw().some(t=>t.id==='option-kombiCover'));go('back');assert(!draw().some(t=>t.id==='settings-pcm'));
+data.capabilities.clusterMedia=false;assert(!draw().some(t=>t.id==='dkombi-shade-direct'));assert(!draw().some(t=>t.id==='settings-clusterMedia'));ui.close();
+console.log('V1.6.7 standard direct shade settings, editor, touch, back navigation and capability gating passed.');

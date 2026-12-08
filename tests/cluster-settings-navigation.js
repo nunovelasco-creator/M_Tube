@@ -25,10 +25,10 @@ tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMedia
 assert.deepEqual(rows(),['option-hudMediaWidth','option-hudMediaHeight','option-hudMediaX','option-hudMediaY','option-hudAlignment']);
 assert(labels.includes('Padrão (0 px)'));assert(ui.confirm());draw();assert(labels.includes('20%'));
 prefs.hudMediaX='40';prefs.hudMediaY='-40';draw();assert(labels.some(s=>s.startsWith('+40 px')));assert(labels.some(s=>s.startsWith('-40 px')));
-tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaVisibility');assert(labels.includes('Sempre visível'));tap('option-hudMediaVisibility');draw();assert(labels.includes('5 s'));tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'settings-prev');
+tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaVisibility');assert(labels.includes('Sempre visível'));tap('option-hudMediaVisibility');draw();assert(labels.includes('5 s'));tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-kombiShadeTransparency');assert.equal(rows().length,6);tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'settings-prev');
 assert(labels.includes('Pré-visualização na app'));assert(labels.includes('DKOMBI')&&labels.includes('HUD'));
 assert.deepEqual(rows(),[]);
-tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaVisibility');tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaWidth');
+tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-kombiShadeTransparency');tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaVisibility');tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaWidth');
 tap('settings-prev');draw();assert.equal(cv.preferredPageTarget,'option-hudCover');
 tap('back');draw();assert.equal(cv.preferredPageTarget,'settings-clusterMedia');
 tap('settings-clusterMedia');draw();assert.equal(cv.preferredPageTarget,'option-clusterMediaDestination');

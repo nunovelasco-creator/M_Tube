@@ -26,8 +26,13 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
   }
   const x=outer.x+Math.round(r.x*outer.k),y=outer.y+Math.round(r.y*outer.k),w=Math.round(r.w*outer.k),h=Math.round(r.h*outer.k);
   if(m.shadow){
-   cv.fillRect(x,y,w,h,'#233348');
-   cv.fillRect(x+Math.round(w*.45),y+Math.floor(h*.12),Math.floor(w*.5),Math.floor(h*.78),'#374962');
+   const g=require('./kombi-shade').geometry(Math.max(1,w),Math.max(1,h),m.hud?null:m.shadeSettings);
+   if(g.opacity>0){for(let yy=0;yy<g.h;yy+=3)for(let xx=0;xx<g.w;xx+=3){
+    const a=g.opacity*Math.sin(Math.PI*xx/g.w)*Math.sin(Math.PI*yy/g.h);
+    const mix=(base,art)=>Math.round(base*(1-a)+art*a).toString(16).padStart(2,'0');
+    const rgb='#'+mix(16,54)+mix(23,84)+mix(34,123);
+    cv.fillRect(x+g.x+xx,y+g.y+yy,Math.min(3,g.w-xx),Math.min(3,g.h-yy),rgb);
+   }}
   }
   const cover=m.cover?Math.min(Math.floor(h*.72),Math.floor(w*(m.hud ? .24 : .3))):0;
   if(cover>1){

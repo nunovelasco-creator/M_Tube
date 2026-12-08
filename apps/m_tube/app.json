@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.1 — Player 1.2 candidate, selectable adaptive video frame cache; instant selection cards, cache and time bars, independent palette, new wallpapers and modern icons. Existing OAP audio and display grants retained. Vehicle validation pending.",
-  "version": "1.6.1",
+  "description": "M_Tube V1.6.7 — Standard edition, direct DKOMBI artwork shade settings and visual editor; existing Player 1.2, playback and display grants retained. Vehicle validation pending.",
+  "version": "1.6.7",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

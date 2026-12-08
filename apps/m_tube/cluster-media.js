@@ -48,6 +48,7 @@ function content(prefs,target,session){
  const dur=Number.isFinite(session.duration)&&session.duration>0?session.duration:finite(i.seconds,0),pos=Math.floor(dur>0?clamp(session.position,0,dur):session.position);
  const c={id:i.id,title:i.title.slice(0,100),artist:String(i.author||'').slice(0,90),duration:dur,position:pos,
   ratio:dur>0?pos/dur:null,cache:session.cache||null,progressColor:prefs.progressColor||'M',bufferColor:prefs.bufferColor||'M',textColor:prefs.mediaTextColor||'white',hud:target==='hud',textSize:target==='hud'?(prefs.hudMediaText||'large'):'normal',cover:prefs[prefix+'Cover']==='on',shadow:prefs[prefix+'Shade']==='on',progress:prefs[prefix+'Progress']==='on'};
+ if(target==='panel')c.shadeSettings=require('./kombi-shade').settings(prefs);
  if(target==='hud'){c.showTitle=prefs.hudTitle===undefined?c.progress:prefs.hudTitle==='on';c.showArtist=prefs.hudArtist===undefined?c.progress:prefs.hudArtist==='on';}
  return c.cover||c.shadow||c.progress||c.showTitle||c.showArtist?c:null;
 }

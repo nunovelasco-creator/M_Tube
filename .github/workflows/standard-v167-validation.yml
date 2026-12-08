@@ -1,0 +1,52 @@
+name: V1.6.7 standard edition — DKOMBI shade qualification
+on:
+  push:
+    branches: [candidate/standard-v167]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build standard edition only
+        run: python3 kit/tools/build.py --sdk-free m_tube
+      - name: Test DKOMBI, HUD, settings and playback regressions
+        run: |
+          node tests/kombi-shade-v164.js
+          node tests/kombi-shade-editor-v165.js
+          node tests/kombi-shade-direct-v167.js
+          node tests/cluster-settings-navigation.js
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          node tests/settings-design.js
+          node tests/hud-position-editor.js
+          node tests/hud-alignment.js
+          node tests/hud-navigation-priority.js
+          node tests/window-and-fullscreen.js
+          node tests/track-controls-v153.js
+          node tests/selection-palette-v160.js
+          node tests/library-queue-v160.js
+          node tests/next-track-prebuffer-v160.js
+          node tests/audio-and-close.js
+          python3 tools/verify-standard-shade-package-v167.py
+      - name: Stage standard candidate
+        run: |
+          mkdir -p standard-candidate
+          cp dist/m_tube@1.6.7.tgz docs/STANDARD-V167.md standard-candidate/
+          (cd standard-candidate && sha256sum *.tgz *.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-standard-v167-candidate
+          path: standard-candidate/
+          if-no-files-found: error

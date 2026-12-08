@@ -833,6 +833,18 @@ rows.clusterMedia=[
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
  ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
 ];
+// Separate artwork shade geometry; existing card dimensions and display grant remain unchanged.
+const shadeSizes=Array.from({length:19},(_,i)=>(10+i*5)+'%');
+const shadePositions=Array.from({length:201},(_,i)=>String(i-100));
+rows.clusterMedia.push(
+ ['kombiShadeTransparency','DKOMBI: transparência da sombra','Cluster: shade transparency',Array.from(new Set([...Array.from({length:21},(_,i)=>i*5),52])).sort((a,b)=>a-b).map(n=>n+'%'),'52%','clusterMedia'],
+ ['kombiShadeWidth','DKOMBI: largura da sombra','Cluster: shade width',shadeSizes,'100%','clusterMedia'],
+ ['kombiShadeHeight','DKOMBI: altura da sombra','Cluster: shade height',shadeSizes,'100%','clusterMedia'],
+ ['kombiShadeX','DKOMBI: posição horizontal','Cluster: shade horizontal',shadePositions,'0','clusterMedia'],
+ ['kombiShadeY','DKOMBI: posição vertical','Cluster: shade vertical',shadePositions,'0','clusterMedia'],
+ ['kombiShadeDiagonal','DKOMBI: deslocamento diagonal','Cluster: shade diagonal shift',shadePositions,'0','clusterMedia']
+);
+rows.clusterMedia.push(['kombiShadePositionX','Shade X','Shade X',['auto',...Array.from({length:521},(_,i)=>String(i))],'auto','clusterMedia'],['kombiShadePositionY','Shade Y','Shade Y',['auto',...Array.from({length:301},(_,i)=>String(i))],'auto','clusterMedia']);
 // Exact coordinates saved by the visual editor; legacy offsets remain supported.
 rows.clusterMedia.push(['hudPositionX','HUD X','HUD X',['auto',...Array.from({length:801},(_,i)=>String(i))],'auto','clusterMedia'],['hudPositionY','HUD Y','HUD Y',['auto',...Array.from({length:481},(_,i)=>String(i))],'auto','clusterMedia']);
 rows.sidebar=[

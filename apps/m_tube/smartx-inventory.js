@@ -1,0 +1,45 @@
+'use strict';
+// Inventory only: no route connection, PCM open, write or permission changes.
+const fs=require('fs'),path=require('path');
+const AM='org.genivi.am.commandinterface.CommandControl';
+const id=n=>Number.isInteger(n)&&n>=0&&n<=65535;
+const name=n=>typeof n==='string'&&/^[A-Za-z0-9][A-Za-z0-9_. +:-]{0,95}$/.test(n)?n:null;
+function rows(v,keys){if(Array.isArray(v)&&v.length<=256)return v;if(!v||v.amError!==undefined&&![0,'E_OK'].includes(v.amError))throw Error('catalog');for(const k of keys)if(Array.isArray(v[k])&&v[k].length<=256)return v[k];throw Error('catalog');}
+function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/usb/.test(n))return 'USB';if(/carlife/.test(n))return 'CARLIFE';if(/androidauto|aapmedia|aapgenericmedia/.test(n))return 'ANDROID_AUTO';if(/carplay/.test(n))return 'CARPLAY';if(/oapgenericmedia/.test(n))return 'OAP';if(/mtubemedia/.test(n))return 'M_TUBE';if(/bluetooth|a2dp/.test(n))return 'BLUETOOTH';if(/radio|tuner/.test(n))return 'RADIO';return 'OTHER';}
+function availability(s){const a=s.availability,v=a&&typeof a==='object'?a.availability:a;return [1,'A_AVAILABLE'].includes(v)?'AVAILABLE':[2,'A_UNAVAILABLE'].includes(v)?'UNAVAILABLE':'UNKNOWN';}
+function inspectLocal(io){
+ const result={state:'UNKNOWN',entries:[],truncated:false};const dir='/run/smartx';
+ try{
+  const d=io.lstatSync(dir);if(!d.isDirectory()||d.isSymbolicLink())return result;
+  const names=io.readdirSync(dir).filter(n=>typeof n==='string'&&/^smartx_[A-Za-z0-9_.-]{1,160}$/.test(n)).sort();
+  result.state='READABLE';result.truncated=names.length>128;
+  for(const n of names.slice(0,128)){
+   try{const p=path.join(dir,n),st=io.lstatSync(p);if(st.isSymbolicLink())continue;
+    const type=st.isFIFO()?'FIFO':st.isFile()?(/\.lock$/.test(n)?'LOCK':'FILE'):st.isSocket()?'SOCKET':'OTHER';
+    let access='NO_RW';try{io.accessSync(p,fs.constants.R_OK|fs.constants.W_OK);access='RW_BITS';}catch(e){}
+    result.entries.push({name:n.slice(7,103),family:family(n),type,access});
+   }catch(e){}
+  }
+ }catch(e){result.state=e&&e.code==='EACCES'?'DENIED':e&&e.code==='ENOENT'?'MISSING':'UNKNOWN';}
+ return result;
+}
+async function scan(sig,io){
+ const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,output:'UNVERIFIED'};let p;
+ try{
+  if(!sig||typeof sig.proxy!=='function'||typeof sig.call!=='function')return result;
+  p=await sig.proxy(AM,'1');const call=m=>sig.call(p,m,{},1800);
+  const sources=rows(await call('getListMainSources'),['listMainSources']);
+  const sinks=rows(await call('getListMainSinks'),['listMainSinks']);
+  let links;try{links=rows(await call('getListMainConnections'),['listConnections','listMainConnections']);}
+  catch(e){if(typeof p.getValue!=='function')throw e;links=rows(await p.getValue('listOfMainConnections',1800),['listOfMainConnections','listConnections','listMainConnections']);}
+  if(links.some(x=>!x||!id(x.sourceID)||!id(x.sinkID)||x.connectionState===undefined))return result;
+  const front=sinks.filter(s=>s&&id(s.sinkID)&&/^mediasink.?front$/i.test(s.name||''));
+  const dest=front.length===1?front[0].sinkID:null;
+  const live=links.filter(c=>![4,'CS_DISCONNECTED'].includes(c.connectionState));
+  result.front=dest===null?'UNKNOWN':live.some(c=>c.sinkID===dest)?'OCCUPIED':'IDLE';
+  result.sources=sources.filter(s=>s&&id(s.sourceID)&&name(s.name)&&sources.filter(x=>x&&x.sourceID===s.sourceID).length===1).map(s=>({id:s.sourceID,name:name(s.name),family:family(s.name),availability:availability(s),connection:live.some(c=>c.sourceID===s.sourceID)?'ACTIVE_OR_PENDING':'NO_LINK'})).sort((a,b)=>(a.family==='USB'?0:1)-(b.family==='USB'?0:1)||a.id-b.id);
+  result.catalog='READABLE';
+ }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
+ return result;
+}
+module.exports={scan,inspectLocal,family};

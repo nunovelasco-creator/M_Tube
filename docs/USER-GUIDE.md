@@ -46,9 +46,15 @@ Audio may continue while navigating other BMW menus, subject to the platform's a
 
 Open **Settings**. The V1.6 interface groups features in a single settings page, with separate submenus for display, playback, quality, music, HUD/DKOMBI, sidebar, home, language, data, logs and About. The Google account menu appears only in the G edition.
 
-![Settings — earlier software capture; V1.6 menu organization has changed](gallery/software/05-settings.png)
+![Settings — actual published V1.6.1 renderer capture](gallery/v161/settings-v161-en.png)
+
+[Portuguese settings capture](gallery/v161/settings-v161-pt-PT.png)
 
 Open **Display & theme** to select a theme or wallpaper. Wallpapers are fitted proportionally. Use **Color palette** to adjust the progress bar, buffer bar and media text independently. The M-color gradient is the default for the bars.
+
+![Display and theme — actual V1.6.1](gallery/v161/display-v161-en.png)
+
+![Color palette — actual V1.6.1](gallery/v161/palette-v161-en.png)
 
 Open **Sidebar buttons** to enable or disable optional shortcuts. The sidebar compacts automatically; Settings remains available.
 
@@ -57,6 +63,8 @@ Open **Sidebar buttons** to enable or disable optional shortcuts. The sidebar co
 ## 5. Player 1.2 adaptive buffer
 
 Open **Settings → Quality → Adaptive video cache**. The choices specify the maximum decoded-frame cache rather than a fixed network download size.
+
+![Quality and adaptive cache — actual V1.6.1](gallery/v161/quality-v161-en.png)
 
 | Frames | Approximate capacity at 30 fps |
 | ---: | ---: |

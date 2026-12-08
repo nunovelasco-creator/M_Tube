@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
+const inv=req('smartx-inventory'),log=req('technical-log');
+const deny=()=>{const e=Error('denied');e.code='EACCES';throw e;};
+const io={lstatSync(){return {isDirectory:()=>true,isSymbolicLink:()=>false};},readdirSync:deny};
+let calls=[],closed=0;
+const sig={proxy:async()=>({shutdown(){closed++;}}),call:async(p,m,a)=>{calls.push(m);assert.deepEqual(a,{});if(m==='getListMainSources')return {amError:0,listMainSources:[{sourceID:1024,name:'OnlineEntertainment',availability:1}]};if(m==='getListMainSinks')return {amError:0,listMainSinks:[{sinkID:99,name:'MediaSink_Front'}]};if(m==='getListMainConnections')return {amError:0,listConnections:[]};throw Error('Non-read operation');}};
+(async()=>{
+ const r=await inv.scan(sig,io);assert.equal(r.phase,'OK');assert.equal(r.online,'ADVERTISED_IDLE');assert.equal(r.local.phase,'LIST');assert.equal(r.local.state,'DENIED');
+ const c=r.candidates.find(x=>x.name==='OnlineEntertainment');assert.equal(c.id,1024);assert.equal(c.state,'ENDPOINT_UNKNOWN');assert.equal(c.authorization,'UNVERIFIED');
+ const no=await inv.scan(null,io);assert.equal(no.phase,'PROXY');assert.equal(no.candidates.find(x=>x.name==='OnlineEntertainment').state,'CATALOG_UNKNOWN');
+ const partial=await inv.scan({...sig,call:async(p,m,a)=>{if(m==='getListMainSinks')throw Error('denied');return sig.call(p,m,a);}},io);assert.equal(partial.phase,'SINKS');assert.equal(partial.catalog,'UNKNOWN');
+ assert(calls.every(m=>/^getListMain(Sources|Sinks|Connections)$/.test(m)));assert.equal(closed,2);
+ for(const code of ['PCM_AM_OK','PCM_LOCAL_LIST_DENIED','PCM_OnlineEntertainment_ENDPOINT_UNKNOWN','PCM_OnlineEntertainment_NAME_MATCH_ONLY'])assert.equal(log.clean(code),code);
+ assert.equal(log.clean('PCM_LOCAL_LIST_secret'),'UNCLASSIFIED');
+ const nav=req('navigation').createNavigation(),labels=[],ui=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},inspectSmartx(){}}),cv={text:t=>labels.push(t),fillRect(){},roundRect(){},line(){},quad(){}};
+ const data={prefs:{},capabilities:{pcmDiagnostics:true},pcmReport:r};
+ nav.open('settings');ui.draw(cv,data);assert(ui.activate('settings-pcm'));ui.draw(cv,data);assert(ui.activate('pcm-filter-ONLINE_ENTERTAINMENT'));labels.length=0;ui.draw(cv,data);assert(labels.some(x=>x.includes('1024')));assert(labels.some(x=>x.includes('ENDPOINT_UNKNOWN')));assert(labels.some(x=>x.includes('SmartX · LIST')));ui.close();
+ console.log('OnlineEntertainment: exact source, read-only AM stage, local failure phase, authorization unverified, persistent classified diagnostics passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,3 @@
+# V1.6.7 PCM-only diagnostic candidate
+
+Focus: OnlineEntertainment. A source advertised as AVAILABLE/NO_LINK is not a PCM grant. Settings > PCM / SmartX > OnlineEntertainment shows exact source ID, AudioManager read phase, Front status, SmartX metadata failure phase and endpoint correlation. PCM authorization remains UNVERIFIED. Fixed technical log allowlist so the candidate's actual state and failure phase persist instead of UNCLASSIFIED. No connection request, device open, permission change, route activation or change to stable OAP playback. No HUD/DKOMBI changes; no standard or Google publication. Physical validation required.

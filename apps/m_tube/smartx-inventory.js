@@ -9,11 +9,12 @@ function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/onlineenterta
 function priority(x){return x.family==='ONLINE_ENTERTAINMENT'?0:x.family==='USB'?1:2;}
 function availability(s){const a=s.availability,v=a&&typeof a==='object'?a.availability:a;return [1,'A_AVAILABLE'].includes(v)?'AVAILABLE':[2,'A_UNAVAILABLE'].includes(v)?'UNAVAILABLE':'UNKNOWN';}
 function inspectLocal(io){
- const result={state:'UNKNOWN',entries:[],truncated:false};const dir='/run/smartx';
+ const result={state:'UNKNOWN',phase:'STAT',entries:[],truncated:false};const dir='/run/smartx';
  try{
   const d=io.lstatSync(dir);if(!d.isDirectory()||d.isSymbolicLink())return result;
+  result.phase='LIST';
   const names=io.readdirSync(dir).filter(n=>typeof n==='string'&&/^smartx_[A-Za-z0-9_.-]{1,160}$/.test(n)).sort();
-  result.state='READABLE';result.truncated=names.length>128;
+  result.state='READABLE';result.phase='OK';result.truncated=names.length>128;
   for(const n of names.slice(0,128)){
    try{const p=path.join(dir,n),st=io.lstatSync(p);if(st.isSymbolicLink())continue;
     const type=st.isFIFO()?'FIFO':st.isFile()?(/\.lock$/.test(n)?'LOCK':'FILE'):st.isSocket()?'SOCKET':'OTHER';
@@ -21,19 +22,23 @@ function inspectLocal(io){
     result.entries.push({name:n.slice(7,103),family:family(n),type,access});
    }catch(e){}
   }
- }catch(e){result.state=e&&e.code==='EACCES'?'DENIED':e&&e.code==='ENOENT'?'MISSING':'UNKNOWN';}
+ }catch(e){result.state=e&&['EACCES','EPERM'].includes(e.code)?'DENIED':e&&e.code==='ENOENT'?'MISSING':'UNKNOWN';}
  result.entries.sort((a,b)=>priority(a)-priority(b)||a.name.localeCompare(b.name));
  return result;
 }
 async function scan(sig,io){
- const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,online:'UNKNOWN',output:'UNVERIFIED',frontSources:[],candidates:[]};let p;
+ const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',phase:'PROXY',front:'UNKNOWN',sources:[],local,online:'UNKNOWN',output:'UNVERIFIED',frontSources:[],candidates:[]};let p;
  try{
   if(!sig||typeof sig.proxy!=='function'||typeof sig.call!=='function')return result;
   p=await sig.proxy(AM,'1');const call=m=>sig.call(p,m,{},1800);
+  result.phase='SOURCES';
   const sources=rows(await call('getListMainSources'),['listMainSources']);
+  result.phase='SINKS';
   const sinks=rows(await call('getListMainSinks'),['listMainSinks']);
+  result.phase='CONNECTIONS';
   let links;try{links=rows(await call('getListMainConnections'),['listConnections','listMainConnections']);}
   catch(e){if(typeof p.getValue!=='function')throw e;links=rows(await p.getValue('listOfMainConnections',1800),['listOfMainConnections','listConnections','listMainConnections']);}
+  result.phase='VALIDATE';
   if(links.some(x=>!x||!id(x.sourceID)||!id(x.sinkID)||x.connectionState===undefined))return result;
   const front=sinks.filter(s=>s&&id(s.sinkID)&&/^mediasink.?front$/i.test(s.name||''));
   const dest=front.length===1?front[0].sinkID:null;
@@ -44,9 +49,8 @@ async function scan(sig,io){
   const online=sources.filter(x=>x&&name(x.name)&&family(x.name)==='ONLINE_ENTERTAINMENT');
   const one=online.length===1&&id(online[0].sourceID)&&sources.filter(x=>x&&x.sourceID===online[0].sourceID).length===1;
   if(!online.length)result.online='NOT_ADVERTISED';else if(!one)result.online='AMBIGUOUS';else if(availability(online[0])!=='AVAILABLE')result.online='UNAVAILABLE_OR_UNKNOWN';else if(result.front==='UNKNOWN')result.online='FRONT_UNKNOWN';else if(live.some(c=>c.sourceID===online[0].sourceID)||result.front==='OCCUPIED')result.online='OCCUPIED';else result.online='ADVERTISED_IDLE';
-  result.catalog='READABLE';
- }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
- result.candidates=require('./pcm-candidate-inventory').assess(result);
+  result.catalog='READABLE';result.phase='OK';
+ }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}result.candidates=require('./pcm-candidate-inventory').assess(result);}
  return result;
 }
 // Compare snapshots without inferring that a similarly named file is the same route.

@@ -6,6 +6,33 @@ All physical vehicle tests reported to date were performed on BMW ID7. ID8 has n
 
 [Back to project](../README.md) · [Full visual gallery](GALLERY.md) · [Store release](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
 
+<!-- mtube-concepts:start -->
+## Visual overview (concept artwork)
+
+**AI-generated promotional illustrations — not vehicle photographs, actual screenshots, or proof of working playback.** Exact UI, controls, instrument indications and display placement may differ. Video playback and HUD adjustments are for parked use only.
+
+### Cockpit and player concept
+
+![Cockpit and player concept](gallery/concepts/01-cockpit-concept.jpg)
+
+### DKOMBI media card concept
+
+![DKOMBI media card concept](gallery/concepts/02-dkombi-concept.jpg)
+
+### HUD media card concept
+
+![HUD media card concept](gallery/concepts/03-hud-concept.jpg)
+
+### Portuguese four-panel concept
+
+![Portuguese four-panel concept](gallery/concepts/04-pt-concept-collage.jpg)
+
+### English four-panel concept
+
+![English four-panel concept](gallery/concepts/05-en-concept-collage.jpg)
+
+<!-- mtube-concepts:end -->
+
 ## 1. Installation and first launch
 
 1. Open the MGU Store on a compatible ID7 system with the M_Tube repository catalogue configured.

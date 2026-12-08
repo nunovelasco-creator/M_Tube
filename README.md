@@ -27,6 +27,33 @@ Video and HUD adjustments are for parked use only. BMW navigation, gauges, warni
 
 Both editions are listed in the [MGU Store release catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog). They can be installed separately, but simultaneous playback is not supported. The Google edition is not affiliated with Google. Live Google login and persistent sessions remain unvalidated.
 
+<!-- mtube-concepts:start -->
+## Promotional illustrations
+
+**AI-generated promotional illustrations — not vehicle photographs, actual screenshots, or proof of working playback.** Exact UI, controls, instrument indications and display placement may differ. Video playback and HUD adjustments are for parked use only.
+
+### Cockpit and player concept
+
+![Cockpit and player concept](docs/gallery/concepts/01-cockpit-concept.jpg)
+
+### DKOMBI media card concept
+
+![DKOMBI media card concept](docs/gallery/concepts/02-dkombi-concept.jpg)
+
+### HUD media card concept
+
+![HUD media card concept](docs/gallery/concepts/03-hud-concept.jpg)
+
+### Portuguese four-panel concept
+
+![Portuguese four-panel concept](docs/gallery/concepts/04-pt-concept-collage.jpg)
+
+### English four-panel concept
+
+![English four-panel concept](docs/gallery/concepts/05-en-concept-collage.jpg)
+
+<!-- mtube-concepts:end -->
+
 ## Interface gallery
 
 The current V1.6.1 settings captures below come from the published application renderer. The separate [promotional gallery](docs/GALLERY.md) distinguishes AI-generated concepts from actual software-rendered captures.

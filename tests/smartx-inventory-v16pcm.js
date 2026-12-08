@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
 const inv=req('smartx-inventory');
-assert.equal(req('edition').pcm,true);assert.equal(req('version'),'V1.6.4');
+assert.equal(req('edition').pcm,true);assert.equal(req('version'),'V1.6.5');
 assert.equal(require('../apps/m_tube/edition').pcm,undefined);
 let calls=[],closed=0,links=[],usbAvailability=2,files=['smartx_USBMedia_CF_48_STEREO_p.lock','smartx_CarLifeMedia_CF_48_STEREO_fifo','smartx_skip-link','unrelated'];
 const fileStat=(type)=>({isDirectory:()=>type==='dir',isSymbolicLink:()=>type==='link',isFIFO:()=>type==='fifo',isFile:()=>type==='file',isSocket:()=>false});

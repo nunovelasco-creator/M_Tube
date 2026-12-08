@@ -39,17 +39,20 @@ function createScreen(o){
  const n=o.navigation,language=o.language||(()=> 'pt-PT'),texture=carbon.create(o.record,o.dropImage);
  let top=38,bottom=H;
  const pageY=y=>top+Math.round(y*(bottom-top)/600);
- let shadeReturn=false;
+ const shadeEditor=require('./kombi-shade-editor');let shadeReturn=false,shadeEditing=false,shadeAnchor=null;
+ function isShadeEditor(){return shadeEditing&&!searchMenu&&n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===4;}
+ function closeShadeEditor(){shadeEditing=false;shadeAnchor=null;if(o.endShadeEditor)o.endShadeEditor();}
+ function shadeView(){return shadeEditor.viewport({x:280,y:pageY(154),w:760,h:pageY(522)-pageY(154)});}
  let targets=[],focusId='search',expanded=false,mediaId=null,category=null,settingsPage=0,settingsRootPage=0,manualPage=null,paletteMenu=false,paletteReturn='option-mediaPalette',pcmFilter='all',wallPage=0,backgroundMenu=false,clusterFocus=null,searchMenu=false,recentPage=0,gridData=null,gridRoute=null,homePage=0,returnFocus=null,gridPending=false,hudEditor=false,dragAnchor=null;
  function closeHudEditor(){hudEditor=false;dragAnchor=null;if(o.endHudEditor)o.endHudEditor();}
- function moveClusterPage(index){if(index!==4)shadeReturn=false;if(hudEditor)closeHudEditor();settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
- function leaveSettings(){if(hudEditor){closeHudEditor();focusId='hud-position-open';return;}if(searchMenu){searchMenu=false;focusId='search';return;}if(manualPage!==null){manualPage=null;focusId=clusterFocus='option-userManual';return;}if(paletteMenu){paletteMenu=false;focusId=clusterFocus=paletteReturn;return;}if(category==='clusterMedia'&&settingsPage===4&&shadeReturn){shadeReturn=false;moveClusterPage(0);focusId=clusterFocus='kombi-shade-open';return;}if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){const parent=category;category=null;settingsPage=0;focusId=clusterFocus='settings-'+parent;return;}n.back();}
+ function moveClusterPage(index){if(shadeEditing)closeShadeEditor();if(index!==4)shadeReturn=false;if(hudEditor)closeHudEditor();settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
+ function leaveSettings(){if(shadeEditing){closeShadeEditor();focusId=clusterFocus='kombi-shade-editor';return;}if(hudEditor){closeHudEditor();focusId='hud-position-open';return;}if(searchMenu){searchMenu=false;focusId='search';return;}if(manualPage!==null){manualPage=null;focusId=clusterFocus='option-userManual';return;}if(paletteMenu){paletteMenu=false;focusId=clusterFocus=paletteReturn;return;}if(category==='clusterMedia'&&settingsPage===4&&shadeReturn){shadeReturn=false;moveClusterPage(0);focusId=clusterFocus='kombi-shade-open';return;}if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){const parent=category;category=null;settingsPage=0;focusId=clusterFocus='settings-'+parent;return;}n.back();}
  function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&(m.state==='playing'||(m.state==='opening'&&m.phase))&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
  function toggleVideo(){if(!mediaId)return false;expanded=!expanded;focusId='video-window';return true;}
  function isKombiPreviewPage(){return n.current().route==='settings'&&category==='clusterMedia'&&(settingsPage===0||settingsPage===4);}
  function isHudAlignmentPage(){return !searchMenu&&n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===2;}
  function editorView(){return positionEditor.viewport({x:280,y:pageY(154),w:760,h:pageY(522)-pageY(154)});}
- function editorTouch(phase,x,y){if(!hudEditor||!isHudAlignmentPage()||!gridData||!gridData.hudAlignment||!o.hudPosition){dragAnchor=null;return false;}const v=editorView();if(phase===1){dragAnchor=positionEditor.begin(gridData.prefs,v,x,y);return !!dragAnchor;}if(!dragAnchor)return false;const p=positionEditor.drag(gridData.prefs,v,dragAnchor,x,y);if(phase===3)dragAnchor=null;o.hudPosition(p,phase===3);return true;}
+ function editorTouch(phase,x,y){if(isShadeEditor()&&gridData&&o.shadePosition){const v=shadeView();if(phase===1){shadeAnchor=shadeEditor.begin(gridData.prefs,v,x,y);return !!shadeAnchor;}if(!shadeAnchor)return false;const p=shadeEditor.drag(gridData.prefs,v,shadeAnchor,x,y);if(phase===3)shadeAnchor=null;o.shadePosition(p,phase===3);return true;}if(!hudEditor||!isHudAlignmentPage()||!gridData||!gridData.hudAlignment||!o.hudPosition){dragAnchor=null;return false;}const v=editorView();if(phase===1){dragAnchor=positionEditor.begin(gridData.prefs,v,x,y);return !!dragAnchor;}if(!dragAnchor)return false;const p=positionEditor.drag(gridData.prefs,v,dragAnchor,x,y);if(phase===3)dragAnchor=null;o.hudPosition(p,phase===3);return true;}
  function fullScreen(){return expanded;}
  // North/south are absolute fit/fill commands, not repeated toggles. Keep
  // the normal foreground/controller path and persist the same touch preference.
@@ -86,11 +89,11 @@ function createScreen(o){
   if(expanded&&playing(data)){add('video-window',0,0,W,600,'','',toggleVideo,true);return out;}
   const railPrefs=model.values(data.prefs);
   const recent=Array.isArray(data.searchHistory)?data.searchHistory.slice(0,30):[];
-  add('search',424,12,790,50,pt()?'Pesquisar':'Search','search',()=>{if(hudEditor)closeHudEditor();searchMenu=false;o.search();});
-  add('search-history',1220,12,104,50,'','history',()=>{if(hudEditor)closeHudEditor();searchMenu=true;recentPage=0;focusId=recent.length?'recent-0':'search-new';});
+  add('search',424,12,790,50,pt()?'Pesquisar':'Search','search',()=>{if(shadeEditing)closeShadeEditor();if(hudEditor)closeHudEditor();searchMenu=false;o.search();});
+  add('search-history',1220,12,104,50,'','history',()=>{if(shadeEditing)closeShadeEditor();if(hudEditor)closeHudEditor();searchMenu=true;recentPage=0;focusId=recent.length?'recent-0':'search-new';});
   add('back',1360,12,105,50,'','back',()=>leaveSettings());
   add('power',1480,12,105,50,'','power',()=>o.shutdown());
-  const rail=nav.rail.filter(k=>k==='settings'||railPrefs[railKeys[k]]!=='off'),railLimit=Math.min(600,Math.floor((bottom-top)*600/Math.max(1,bottom-top))),railStep=Math.min(70,Math.floor((railLimit-80)/Math.max(1,rail.length)));rail.forEach((k,i)=>add('rail-'+k,16,80+i*railStep,200,Math.min(railLimit-(80+i*railStep),Math.max(28,railStep-6)),title(k),k,()=>{if(hudEditor)closeHudEditor();searchMenu=false;backgroundMenu=false;paletteMenu=false;manualPage=null;category=null;settingsPage=0;settingsRootPage=0;homePage=0;n.open(k);},cur.route===k));
+  const rail=nav.rail.filter(k=>k==='settings'||railPrefs[railKeys[k]]!=='off'),railLimit=Math.min(600,Math.floor((bottom-top)*600/Math.max(1,bottom-top))),railStep=Math.min(70,Math.floor((railLimit-80)/Math.max(1,rail.length)));rail.forEach((k,i)=>add('rail-'+k,16,80+i*railStep,200,Math.min(railLimit-(80+i*railStep),Math.max(28,railStep-6)),title(k),k,()=>{if(shadeEditing)closeShadeEditor();if(hudEditor)closeHudEditor();searchMenu=false;backgroundMenu=false;paletteMenu=false;manualPage=null;category=null;settingsPage=0;settingsRootPage=0;homePage=0;n.open(k);},cur.route===k));
   if(searchMenu){
    const pages=Math.max(1,Math.ceil(recent.length/6));recentPage=Math.min(recentPage,pages-1);
    add('search-new',246,150,1320,51,pt()?'Nova pesquisa':'New search','search',()=>{searchMenu=false;o.search();});
@@ -139,6 +142,7 @@ function createScreen(o){
     const rows=(model.rows[category]||[]).filter(r=>usable(r,data)),prefs=model.values(data.prefs);
     const cluster=category==='clusterMedia',pages=cluster?clusterPages.length:Math.max(1,Math.ceil(rows.length/5));
     settingsPage=Math.min(settingsPage,pages-1);
+    if(cluster&&settingsPage===4&&shadeEditing){const v=shadeView();out.push({id:'shade-position-canvas',x:Math.round(v.x),y:Math.round(v.y),w:Math.round(v.w),h:Math.round(v.h),label:'',action:()=>{}});const nudge=(dx,dy)=>{const r=shadeEditor.rect(gridData.prefs);if(o.shadePosition)o.shadePosition(shadeEditor.coordinates(gridData.prefs,r.x+dx,r.y+dy),true);};add('shade-up',1190,230,110,52,'↑','',()=>nudge(0,-1));add('shade-left',1072,286,110,52,'←','',()=>nudge(-1,0));add('shade-right',1308,286,110,52,'→','',()=>nudge(1,0));add('shade-down',1190,342,110,52,'↓','',()=>nudge(0,1));const zoom=step=>{if(o.shadePosition)o.shadePosition(shadeEditor.resize(gridData.prefs,step),true);};add('shade-zoom-out',1072,405,155,48,'− Zoom','',()=>zoom(-1));add('shade-zoom-in',1260,405,155,48,'+ Zoom','',()=>zoom(1));add('shade-close',1100,480,350,55,pt()?'Guardar e sair':'Save and close','back',()=>{closeShadeEditor();focusId=clusterFocus='kombi-shade-editor';});return out;}
     if(cluster&&settingsPage===2&&hudEditor){const v=editorView();out.push({id:'hud-position-canvas',x:Math.round(v.x),y:Math.round(v.y),w:Math.round(v.w),h:Math.round(v.h),label:'',action:()=>{}});const nudge=(dx,dy)=>{const r=positionEditor.rect(gridData.prefs);if(o.hudPosition)o.hudPosition(positionEditor.coordinates(gridData.prefs,r.x+dx,r.y+dy),true);};add('hud-position-up',1190,230,110,52,'↑','',()=>nudge(0,-1));add('hud-position-left',1072,286,110,52,'←','',()=>nudge(-1,0));add('hud-position-right',1308,286,110,52,'→','',()=>nudge(1,0));add('hud-position-down',1190,342,110,52,'↓','',()=>nudge(0,1));const zoom=step=>{if(o.hudPosition)o.hudPosition(positionEditor.resize(gridData.prefs,step),true);};add('hud-zoom-out',1072,405,155,48,'− Zoom','',()=>zoom(-1));add('hud-zoom-in',1260,405,155,48,'+ Zoom','',()=>zoom(1));add('hud-position-close',1100,480,350,55,pt()?'Guardar e sair':'Save and close','back',()=>{closeHudEditor();focusId='hud-position-open';});return out;}
      const pageRows=cluster?clusterPages[settingsPage][2].map(key=>rows.find(r=>r[0]===key)).filter(Boolean):rows.slice(settingsPage*5,settingsPage*5+5);
     pageRows.forEach((r,i)=>{
@@ -149,7 +153,8 @@ function createScreen(o){
     });
     if(cluster&&settingsPage===0)add('kombi-shade-open',246,530,354,48,pt()?'Sombra da capa':'Artwork shade','',()=>{shadeReturn=true;moveClusterPage(4);});
     if(cluster&&(settingsPage===0||settingsPage===1))add('cluster-palette',610,530,600,48,pt()?'Paleta de cores das barras':'Bar colors palette','',()=>{paletteReturn='cluster-palette';paletteMenu=true;focusId=clusterFocus='palette-progressColor-M';});
-    if(cluster&&settingsPage===4)add('kombi-shade-sample',610,530,600,48,data.kombiPreview?(pt()?'Ocultar exemplo DKOMBI':'Hide cluster sample'):(pt()?'Mostrar exemplo DKOMBI':'Show cluster sample'),'',()=>{if(o.option)o.option('kombiPreview');});
+    if(cluster&&settingsPage===4)add('kombi-shade-editor',576,530,322,48,pt()?'Editor visual':'Visual editor','',()=>{shadeEditing=true;shadeAnchor=null;focusId=clusterFocus='shade-close';});
+    if(cluster&&settingsPage===4)add('kombi-shade-sample',910,530,300,48,data.kombiPreview?(pt()?'Ocultar exemplo DKOMBI':'Hide cluster sample'):(pt()?'Mostrar exemplo DKOMBI':'Show cluster sample'),'',()=>{if(o.option)o.option('kombiPreview');});
     if(cluster&&settingsPage===2)add('hud-position-open',610,530,600,48,pt()?'Editor visual de posição':'Visual position editor','',()=>{hudEditor=true;dragAnchor=null;if(o.beginHudEditor)o.beginHudEditor();clusterFocus=focusId='hud-position-close';});
      if(settingsPage>0)add('settings-prev',246,530,320,48,t('previous'),'back',()=>{if(cluster)moveClusterPage(settingsPage-1);else settingsPage--;});
     if(settingsPage+1<pages)add('settings-next',1230,530,336,48,t('next'),'next',()=>{if(cluster)moveClusterPage(settingsPage+1);else settingsPage++;});
@@ -188,7 +193,7 @@ function createScreen(o){
  function transferText(data){const m=data&&data.media,p=m&&m.progress;if(!p)return '';if(p.stage==='progressive')return pt()?'A preparar streaming…':'Buffering stream…';if(p.stage==='recovering')return pt()?'A restabelecer ligação…':'Reconnecting…';if(p.stage==='video-buffer')return pt()?'A preparar primeira imagem…':'Preparing first frame…';if(p.stage==='remux')return pt()?'A preparar AAC…':'Preparing AAC…';if(p.stage==='validate')return pt()?'A validar AAC…':'Validating AAC…';if(p.stage==='oap')return pt()?'A iniciar leitor BMW…':'Starting BMW player…';if(p.stage!=='transfer'&&p.stage!=='muxed-transfer')return '';const mb=n=>(n/1048576).toFixed(2),kb=Math.round((p.bytesPerSecond||0)/1024);return (p.stage==='muxed-transfer'?'MP4 A/V · ':'AAC · ')+(p.percent===null?'':p.percent+'% · ')+mb(p.received||0)+(p.total?' / '+mb(p.total):'')+' MB · '+kb+' KB/s'+(Number.isFinite(p.etaSeconds)?' · '+Math.floor(p.etaSeconds/60)+'m '+p.etaSeconds%60+'s':'');}
  function loadingText(data){const phase=data&&data.media&&data.media.phase;const progress=['audio','buffering','recovering','stalled'].includes(phase)&&transferText(data);if(progress)return progress;const messages={recovering:['A restabelecer ligação…','Reconnecting…'],buffering:['A preparar streaming…','Buffering stream…'],source:['A obter a fonte de vídeo…','Resolving video source…'],audio:['A preparar o áudio BMW…','Preparing BMW audio…'],video:['A sincronizar a imagem…','Synchronizing video…']};return (messages[phase]||['A aguardar imagem…','Waiting for picture…'])[pt()?0:1];}
  function draw(cv,data){
-  data=data||{};if(n.current().route!=='settings'||category!=='about')manualPage=null;if(hudEditor&&(!isHudAlignmentPage()||!data.hudAlignment)){hudEditor=false;dragAnchor=null;}const id=playing(data)?data.media.item.id:null;
+  data=data||{};if(shadeEditing&&!isShadeEditor()){shadeEditing=false;shadeAnchor=null;}if(n.current().route!=='settings'||category!=='about')manualPage=null;if(hudEditor&&(!isHudAlignmentPage()||!data.hudAlignment)){hudEditor=false;dragAnchor=null;}const id=playing(data)?data.media.item.id:null;
   const startsVideo=id&&id!==mediaId;
   if(id!==mediaId){expanded=false;mediaId=id;if(id)focusId='video-window';}
   const extra=!expanded&&cv.own&&Number.isFinite(cv.extra)?Math.max(0,cv.extra):0;
@@ -233,10 +238,11 @@ function createScreen(o){
   if(edition.pcm){label('PCM',243,pageY(49),20,'#51b7e7');}
   if(edition.google){label('G',242,pageY(49),26,'#4285f4');label('Google',269,pageY(49),19,'#f3f6fb');['#4285f4','#ea4335','#fbbc05','#34a853'].forEach((c,i)=>cv.fillRect(243+i*15,pageY(57),12,2,c));}
   const cur=n.current(),inSettings=!searchMenu&&cur.route==='settings',cat=inSettings&&model.categories.find(r=>r[0]===category);
-  const titleY=pageY(126),clusterMenu=inSettings&&category==='clusterMedia',routeTitle=searchMenu?(pt()?'Pesquisas recentes':'Recent searches'):paletteMenu&&inSettings?(pt()?'Paleta de cores':'Color palette'):clusterMenu?(hudEditor?(pt()?'HUD · Editor de posição':'HUD · Position editor'):clusterPages[settingsPage][pt()?0:1]):paletteMenu&&inSettings?(pt()?'Paleta de cores':'Color palette'):backgroundMenu&&inSettings?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route);
+  const titleY=pageY(126),clusterMenu=inSettings&&category==='clusterMedia',routeTitle=searchMenu?(pt()?'Pesquisas recentes':'Recent searches'):paletteMenu&&inSettings?(pt()?'Paleta de cores':'Color palette'):clusterMenu?(shadeEditing?(pt()?'DKOMBI · Editor da sombra':'Cluster · Shade editor'):hudEditor?(pt()?'HUD · Editor de posição':'HUD · Position editor'):clusterPages[settingsPage][pt()?0:1]):paletteMenu&&inSettings?(pt()?'Paleta de cores':'Color palette'):backgroundMenu&&inSettings?(pt()?'Fundo':'Background'):cat?(pt()?cat[1]:cat[2]):title(cur.route);
   label(routeTitle,246,titleY,34,ink);
   if(searchMenu){const count=(data.searchHistory||[]).length;label(count?(recentPage+1)+' / '+Math.ceil(count/6):(pt()?'Sem pesquisas guardadas':'No saved searches'),1100,titleY,20,quiet);}
   if(inSettings&&category)label(clusterMenu?'DKOMBI / HUD     '+(settingsPage+1)+' / '+clusterPages.length:pt()?'DEFINIÇÕES':'SETTINGS',1330,titleY,17,quiet);
+  if(clusterMenu&&shadeEditing){const r=shadeEditor.draw(cv,prefs,shadeView(),label,pt());label(pt()?'Arrasta a sombra':'Drag the shade',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);if(r.w===520&&r.h===300)label(pt()?'Reduz o zoom para mover':'Zoom out to move',1060,pageY(465),18,quiet);}
   if(clusterMenu&&hudEditor){const r=positionEditor.draw(cv,prefs,editorView(),label,pt());label(pt()?'Arrasta o cartão HUD':'Drag the HUD card',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);label('W: '+r.w+'   H: '+r.h+' px',1060,pageY(392),18,quiet);}
   if(clusterMenu&&!paletteMenu&&settingsPage===clusterPages.length-1)
    require('./cluster-media-preview').draw(cv,prefs,pt(),label,pageY,ink,quiet);
@@ -286,7 +292,7 @@ function createScreen(o){
   }
   if(!searchMenu&&playing(data)&&(cur.route==='home'||cur.route==='search'))label(cur.route==='search'?(pt()?'Resultados da pesquisa':'Search results'):(pt()?'A seguir':'Up next'),1040,pageY(113),24,'#f2f5fa');
   targets.forEach(b=>{
-   if(b.id==='hud-position-canvas')return;
+   if(b.id==='hud-position-canvas'||b.id==='shade-position-canvas')return;
    const focus=!cv.own&&b.id===focusId;
    const catCard=inSettings&&b.id.indexOf('settings-')===0&&b.detail;
    const optionCard=inSettings&&b.id.indexOf('option-')===0;
@@ -352,6 +358,6 @@ function createScreen(o){
  function move(step){if(!targets.length)return;if(fullscreenTilt(step)||gridMove(step))return;const d=typeof step==='number'?step:step==='S'||step==='E'?1:-1;const i=targets.findIndex(x=>x.id===focusId);focusId=targets[(i+d+targets.length)%targets.length].id;}
  function controller(step,current){if(fullscreenTilt(step))return 'video-window';if(!gridRoute||expanded||searchMenu)return null;if(!gridPending&&current&&targets.some(t=>t.id===current))focusId=current;if(!gridMove(step))return null;return focusId;}
  function confirm(){const b=targets.find(x=>x.id===focusId);if(!b)return false;b.action();return true;}
- return {draw:draw,touch:editorTouch,tap:tap,activate:activate,hit:(x,y)=>{const b=hit(x,y);return b?b.id:null;},move:move,controller:controller,confirm:confirm,focus:()=>focusId,fullScreen:fullScreen,isHudAlignmentPage:isHudAlignmentPage,isKombiPreviewPage:isKombiPreviewPage,close:()=>texture.close()};
+ return {draw:draw,touch:editorTouch,tap:tap,activate:activate,hit:(x,y)=>{const b=hit(x,y);return b?b.id:null;},move:move,controller:controller,confirm:confirm,focus:()=>focusId,fullScreen:fullScreen,isHudAlignmentPage:isHudAlignmentPage,isKombiPreviewPage:isKombiPreviewPage,isShadeEditor:isShadeEditor,close:()=>texture.close()};
 }
 module.exports={createScreen:createScreen,width:W,height:H};

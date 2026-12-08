@@ -1,0 +1,44 @@
+name: Published V1.6.1 settings gallery
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v161-settings-gallery.yml'
+      - 'tools/capture-v161-settings.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mtube-v161-settings-gallery
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 8110eb4a6335db6083d157454df60337ed33c5f4
+          path: release-src
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Render actual V1.6.1 settings
+        run: node tools/capture-v161-settings.js release-src gallery-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v161-settings-software-captures
+          path: gallery-output/
+          if-no-files-found: error
+      - name: Publish renderer captures to the documentation
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          mkdir -p docs/gallery/v161
+          cp gallery-output/*.png docs/gallery/v161/
+          git add -- docs/gallery/v161
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add actual published V1.6.1 settings renderer captures'
+          git pull --rebase origin main
+          git push origin HEAD:refs/heads/main

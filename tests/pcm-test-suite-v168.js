@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
+const suite=req('pcm-test-suite'),log=req('technical-log');
+const test=suite.selfTest();assert.deepEqual(test,{format:'PASS',continuity:'PASS',rate:48000,bits:16,channels:2,bytes:192000,frequency:440});
+assert.throws(()=>suite.tone(-1,1));assert.throws(()=>suite.tone(0,48001));
+assert.equal(suite.privileges({geteuid:()=>0}),'ROOT_CONTEXT');assert.equal(suite.privileges({geteuid:()=>1000}),'UNPRIVILEGED');assert.equal(suite.privileges({}),'UNKNOWN');
+const r={catalog:'READABLE',front:'IDLE',online:'ADVERTISED_IDLE',local:{state:'DENIED',entries:[]},sources:[{id:1024,name:'OnlineEntertainment',availability:'AVAILABLE',connection:'NO_LINK'}],candidates:[{name:'OnlineEntertainment',state:'ENDPOINT_UNKNOWN'}],frontSources:[]};
+r.suite=suite.assess(r,{geteuid:()=>1000});assert.equal(r.suite.source,'PASS');assert.equal(r.suite.local,'DENIED');assert.equal(r.suite.authorization,'UNVERIFIED');assert.equal(r.suite.output,'NOT_TESTED');
+assert.equal(suite.assess(r,{geteuid:()=>0}).authorization,'UNVERIFIED');
+assert.equal(suite.assess({front:'OCCUPIED'},{}).front,'OCCUPIED');
+for(const c of ['PCM_TEST_FORMAT_PASS','PCM_TEST_CONTINUITY_PASS','PCM_TEST_PRIVILEGES_ROOT_CONTEXT','PCM_TEST_LOCAL_DENIED','PCM_REF_HEARD','PCM_REF_NOT_HEARD'])assert.equal(log.clean(c),c);
+assert.equal(log.clean('PCM_TEST_FORMAT_secret'),'UNCLASSIFIED');
+const nav=req('navigation').createNavigation(),labels=[],data={prefs:{},capabilities:{pcmDiagnostics:true,audioProbe:true},pcmReport:r,pcmReference:'AWAITING_CONFIRMATION'},heard=[];
+const ui=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},inspectSmartx(){},pcmReferenceTest(){},pcmReferenceConfirm:v=>heard.push(v)});
+const cv={text:t=>labels.push(t),fillRect(){},roundRect(){},line(){},quad(){}};nav.open('settings');ui.draw(cv,data);assert(ui.activate('settings-pcm'));ui.draw(cv,data);assert(ui.activate('pcm-filter-suite'));let controls=ui.draw(cv,data);assert(labels.some(x=>x.includes('48 kHz')));assert(labels.some(x=>x.includes('UNPRIVILEGED')));assert(controls.some(x=>x.id==='pcm-heard'));assert(ui.activate('pcm-heard'));assert.deepEqual(heard,[true]);
+assert(ui.activate('pcm-next'));ui.draw(cv,data);assert(ui.activate('pcm-next'));labels.length=0;ui.draw(cv,data);assert(labels.some(x=>x.includes('NOT_TESTED')));assert(labels.some(x=>x.includes('Autorização real PCM')));ui.close();
+console.log('PCM consolidated suite: in-memory tone, continuity, privileges, conservative authorization, OAP confirmation and UI passed.');

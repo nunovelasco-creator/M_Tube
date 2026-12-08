@@ -80,7 +80,19 @@ function createScreen(o){
   }
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }
- function pcmEntries(data){const r=data.pcmReport;if(!r)return [];if(pcmFilter==='ONLINE_ENTERTAINMENT'){const c=(r.candidates||[]).find(x=>x.name==='OnlineEntertainment');const src=(r.sources||[]).find(x=>x.name==='OnlineEntertainment');return [{name:'OnlineEntertainment'+(src?' · AM '+src.id:''),status:src?src.availability+' / '+src.connection:'UNKNOWN'},{name:'AudioManager · '+(r.phase||'UNKNOWN'),status:r.catalog+' / '+r.front},{name:'SmartX · '+(r.local.phase||'UNKNOWN'),status:r.local.state},{name:c&&c.endpoint?'FIFO · '+c.endpoint:'PCM endpoint',status:c?c.state:'ENDPOINT_UNKNOWN'},{name:pt()?'Autorização PCM':'PCM authorization',status:'UNVERIFIED'}];}if(pcmFilter==='candidates')return (r.candidates||[]).flatMap(x=>[{name:x.name+(x.id===null?'':' · AM '+x.id),status:x.state},{name:x.endpoint?'FIFO · '+x.endpoint:'Endpoint · '+(pt()?'não confirmado':'unconfirmed'),status:x.access+' / '+x.authorization}]);const match=x=>pcmFilter==='all'||x.family===pcmFilter;return (r.sources||[]).filter(match).map(x=>({name:'AM '+x.id+' · '+x.name,status:(x.changed?'* ':'')+x.availability+' / '+x.connection})).concat((r.local.entries||[]).filter(match).map(x=>({name:'SmartX · '+x.name,status:(x.changed?'* ':'')+x.type+' / '+x.access})));}
+ function pcmEntries(data){const r=data.pcmReport;if(!r)return [];if(pcmFilter==='suite'){const t=r.suite||{},tr=(name,en)=>pt()?name:en;return [
+{name:tr('Formato 48 kHz · S16LE · estéreo','48 kHz · S16LE · stereo format'),status:t.format||'NOT_TESTED'},
+{name:tr('Continuidade de blocos · memória','Block continuity · memory'),status:t.continuity||'NOT_TESTED'},
+{name:tr('Privilégios do processo','Process privileges'),status:t.privileges||'UNKNOWN'},
+{name:'AudioManager',status:t.catalog||'UNKNOWN'},
+{name:'OnlineEntertainment',status:t.source||'UNKNOWN'},
+{name:'MediaSink Front',status:t.front||'UNKNOWN'},
+{name:'SmartX',status:t.local||'UNKNOWN'},
+{name:tr('Correlação do endpoint','Endpoint correlation'),status:t.endpoint||'UNKNOWN'},
+{name:tr('Autorização real PCM','Actual PCM authorization'),status:'UNVERIFIED'},
+{name:tr('Referência de som OAP','OAP sound reference'),status:data.pcmReference||'NOT_RUN'},
+{name:tr('Som real PCM','Actual PCM sound'),status:'NOT_TESTED'},
+{name:tr('Streaming e sincronização PCM','PCM streaming and sync'),status:'NOT_TESTED'}];}if(pcmFilter==='ONLINE_ENTERTAINMENT'){const c=(r.candidates||[]).find(x=>x.name==='OnlineEntertainment');const src=(r.sources||[]).find(x=>x.name==='OnlineEntertainment');return [{name:'OnlineEntertainment'+(src?' · AM '+src.id:''),status:src?src.availability+' / '+src.connection:'UNKNOWN'},{name:'AudioManager · '+(r.phase||'UNKNOWN'),status:r.catalog+' / '+r.front},{name:'SmartX · '+(r.local.phase||'UNKNOWN'),status:r.local.state},{name:c&&c.endpoint?'FIFO · '+c.endpoint:'PCM endpoint',status:c?c.state:'ENDPOINT_UNKNOWN'},{name:pt()?'Autorização PCM':'PCM authorization',status:'UNVERIFIED'}];}if(pcmFilter==='candidates')return (r.candidates||[]).flatMap(x=>[{name:x.name+(x.id===null?'':' · AM '+x.id),status:x.state},{name:x.endpoint?'FIFO · '+x.endpoint:'Endpoint · '+(pt()?'não confirmado':'unconfirmed'),status:x.access+' / '+x.authorization}]);const match=x=>pcmFilter==='all'||x.family===pcmFilter;return (r.sources||[]).filter(match).map(x=>({name:'AM '+x.id+' · '+x.name,status:(x.changed?'* ':'')+x.availability+' / '+x.connection})).concat((r.local.entries||[]).filter(match).map(x=>({name:'SmartX · '+x.name,status:(x.changed?'* ':'')+x.type+' / '+x.access})));}
  function layout(data){
   const cur=n.current(),out=[];
   function add(id,x,y,w,h,label,icon,action,active,detail){out.push({id:id,x:x,y:pageY(y),w:w,h:pageY(y+h)-pageY(y),label:label,icon:icon,action:action,active:!!active,detail:detail});}
@@ -120,9 +132,10 @@ function createScreen(o){
    }
    else if(category==='pcm'){
     const pages=Math.max(1,Math.ceil(pcmEntries(data).length/4));settingsPage=Math.min(settingsPage,pages-1);
-    [['all',pt()?'Todas':'All'],['ONLINE_ENTERTAINMENT','OnlineEntertainment'],['candidates',pt()?'Candidatos PCM':'PCM candidates']].forEach((q,i)=>add('pcm-filter-'+q[0],246+i*444,207,428,42,q[1],'',()=>{pcmFilter=q[0];settingsPage=0;if(!data.pcmBusy&&o.inspectSmartx)o.inspectSmartx();},pcmFilter===q[0]));
-    add('pcm-scan',246,149,640,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Verificar todas as rotas':'Scan all routes'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){settingsPage=0;o.inspectSmartx();}});
-    add('pcm-oap-test',904,149,662,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(o.option&&!data.pcmBusy)o.option('audioProbe');});
+    [['all',pt()?'Todas':'All'],['ONLINE_ENTERTAINMENT','OnlineEntertainment'],['candidates',pt()?'Candidatos PCM':'PCM candidates'],['suite',pt()?'Testes PCM':'PCM tests']].forEach((q,i)=>add('pcm-filter-'+q[0],246+i*333,207,321,42,q[1],'',()=>{pcmFilter=q[0];settingsPage=0;if(!data.pcmBusy&&o.inspectSmartx)o.inspectSmartx();},pcmFilter===q[0]));
+    add('pcm-scan',246,149,640,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Executar diagnóstico PCM':'Run PCM diagnostics'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){pcmFilter='suite';settingsPage=0;o.inspectSmartx();}});
+    add('pcm-oap-test',904,149,662,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(!data.pcmBusy){if(o.pcmReferenceTest){pcmFilter='suite';settingsPage=2;o.pcmReferenceTest();}else if(o.option)o.option('audioProbe');}});
+    if(pcmFilter==='suite'&&data.pcmReference==='AWAITING_CONFIRMATION'&&o.pcmReferenceConfirm){add('pcm-heard',580,536,300,48,pt()?'Ouvi o som':'Heard sound','',()=>o.pcmReferenceConfirm(true));add('pcm-not-heard',892,536,300,48,pt()?'Não ouvi':'No sound','',()=>o.pcmReferenceConfirm(false));}
     if(settingsPage>0)add('pcm-prev',246,536,320,48,t('previous'),'back',()=>settingsPage--);
     if(settingsPage+1<pages)add('pcm-next',1230,536,336,48,t('next'),'next',()=>settingsPage++);
    }else if(category==='logs'){
@@ -249,11 +262,11 @@ function createScreen(o){
   if(inSettings&&paletteMenu){['Barra de tempo','Barra de buffer','Cor do texto'].forEach((s,i)=>label(pt()?s:['Time bar','Buffer bar','Text color'][i],246,pageY(183+i*112),22,ink));}
   if(inSettings&&category==='pcm'){
    const r=data.pcmReport,entries=pcmEntries(data),pages=Math.max(1,Math.ceil(entries.length/4));
-   if(!r)label(data.pcmBusy?(pt()?'A consultar o sistema…':'Reading system inventory…'):(pt()?'Seleciona Verificar todas as rotas.':'Select Scan all routes.'),246,pageY(292),23,quiet);
+   if(!r)label(data.pcmBusy?(pt()?'A consultar o sistema…':'Reading system inventory…'):(pt()?'Seleciona Executar diagnóstico PCM.':'Select Run PCM diagnostics.'),246,pageY(292),23,quiet);
    else {
     fitted('AM: '+r.catalog+'   SmartX: '+r.local.state+'   Front: '+r.front+'   '+(settingsPage+1)+' / '+pages,246,pageY(276),22,ink,1320);
     entries.slice(settingsPage*4,settingsPage*4+4).forEach((x,i)=>{const y=pageY(289+i*48);theme.round(cv,246,y,1320,pageY(332+i*48)-y,7,surface);fitted(x.name,260,y+27,21,ink,820);fitted(x.status,1100,y+27,18,quiet,450);});
-    fitted(r.frontSources&&r.frontSources.length?(pt()?'Front ocupado: ':'Front occupied: ')+r.frontSources.map(x=>x.name+' ('+x.id+')'+(x.connectionId===null?'':' #'+x.connectionId)).join(', '):pcmFilter==='candidates'?(pt()?'Correspondência de nome não confirma autorização PCM.':'Name match does not confirm PCM authorization.'):pcmFilter==='ONLINE_ENTERTAINMENT'?(pt()?'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · saída PCM não autorizada/validada.':'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · PCM output not authorized/validated.'):(pt()?' * Alteração desde o último teste. Saída PCM não confirmada.':' * Changed since last scan. PCM output not verified.'),246,pageY(521),18,quiet,1320);
+    fitted(pcmFilter==='suite'?(pt()?'PASS de memória não confirma som. PCM real requer autorização e ensaio físico.':'Memory PASS does not prove sound. Actual PCM requires authorization and physical test.'):r.frontSources&&r.frontSources.length?(pt()?'Front ocupado: ':'Front occupied: ')+r.frontSources.map(x=>x.name+' ('+x.id+')'+(x.connectionId===null?'':' #'+x.connectionId)).join(', '):pcmFilter==='candidates'?(pt()?'Correspondência de nome não confirma autorização PCM.':'Name match does not confirm PCM authorization.'):pcmFilter==='ONLINE_ENTERTAINMENT'?(pt()?'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · saída PCM não autorizada/validada.':'OnlineEntertainment: '+(r.online||'UNKNOWN')+' · PCM output not authorized/validated.'):(pt()?' * Alteração desde o último teste. Saída PCM não confirmada.':' * Changed since last scan. PCM output not verified.'),246,pageY(521),18,quiet,1320);
    }
   }
   if(inSettings&&category==='logs'){

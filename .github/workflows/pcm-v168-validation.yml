@@ -1,0 +1,50 @@
+name: V1.6.8 PCM edition — consolidated audio qualification
+on:
+  push:
+    branches: [candidate/pcm-v168]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate unchanged shared playback and menu code
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/cluster-settings-navigation.js
+          node tests/selection-palette-v160.js
+          node tests/wallpaper-settings-v160.js
+          node tests/window-and-fullscreen.js
+          node tests/audio-route-diagnostics.js
+          node tests/carlife-pcm-lease.js
+      - name: Package independent V1.6.8 update and validate new features
+        run: |
+          python3 tools/build-pcm-edition.py
+          node tests/smartx-inventory-v16pcm.js
+          node tests/online-palette-v163.js
+          node tests/kombi-shade-v164.js
+          node tests/kombi-shade-editor-v165.js
+          node tests/pcm-candidates-v166.js
+          node tests/pcm-online-v167.js
+          node tests/pcm-test-suite-v168.js
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          mkdir -p pcm-candidate
+          cp dist/m_tube_pcm@1.6.8.tgz dist/m_tube_pcm.png docs/PCM-V168.md pcm-candidate/
+          (cd pcm-candidate && sha256sum *.tgz *.png *.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v168-pcm-candidate
+          path: pcm-candidate/
+          if-no-files-found: error

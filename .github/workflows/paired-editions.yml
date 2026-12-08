@@ -1,0 +1,105 @@
+name: M_Tube standard + Google — paired qualification and release
+on:
+  push:
+    branches: ['candidate/standard-*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish both qualified editions together'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: version
+        run: |
+          echo "version=$(python3 -c 'import json;print(json.load(open("apps/m_tube/app.json"))["version"])')" >> "$GITHUB_OUTPUT"
+      - name: Build both editions from the same source
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          python3 tools/build-google-edition.py
+      - name: Validate shared functionality and Google-specific authorization UI
+        run: |
+          node tests/kombi-shade-v164.js
+          node tests/kombi-shade-editor-v165.js
+          node tests/cluster-settings-navigation.js
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          node tests/settings-design.js
+          node tests/hud-position-editor.js
+          node tests/window-and-fullscreen.js
+          node tests/track-controls-v153.js
+          node tests/google-edition-v16g.js
+          python3 tools/verify-paired-editions.py
+      - name: Stage matched packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir paired
+          cp "dist/m_tube@$VERSION.tgz" "dist/m_tube_g@$VERSION.tgz" paired/
+          (cd paired && sha256sum *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-editions
+          path: paired/
+          if-no-files-found: error
+  publish:
+    needs: qualify
+    if: needs.qualify.result == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/candidate/standard-v167') || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+      VERSION: ${{ needs.qualify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-editions
+          path: candidate
+      - name: Stage and publish matched versions, preserving PCM and Player
+        run: |
+          set -eu
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          mkdir previous staged served
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 tools/stage-paired-store.py "$VERSION" candidate previous staged
+          for name in staged/*.tgz staged/catalog-before-pair-*.json; do
+            test -f "$name" || continue
+            base=$(basename "$name")
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$base"; then
+              gh release upload catalog "$name"
+            fi
+            gh release download catalog --pattern "$base" --dir served
+            cmp "$name" "served/$base"
+          done
+          gh release download catalog --pattern catalog.json --dir served
+          cmp "staged/catalog-before-pair-$VERSION.json" served/catalog.json
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          printf 'Matched standard and Google version %s published; PCM and Player preserved.\n' "$VERSION" >> "$GITHUB_STEP_SUMMARY"

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert/strict'),path=require('path');
 const base=process.env.MTUBE_TEST_JS_DIR||path.resolve('dist/m_tube/source/javascript'),req=n=>require(path.join(base,n));
-assert.equal(req('version'),'V1.6.7');assert.notEqual(req('edition').pcm,true);
+const expected=require('../apps/m_tube/app.json').version;const isGoogle=process.env.MTUBE_TEST_GOOGLE==='1';assert.equal(req('version'),'V'+expected+(isGoogle?' G':''));assert.equal(req('edition').google,isGoogle);assert.notEqual(req('edition').pcm,true);
 const nav=req('navigation').createNavigation(),m=req('settings-model'),e=req('kombi-shade-editor');
 const data={prefs:m.values({kombiShade:'on',kombiShadeWidth:'50%',kombiShadeHeight:'50%'}),capabilities:{clusterMedia:true}};
 const cv={own:true,fillRect(){},roundRect(){},text(){},line(){},quad(){}};let commits=0;

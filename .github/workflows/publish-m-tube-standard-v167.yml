@@ -1,0 +1,105 @@
+name: M_Tube V1.6.7 — Standard Store publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-m-tube-standard-v167.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Verify the exact successful standard qualification
+        run: |
+          set -eu
+          gh api repos/$GH_REPO/actions/runs/48100570836 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GH_REPO/actions/artifacts/16186890215 > "$RUNNER_TEMP/artifact.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifact.json" <<'PY'
+          import json,sys
+          r,a=[json.load(open(p)) for p in sys.argv[1:]]
+          assert r['conclusion']=='success' and r['head_sha']=='ff757b6d1fa0046ec9b388559790d2cb764dd3a6'
+          assert a['workflow_run']['id']==r['id'] and not a['expired']
+          assert a['digest']=='sha256:08789018b8b7ecf08ce44086f077004f14c64a3c04d18530d6fd3fe1ba522b35'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48100570836
+          name: m-tube-standard-v167-candidate
+          path: candidate
+      - name: Verify qualified package and stage standard-only catalogue update
+        run: |
+          set -eu
+          mkdir previous staged
+          gh release download catalog --pattern catalog.json --dir previous
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          python3 - <<'PY'
+          import copy,hashlib,json,pathlib,shutil,tarfile
+          root=pathlib.Path('candidate');out=pathlib.Path('staged')
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          n='m_tube@1.6.7.tgz'
+          names={n,'STANDARD-V167.md'}
+          assert {l.split()[1] for l in (root/'SHA256SUMS').read_text().splitlines()}==names
+          for name in names:shutil.copyfile(root/name,out/name)
+          with tarfile.open(out/n) as t:
+              p=json.load(t.extractfile('package/package.json'))
+              assert p['name']=='m_tube' and p['version']=='1.6.7' and p['license']=='GPL-3.0-only'
+              assert p['mguHmi']==['ID7'] and p['main']=='javascript/app.js'
+              members=set(t.getnames())
+              assert {'package/javascript/kombi-shade.js','package/javascript/kombi-shade-editor.js','package/javascript/screen.js','package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= members
+              assert not {'package/javascript/smartx-inventory.js','package/javascript/pcm-candidate-inventory.js'} & members
+              assert 'V1.6.7' in t.extractfile('package/javascript/version.js').read().decode()
+              assert 'dkombi-shade-direct' in t.extractfile('package/javascript/screen.js').read().decode()
+          old=json.load(open('previous/catalog.json'))
+          assert old['schema']==2
+          entries=old['components']
+          assert len(entries)==4 and {x['id'] for x in entries}=={'m_tube','m_tube_g','m_tube_pcm','m-tube-player'}
+          player=next(x for x in entries if x['id']=='m-tube-player')
+          assert player['version']=='1.2.0'
+          app=copy.deepcopy(next(x for x in entries if x['id']=='m_tube'))
+          assert app['requires']['m-tube-player']=='1.2.0'
+          if app['version']=='1.6.7':
+              assert app['artifact']['sha256']==sha(out/n)
+              print('Already published with identical package.')
+              (out/'already-published').touch()
+          else:
+              assert app['version']=='1.6.1','Unexpected standard release; refuse to replace a different baseline.'
+              app.update(version='1.6.7',title='M_Tube V1.6.7',description='Standard edition: direct DKOMBI shade settings, independent transparency, size and position, visual editor with touch drag, pixel nudges and zoom. Existing Player 1.2.0 retained. Physical ID7 validation pending.',artifact=dict(name=n,size=(out/n).stat().st_size,sha256=sha(out/n),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n))
+              c=copy.deepcopy(old);c['components']=[app if x['id']=='m_tube' else x for x in entries]
+              assert [x for x in c['components'] if x['id']!='m_tube']==[x for x in entries if x['id']!='m_tube']
+              (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+              shutil.copyfile('previous/catalog.json',out/'catalog-before-standard-v167.json')
+              print('Only m_tube updated; other three entries preserved exactly.')
+          PY
+      - name: Publish only standard edition and verify served assets
+        run: |
+          set -eu
+          if test -f staged/already-published; then exit 0; fi
+          mkdir served
+          for name in 'm_tube@1.6.7.tgz' 'STANDARD-V167.md' 'catalog-before-standard-v167.json'; do
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload catalog "staged/$name"
+            fi
+            gh release download catalog --pattern "$name" --dir served
+            cmp "staged/$name" "served/$name"
+          done
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog-before-standard-v167.json served/catalog.json
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          printf '%s\n' 'M_Tube V1.6.7 standard catalogue published; package and served catalogue verified. PCM, Google and Player entries preserved.' >> "$GITHUB_STEP_SUMMARY"
+          gh release view catalog --json url,assets

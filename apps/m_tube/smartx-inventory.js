@@ -5,7 +5,8 @@ const AM='org.genivi.am.commandinterface.CommandControl';
 const id=n=>Number.isInteger(n)&&n>=0&&n<=65535;
 const name=n=>typeof n==='string'&&/^[A-Za-z0-9][A-Za-z0-9_. +:-]{0,95}$/.test(n)?n:null;
 function rows(v,keys){if(Array.isArray(v)&&v.length<=256)return v;if(!v||v.amError!==undefined&&![0,'E_OK'].includes(v.amError))throw Error('catalog');for(const k of keys)if(Array.isArray(v[k])&&v[k].length<=256)return v[k];throw Error('catalog');}
-function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/usb/.test(n))return 'USB';if(/carlife/.test(n))return 'CARLIFE';if(/androidauto|aapmedia|aapgenericmedia/.test(n))return 'ANDROID_AUTO';if(/carplay/.test(n))return 'CARPLAY';if(/oapgenericmedia/.test(n))return 'OAP';if(/mtubemedia/.test(n))return 'M_TUBE';if(/bluetooth|a2dp/.test(n))return 'BLUETOOTH';if(/radio|tuner/.test(n))return 'RADIO';return 'OTHER';}
+function family(n){n=n.replace(/[^a-z0-9]/gi,'').toLowerCase();if(/onlineentertainment/.test(n))return 'ONLINE_ENTERTAINMENT';if(/usb/.test(n))return 'USB';if(/carlife/.test(n))return 'CARLIFE';if(/androidauto|aapmedia|aapgenericmedia/.test(n))return 'ANDROID_AUTO';if(/carplay/.test(n))return 'CARPLAY';if(/oapgenericmedia/.test(n))return 'OAP';if(/mtubemedia/.test(n))return 'M_TUBE';if(/bluetooth|a2dp/.test(n))return 'BLUETOOTH';if(/radio|tuner/.test(n))return 'RADIO';return 'OTHER';}
+function priority(x){return x.family==='ONLINE_ENTERTAINMENT'?0:x.family==='USB'?1:2;}
 function availability(s){const a=s.availability,v=a&&typeof a==='object'?a.availability:a;return [1,'A_AVAILABLE'].includes(v)?'AVAILABLE':[2,'A_UNAVAILABLE'].includes(v)?'UNAVAILABLE':'UNKNOWN';}
 function inspectLocal(io){
  const result={state:'UNKNOWN',entries:[],truncated:false};const dir='/run/smartx';
@@ -21,11 +22,11 @@ function inspectLocal(io){
    }catch(e){}
   }
  }catch(e){result.state=e&&e.code==='EACCES'?'DENIED':e&&e.code==='ENOENT'?'MISSING':'UNKNOWN';}
- result.entries.sort((a,b)=>(a.family==='USB'?0:1)-(b.family==='USB'?0:1)||a.name.localeCompare(b.name));
+ result.entries.sort((a,b)=>priority(a)-priority(b)||a.name.localeCompare(b.name));
  return result;
 }
 async function scan(sig,io){
- const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,output:'UNVERIFIED'};let p;
+ const local=inspectLocal(io||fs),result={catalog:'UNKNOWN',front:'UNKNOWN',sources:[],local,online:'UNKNOWN',output:'UNVERIFIED'};let p;
  try{
   if(!sig||typeof sig.proxy!=='function'||typeof sig.call!=='function')return result;
   p=await sig.proxy(AM,'1');const call=m=>sig.call(p,m,{},1800);
@@ -38,7 +39,10 @@ async function scan(sig,io){
   const dest=front.length===1?front[0].sinkID:null;
   const live=links.filter(c=>![4,'CS_DISCONNECTED'].includes(c.connectionState));
   result.front=dest===null?'UNKNOWN':live.some(c=>c.sinkID===dest)?'OCCUPIED':'IDLE';
-  result.sources=sources.filter(s=>s&&id(s.sourceID)&&name(s.name)&&sources.filter(x=>x&&x.sourceID===s.sourceID).length===1).map(s=>({id:s.sourceID,name:name(s.name),family:family(s.name),availability:availability(s),connection:live.some(c=>c.sourceID===s.sourceID)?'ACTIVE_OR_PENDING':'NO_LINK'})).sort((a,b)=>(a.family==='USB'?0:1)-(b.family==='USB'?0:1)||a.id-b.id);
+  result.sources=sources.filter(s=>s&&id(s.sourceID)&&name(s.name)&&sources.filter(x=>x&&x.sourceID===s.sourceID).length===1).map(s=>({id:s.sourceID,name:name(s.name),family:family(s.name),availability:availability(s),connection:live.some(c=>c.sourceID===s.sourceID)?'ACTIVE_OR_PENDING':'NO_LINK'})).sort((a,b)=>priority(a)-priority(b)||a.id-b.id);
+  const online=sources.filter(x=>x&&name(x.name)&&family(x.name)==='ONLINE_ENTERTAINMENT');
+  const one=online.length===1&&id(online[0].sourceID)&&sources.filter(x=>x&&x.sourceID===online[0].sourceID).length===1;
+  if(!online.length)result.online='NOT_ADVERTISED';else if(!one)result.online='AMBIGUOUS';else if(availability(online[0])!=='AVAILABLE')result.online='UNAVAILABLE_OR_UNKNOWN';else if(result.front==='UNKNOWN')result.online='FRONT_UNKNOWN';else if(live.some(c=>c.sourceID===online[0].sourceID)||result.front==='OCCUPIED')result.online='OCCUPIED';else result.online='ADVERTISED_IDLE';
   result.catalog='READABLE';
  }catch(e){}finally{if(p&&typeof p.shutdown==='function')try{await p.shutdown();}catch(e){}}
  return result;

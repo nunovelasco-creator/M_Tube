@@ -5,7 +5,7 @@ const queues=require('./play-queue');
 function createSession(o){
  if(!o||typeof o.openAudio!=='function')throw Error('Audio adapter required');
  const queue=queues.createQueue();let serial=Promise.resolve(),active=null,revision=0,closed=false,visible=true,state='idle',lastError=null,desired=null,selected=null,selectionId=0;
- function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError};
+ function snapshot(){const s={state:state,visible:visible,closed:closed,kind:active?active.kind:null,item:active?Object.assign({},active.item):null,queue:queue.snapshot(),position:active?position(active):null,error:lastError,selectionId:selected?selected.id:null};
   if(active&&state==='playing')s.playbackId=active.token;
   if(active&&typeof active.handle.phase==='function'){try{s.phase=active.handle.phase();if(['source','audio','buffering','resolving','recovering','stalled','switching'].includes(s.phase))s.state='opening';}catch(e){}}
   try{const p=active&&typeof active.handle.progress==='function'?active.handle.progress():null;if(p)s.progress=p;}catch(e){}
@@ -81,6 +81,7 @@ function createSession(o){
   const item=queue.set(items,id);
   return request(item,kind||'audio',resume);
  }
+ function seekRelative(delta){const a=active;if(!a||a.token!==revision||a.kind!=='video'||!permitted('video')||!Number.isFinite(delta)||typeof a.handle.seekRelative!=='function')return false;try{return a.handle.seekRelative(delta)===true;}catch(e){return false;}}
  function skip(delta,stage){stage=stage||'VIDEO';if(closed||!active||active.token!==revision)return Promise.resolve(false);const kind=active.kind;if(!permitted(kind)){log(stage,'WHEEL_PRESENTATION_UNAVAILABLE','INFO');return Promise.resolve(false);}const next=queue.step(delta);if(!next){log(stage,'WHEEL_QUEUE_BOUNDARY','INFO');return Promise.resolve(false);}return request(next,kind,0,active.historyKind);}
  function selectQueued(id){if(closed||!active||active.token!==revision||!permitted(active.kind))return Promise.resolve(false);const kind=active.kind,historyKind=active.historyKind,next=queue.select(id);return next?request(next,kind,0,historyKind):Promise.resolve(false);}
  function step(delta){if(closed||!ownsAudioFocus()){log('WHEEL','WHEEL_NO_FOCUS','INFO');return Promise.resolve(false);}return skip(delta,'WHEEL');}
@@ -117,9 +118,10 @@ function createSession(o){
  // An OEM popup can withdraw focus while this page is still visible.
  function videoFocusLost(){
   if(retainAudio())return Promise.resolve(true);
+  if(o.preserveAudioOnFocusLoss&&desired&&desired.kind==='video'){const a=active,item=desired.item,historyKind=desired.historyKind,p=a&&position(a);log('VIDEO','DISPLAY_AUDIO_FALLBACK','INFO');return request(item,'audio',p!==null&&p!==undefined?p:selected&&selected.position||0,historyKind,true);}
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
  function shutdown(){selected=null;cancelPrepared();closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
+ return {play:play,seekRelative:seekRelative,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

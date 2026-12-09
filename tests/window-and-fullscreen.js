@@ -4,7 +4,7 @@ const from=s=>require(path.resolve('dist/m_tube/source/javascript/',s));
 const {Display}=from('kit/display'),spec=from('kit/app-spec.json'),{createApplication}=from('application');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'m-tube-fullscreen-')),draws=[];
 const clip={id:'DemoVideo01',title:'Playback fixture'};
-let opened=0,stopped=0,position=10;
+let opened=0,stopped=0,position=10;const seeks=[];
 const display=Object.create(Display.prototype);
 Object.assign(display,{screen:spec.screens[0],
  gpu:{ready:true,native:true,touch:true,screen:{w:1920,h:720},place:()=>{}},
@@ -17,7 +17,7 @@ let last;
 const app=createApplication({dir:dir,search:()=>Promise.resolve([clip]),openAudio:()=>{throw Error('audio fallback not expected');},
  nativePresentation:{verified:true,allowed:()=>true,open:()=>{
   opened++;let ended;
-  return {done:new Promise(done=>{ended=done;}),stop:reason=>{stopped++;ended({reason:reason});},position:()=>position,
+  return {done:new Promise(done=>{ended=done;}),stop:reason=>{stopped++;ended({reason:reason});},position:()=>position,seekRelative:d=>{seeks.push(d);position+=d;return true;},
    draw:(_cv,rect)=>{draws.push({rect:rect,pos:position});return true;}};
  }}});
 function paint(){
@@ -44,6 +44,7 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  let buttons=paint();assert(app.fullScreen());assert.deepStrictEqual(buttons.map(b=>b.id),['video-window']);
  assert.deepStrictEqual(draws[draws.length-1],{rect:{x:0,y:0,w:1920,h:720},pos:18});
  assert.strictEqual(last.chrome,null);
+ app.controller(1,'video-window');app.controller(-1,'video-window');app.controller(3,'video-window');app.move(-2);assert.deepStrictEqual(seeks,[5,-5,15,-10]);position=18;paint();
  tilt(1);paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'on');assert.equal(draws[draws.length-1].rect.zoom,true);
  tilt(2);paint();assert.equal(app.data().prefs.fullscreenZoom,'on','holding upward must not toggle');tilt(0);tilt(7);paint();assert(app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'off');assert(!draws[draws.length-1].rect.zoom);tilt(0);
  app.move('N');paint();assert.equal(app.data().prefs.fullscreenZoom,'on','fallback controller path');app.move('S');paint();assert.equal(app.data().prefs.fullscreenZoom,'off');
@@ -53,7 +54,7 @@ function touch(x,y){display._touch(1,x,y);display._touch(3,x,y);}
  tilt(0);tilt(7);paint();tilt(0);assert.equal(app.data().prefs.fullscreenZoom,'off');
  display.focusKey='tgt:video-window';
  knob(0);knob(1);buttons=paint();assert(!app.fullScreen());assert.deepStrictEqual(draws[draws.length-1].rect,normal);
- assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');tilt(1);paint();tilt(0);tilt(7);paint();tilt(0);assert(!app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'off','ordinary navigation does not change zoom');
+ app.controller(1,'video-window');assert.equal(seeks.length,4);assert(buttons.some(b=>b.id==='item-'+clip.id),'search route stayed open');tilt(1);paint();tilt(0);tilt(7);paint();tilt(0);assert(!app.fullScreen());assert.equal(app.data().prefs.fullscreenZoom,'off','ordinary navigation does not change zoom');
  touch(normal.x+20,normal.y+20);paint();assert(app.fullScreen());
  touch(1599,599);paint();assert(!app.fullScreen(),'touch at far edge exits full-screen');
  assert.strictEqual(opened,1);assert.strictEqual(stopped,0);

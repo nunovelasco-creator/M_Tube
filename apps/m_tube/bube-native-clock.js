@@ -9,7 +9,7 @@ function start(o){
  const clock=status.create(o.id);
  let muxedProgress=null,phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
- let retryPicture=false,lastVerified=null,lastVerifiedAt=0;
+ let retryPicture=false,lastVerified=null,lastVerifiedAt=0,userSeek=null,userSeekBase=null,userSeekAt=0;
  let releasePrepare;const prepareGate=new Promise(r=>{releasePrepare=r;});
  const beforePlay=()=>Promise.race([prepareGate,cancel.then(()=>{throw Error('bube-session-stopped');})]);
  const startAt=Number.isFinite(o.position)&&o.position>0?Math.min(o.position,86400):0;
@@ -24,6 +24,7 @@ function start(o){
  // Metadata may retain the last real sample during a known same-track OAP
  // handoff. This is not audio focus, a synthetic clock or a permission grant.
  function clusterPosition(){const p=position();if(p!==null)return p;if(!clockReady||!audioAllowed()||lastVerified===null)return null;const age=Date.now()-lastVerifiedAt;return age>=0&&(switching()&&age<=20000||owns()&&age<=1500)?lastVerified:null;}
+ function seekRelative(delta){if(!displayAllowed()||!clockReady||!owns()||!audio||typeof audio.seekTo!=='function'||!Number.isFinite(delta))return false;const p=position(),d=duration();if(p===null||d===null)return false;const now=Date.now(),base=userSeekBase!==null&&now-userSeekAt<2000?userSeekBase:p;const target=Math.max(0,Math.min(Math.max(0,d-.25),base+delta));if(!audio.seekTo(target))return false;userSeek=target;userSeekBase=target;userSeekAt=now;trace('VIDEO','USER_SEEK','INFO');return true;}
  function duration(){try{const d=audio&&audio.duration();return Number.isFinite(d)&&d>0?d:null;}catch(e){return null;}}
  function trace(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function redraw(){if(o.redraw)try{o.redraw();}catch(e){}}
@@ -93,6 +94,7 @@ function start(o){
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
+    if(userSeek!==null&&!switching()&&p!==null&&d!==null){const target=userSeek;if(Math.abs(p-target)<=1.5||Date.now()-userSeekAt>3500){userSeek=null;resetPicture();await align(p,d,0);await wait(100);continue;}lastGood=Date.now();await wait(100);continue;}
     if(switching()){
      // The existing OAP route is replacing its validated file. Pause only the
      // decoder once and leave the last available same-track frame registered.
@@ -167,7 +169,7 @@ function start(o){
   }
   return {reason:why,position:lastVerified===null?startAt:lastVerified};
  })();
- return {done,stop,position,clusterPosition,duration,canPrefetch:()=>clockReady&&owns()&&!!(audio&&audio.canPrefetch&&audio.canPrefetch()),phase:()=>phase,progress:()=>{const p=muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null);return snap&&snap.cache?Object.assign({},p||{},{cache:snap.cache}):p;},verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+ return {done,stop,position,clusterPosition,duration,seekRelative,canPrefetch:()=>clockReady&&owns()&&!!(audio&&audio.canPrefetch&&audio.canPrefetch()),phase:()=>phase,progress:()=>{const p=muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null);return snap&&snap.cache?Object.assign({},p||{},{cache:snap.cache}):p;},verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
 }
 module.exports={start:start};

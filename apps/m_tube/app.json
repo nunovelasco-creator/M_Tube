@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.11 candidate — bounded OAP network recovery and DKOMBI shade diagnostics. Existing display grants preserved.",
-  "version": "1.6.11",
+  "description": "M_Tube V1.6.12 candidate — fullscreen rotary seek, audio-clock synchronization, and display lifecycle diagnostics; existing DKOMBI display grants preserved.",
+  "version": "1.6.12",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

@@ -10,7 +10,7 @@ function startNativeAudio(o){
  const root=fs.realpathSync(o.root),file=fs.realpathSync(o.file),rel=path.relative(root,file);
  if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)||!fs.statSync(file).isFile()||o.audioOnly(file)!==true)throw Error('Validated audio-only file required');
  let stopped=false,reason='ended',am=null,mp=null,conn=null,playRequested=false,watch=null,cleanup=null,finish,clock=null,focusAt=0,sourceID=null,sinkID=null;
- let busy=false,seenPlaying=false,retried=false,seeked=false,started=0,desiredPosition=o.position,replacement=null;
+ let busy=false,seenPlaying=false,retried=false,seeked=false,started=0,desiredPosition=o.position,replacement=null,pendingSeek=null;
  function trace(code,level){if(o.log)try{o.log(code,level||'INFO');}catch(e){}}
  const same=c=>c&&conn!==null&&c.mainConnectionID===conn&&c.sourceID===sourceID&&c.sinkID===sinkID;
  const connected=c=>same(c)&&(c.connectionState==='CS_CONNECTED'||c.connectionState===2);
@@ -128,7 +128,7 @@ function startNativeAudio(o){
       if(!current.some(connected)){clock=null;stopped=true;reason='audio-focus-lost';return;}
       if(mp&&typeof mp.getValue==='function'){
        const v=JSON.stringify(await mp.getValue('playerState',3000));if(stopped)return;
-       if(/"PLAYER_STATE_PLAY"/.test(v)){focusAt=Date.now();if(!seenPlaying)trace('OAP_PLAYING');seenPlaying=true;if(!seeked&&Number.isFinite(desiredPosition)&&desiredPosition>0){seeked=true;await call(mp,'setTime',{newTimeElapsed:Math.round(desiredPosition*1000)});check();}const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
+       if(/"PLAYER_STATE_PLAY"/.test(v)){focusAt=Date.now();if(pendingSeek!==null){const target=pendingSeek;pendingSeek=null;const answer=await call(mp,'setTime',{newTimeElapsed:Math.round(target*1000)});check();if(answer&&(answer.error||(answer.EntError!==undefined&&answer.EntError!=='OK'&&answer.EntError!==0))){trace('OAP_SEEK_REJECTED','ERROR');}else trace('OAP_SEEK_SENT');clock=null;}if(!seenPlaying)trace('OAP_PLAYING');seenPlaying=true;if(!seeked&&Number.isFinite(desiredPosition)&&desiredPosition>0){seeked=true;await call(mp,'setTime',{newTimeElapsed:Math.round(desiredPosition*1000)});check();}const observedAt=Date.now(),tm=await mp.getValue('currentItemTime',700);if(stopped)return;if(tm&&Number.isFinite(tm.elapsed)&&tm.elapsed>=0&&Date.now()-observedAt<=700)clock={ms:tm.elapsed,at:observedAt};else clock=null;}
        else if((focusAt=0,clock=null,seenPlaying)&&/PLAYER_STATE_(STOP|END|IDLE)/.test(v)){stopped=true;reason='ended';}
        else if(!seenPlaying&&!retried&&Date.now()-started>=2000){retried=true;await button('PLAY');}
        else if(!seenPlaying&&Date.now()-started>10000){stopped=true;reason='audio-start-timeout';}
@@ -183,6 +183,6 @@ function startNativeAudio(o){
  }
  let wakeStop=()=>{};
  Promise.resolve().then(run);
- return {done:done,position:position,verifyAudioFocus,replaceFile,ownsAudioFocus:()=>!stopped&&!replacement&&conn!==null&&focusAt>0&&Date.now()-focusAt<=1000,stop:r=>{stop(r);wakeStop();}};
+ return {done:done,position:position,seekTo:seconds=>{if(!allowed()||replacement||!seenPlaying||conn===null||!Number.isFinite(seconds)||seconds<0)return false;pendingSeek=seconds;return true;},verifyAudioFocus,replaceFile,ownsAudioFocus:()=>!stopped&&!replacement&&conn!==null&&focusAt>0&&Date.now()-focusAt<=1000,stop:r=>{stop(r);wakeStop();}};
 }
 module.exports={startNativeAudio:startNativeAudio};

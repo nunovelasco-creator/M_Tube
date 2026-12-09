@@ -85,12 +85,12 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  if(ctx.controller&&typeof ctx.controller.onInput==='function')ctx.controller.onInput(v=>{
   if(!controllerOn||!focused()||!v)return;
   const n=Number(v.frontRotaryEncoderOperation),p=v.frontRotaryEncoderPushButton,d=v.frontRotaryEncoderDeflection;
-  if(Number.isInteger(n)&&n>=0&&n<=65535){if(position!==null){const delta=((n-position+32768)&65535)-32768;if(delta&&Math.abs(delta)<=64)app.move(delta>0?1:-1);}position=n;}
+  if(Number.isInteger(n)&&n>=0&&n<=65535){if(position!==null){const delta=((n-position+32768)&65535)-32768;if(delta&&Math.abs(delta)<=64)app.move(app.fullScreen()?delta:(delta>0?1:-1));}position=n;}
   const down=Number(p)===1||Number(p)===2||p==='DREHGEBER_KURZ_GEDRUECKT'||p==='DREHGEBER_LANG_GEDRUECKT';if(down&&!pressed)app.confirm();pressed=down;
   const dir=typeof d==='number'?({1:'N',2:'N',4:'E',5:'E',7:'S',8:'S',10:'W',11:'W'})[d]:typeof d==='string'&&/^(NORD|OST|SUED|WEST)_(KURZ|LANG)_GEDRUECKT$/.test(d)?({NORD:'N',OST:'E',SUED:'S',WEST:'W'})[d.split('_')[0]]:null;
   if(dir&&dir!==deflection)app.move(dir);deflection=dir||null;
  });
- function visibility(on){visible=on;if(on){if(keyboard)return;app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
+ function visibility(on){visible=on;if(on){trace('APP','DISPLAY_VISIBLE','INFO');if(keyboard)return;app.show();if(!closed&&!panic)wheel.start().catch(logError);grab();dirty();}else{trace('APP','DISPLAY_HIDDEN','INFO');release();if(!keyboard&&app.visible())app.hide().catch(logError);}}
  if(ui.onVisible)ui.onVisible((name,on)=>{if(name==='MAIN')visibility(on);});
  if(ui.onFocus)ui.onFocus((name,on)=>{if(name==='MAIN'){if(on){if(!keyboard){grab();app.restoreVideo();}}else{release();app.stopHudAlignment();if(!keyboard)app.videoFocusLost().catch(logError);}dirty();}});
  // Renderer visibility may change without an RHMI focus callback (stock popup,
@@ -98,8 +98,8 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  const displayPriority=require('./display-priority').create({
   getRenderer:()=>ctx.display&&ctx.display.gpu,
   focused:focused,
-  lost:()=>{if(!keyboard)app.videoFocusLost().catch(logError);},
-  restored:()=>{if(!keyboard)app.restoreVideo();dirty();}
+  lost:()=>{trace('APP','DISPLAY_FOCUS_LOST','INFO');if(!keyboard)app.videoFocusLost().catch(logError);},
+  restored:()=>{trace('APP','DISPLAY_FOCUS_RESTORED','INFO');if(!keyboard)app.restoreVideo();dirty();}
  });
  if(ctx.onLayout)ctx.onLayout(()=>{trace('APP','DISPLAY_LAYOUT_CHANGED','INFO');displayPriority.sync();dirty();});
  if(ctx.app&&ctx.app.on)ctx.app.on('shutdown',()=>{displayPriority.close();app.shutdown().catch(logError);});

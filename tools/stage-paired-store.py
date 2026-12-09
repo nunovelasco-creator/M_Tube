@@ -25,4 +25,4 @@ for app in ('m_tube','m_tube_g'):
 assert all(x['version']==version for x in c['components'] if x['id'] in ('m_tube','m_tube_g'))
 assert [x for x in entries if x['id'] not in ('m_tube','m_tube_g')]==[x for x in c['components'] if x['id'] not in ('m_tube','m_tube_g')]
 (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
-shutil.copyfile(previous/'catalog.json',out/'catalog-before-pair-'+version+'.json')
+shutil.copyfile(previous/'catalog.json',out/('catalog-before-pair-'+version+'.json'))

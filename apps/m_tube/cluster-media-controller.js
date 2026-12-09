@@ -12,6 +12,20 @@ function create(o){
   delete layers[target];
   try{o.output.drop(id);}catch(e){}
  }
+ function updateShade(track,prefs,scene,picture,sample,art){
+  const key='panel-shade';
+  if(!track||!track.shadow||!picture||!scene||scene.w!==1920||scene.h!==720){drop(key);return;}
+  const g=require('./kombi-shade').fullGeometry(prefs),r={x:g.x,y:g.y,w:g.w,h:g.h};
+  if(g.opacity<=0||o.output.canShow('panel',r)!==true){drop(key);return;}
+  const geometry=[r.x,r.y,r.w,r.h].join(','),frame=JSON.stringify([track.id,sample,g.opacity,sample?0:art.version]);
+  let l=layers[key];
+  if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(key);l=null;}
+  if(!l){const id=o.output.create('panel',r,'shade');if(!id)return;l=layers[key]={id,geometry,frame:null};}
+  if(l.frame!==frame){
+   const cv=card.render(o.Canvas,r.w,r.h,{shadow:true,shadeSettings:{width:100,height:100,transparency:100*(1-g.opacity)},cover:false,progress:false},picture);
+   if(o.output.canShow('panel',r)!==true||o.output.draw(l.id,cv.d)!==true){drop(key);return;}l.frame=frame;
+  }
+ }
  function update(prefs,session,art,alignment,preview){
   if(closed)return;
   aligning=alignment===true;
@@ -24,8 +38,12 @@ function create(o){
     const track=calibrating?{id:null,progress:true,hud:true,textSize:prefs.hudMediaText||'large',title:prefs.language==='en'?'Alignment test':'Teste HUD',artist:'',position:75,duration:180,ratio:75/180}:sample?model.content(Object.assign({},prefs,{clusterMediaDestination:'kombi'}),target,example):target==='hud'&&!hudVisible?null:model.content(prefs,target,session);
     const scene=track&&o.output.scene(target);
     const rect=scene&&model.box(target,scene,prefs);
-    if(!rect||o.output.canShow(target,rect)!==true){drop(target);continue;}
-    const picture=sample?{w:3,h:3,data:new Uint8Array([37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255])}:!calibrating&&art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
+    const picture=sample?{w:3,h:3,data:new Uint8Array([37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255,37,106,180,255,36,72,151,255,216,39,58,255])}:!calibrating&&track&&art&&art.id===track.id&&card.hasArtwork(art.image)?art.image:null;
+    if(target==='panel'){
+     try{updateShade(track,prefs,scene,picture,sample,art);}catch(e){drop('panel-shade');}
+     if(track)track.shadow=false;
+    }
+    if(!rect||!track||o.output.canShow(target,rect)!==true){drop(target);continue;}
     if(!calibrating&&!track.progress&&!track.showTitle&&!track.showArtist&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
     const mediaLabel=[track.showTitle===false?null:(track.progress||track.showTitle?track.title:null),track.showArtist===false?null:(track.progress||track.showArtist?track.artist:null),track.progress?track.duration:null,track.progress?Math.floor(track.position):null,track.progress?track.cache:null,track.progressColor,track.bufferColor,track.textColor];
@@ -43,7 +61,7 @@ function create(o){
      if(o.output.canShow(target,rect)!==true||o.output.draw(l.id,canvas.d)!==true){drop(target);continue;}
      l.frame=frame;
     }
-   }catch(e){drop(target);}
+   }catch(e){drop(target);if(target==='panel')drop('panel-shade');}
   }
  }
  function wantsArtwork(prefs,session,alignment,preview){
@@ -54,12 +72,13 @@ function create(o){
     if(target==='panel'&&preview===true||target==='hud'&&(alignment===true||!hudVisible))return false;
     const track=model.content(prefs,target,session);
     if(!track||!track.cover&&!track.shadow)return false;
-    const rect=model.box(target,o.output.scene(target),prefs);
+    const scene=o.output.scene(target),rect=model.box(target,scene,prefs);
+    if(target==='panel'&&track.shadow&&scene&&scene.w===1920&&scene.h===720){const g=require('./kombi-shade').fullGeometry(prefs);if(g.opacity>0&&o.output.canShow(target,g)===true)return true;}
     return !!rect&&o.output.canShow(target,rect)===true;
    }catch(e){return false;}
   });
  }
- function clear(){aligning=false;hudWindow.clear();targets.forEach(drop);}
+ function clear(){aligning=false;hudWindow.clear();targets.forEach(drop);drop('panel-shade');}
  function close(){closed=true;clear();}
  return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close,hideHud:()=>drop('hud')};
 }

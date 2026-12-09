@@ -65,7 +65,7 @@ function createScreen(o){
    return v?v[1]:'';
   }
   const v=prefs[k];
-  if(['kombiShadeX','kombiShadeY','kombiShadeDiagonal'].includes(k))return (Number(v)>0?'+':'')+v+'%';
+  if(['kombiShadeX','kombiShadeY','kombiShadeDiagonal'].includes(k)){const r=shadeEditor.rect(prefs);return k==='kombiShadeDiagonal'?r.x+' / '+r.y+' px':(k==='kombiShadeX'?r.x:r.y)+' px';}
   if(k==='audioTransport')return v==='ffmpeg'?'Bube FFmpeg / OAP':v==='python'?'Python HTTPS':'Node.js HTTPS';
   if(k==='videoCacheFrames')return v+' frames · '+(pt()?'próxima faixa':'next track');
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
@@ -146,10 +146,10 @@ function createScreen(o){
       const step=dir=>{
        if(!o.setPreference)return;
        const key=r[0];
-       if(/^hudMedia(?:X|Y|Diagonal)$/.test(key)){o.setPreference(key,dir>0?'step+':'step-');return;}
+       if(/^(hudMedia|kombiShade)(?:X|Y|Diagonal)$/.test(key)){o.setPreference(key,dir>0?'step+':'step-');return;}
        const opts=r[3],current=prefs[key];let at=opts.indexOf(current);
        if(current==='auto'&&key.startsWith('hudMedia'))at=opts.indexOf(prefs.hudMediaSize);
-       const delta=/^kombiShade(?:X|Y|Diagonal)$/.test(key)?5:1;
+       const delta=/^kombiShade(?:Width|Height)$/.test(key)?5:1;
        const next=opts[Math.max(opts[0]==='auto'?1:0,Math.min(opts.length-1,at+dir*delta))];
        if(next!==undefined&&next!==current)o.setPreference(key,next);
       };
@@ -251,7 +251,7 @@ function createScreen(o){
   if(inSettings&&!category&&!(data.capabilities&&data.capabilities.clusterMedia===true))fitted(pt()?'DKOMBI: integração indisponível nesta unidade':'Cluster: integration unavailable on this unit',1010,titleY,18,quiet,550);
   if(searchMenu){const count=(data.searchHistory||[]).length;label(count?(recentPage+1)+' / '+Math.ceil(count/6):(pt()?'Sem pesquisas guardadas':'No saved searches'),1100,titleY,20,quiet);}
   if(inSettings&&category)label(clusterMenu?'DKOMBI / HUD     '+(settingsPage+1)+' / '+clusterPages.length:pt()?'DEFINIÇÕES':'SETTINGS',1330,titleY,17,quiet);
-  if(clusterMenu&&shadeEditing){const r=shadeEditor.draw(cv,prefs,shadeView(),label,pt());label(pt()?'Arrasta a sombra':'Drag the shade',1060,pageY(175),23,ink);label('X: '+(1135+r.x)+'   Y: '+(190+r.y)+' px',1060,pageY(206),20,quiet);label(pt()?'DKOMBI 1920 × 720':'Cluster 1920 × 720',280,pageY(505),18,quiet);if(r.w===520&&r.h===300)label(pt()?'Reduz o zoom para mover':'Zoom out to move',1060,pageY(465),18,quiet);}
+  if(clusterMenu&&shadeEditing){const r=shadeEditor.draw(cv,prefs,shadeView(),label,pt());label(pt()?'Arrasta a sombra':'Drag the shade',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);label(pt()?'DKOMBI 1920 × 720':'Cluster 1920 × 720',280,pageY(505),18,quiet);label('W: '+r.w+'   H: '+r.h+' px',1060,pageY(392),18,quiet);if(!require('./cluster-service-ports').request('panel',r,{w:1920,h:720}))label(pt()?'Área por validar no carro':'Area requires vehicle validation',1060,pageY(465),15,quiet);}
   if(clusterMenu&&hudEditor){const r=positionEditor.draw(cv,prefs,editorView(),label,pt());label(pt()?'Arrasta o cartão HUD':'Drag the HUD card',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);label('W: '+r.w+'   H: '+r.h+' px',1060,pageY(392),18,quiet);}
   if(clusterMenu&&settingsPage===clusterPages.length-1)
    require('./cluster-media-preview').draw(cv,prefs,pt(),label,pageY,ink,quiet);

@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.7 — Standard edition, direct DKOMBI artwork shade settings and visual editor; existing Player 1.2, playback and display grants retained. Vehicle validation pending.",
-  "version": "1.6.7",
+  "description": "M_Tube V1.6.8 candidate — independent full DKOMBI shade editor, vertical artwork card, HUD and DKOMBI step controls. Extended physical display geometry requires vehicle validation.",
+  "version": "1.6.8",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

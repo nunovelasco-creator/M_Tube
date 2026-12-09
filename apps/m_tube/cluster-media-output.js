@@ -31,12 +31,12 @@ function create(client,grant){
  function onRefused(op,id){if(op==='layer'||op==='set'||op==='frame')discard(id);}
  const events={disconnected:disconnect,target:onTarget,layer:onLayer,refused:onRefused};
  if(typeof client.on==='function')Object.keys(events).forEach(name=>client.on(name,events[name]));
- function add(target,rect){
+ function add(target,rect,role){
   if(!canShow(target,rect))return 0;
   const r={...rect},originalScene=scene(target);
   if(!originalScene)return 0;
   const generation=connectionGeneration;
-  const id=client.image({target:target,klass:'overlay',x:r.x,y:r.y,w:r.w,h:r.h,iw:r.w,ih:r.h,
+  const id=client.image({target:target,klass:role==='shade'?'ambient':'overlay',x:r.x,y:r.y,w:r.w,h:r.h,iw:r.w,ih:r.h,
    visible:0,yield:1,exclusive:0,contend:0,prewarm:0,preload:0});
   if(!id)return 0;
   const layer={target:target,rect:r,scene:originalScene};

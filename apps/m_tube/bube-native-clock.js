@@ -24,7 +24,7 @@ function start(o){
  // Metadata may retain the last real sample during a known same-track OAP
  // handoff. This is not audio focus, a synthetic clock or a permission grant.
  function clusterPosition(){const p=position();if(p!==null)return p;if(!clockReady||!audioAllowed()||lastVerified===null)return null;const age=Date.now()-lastVerifiedAt;return age>=0&&(switching()&&age<=20000||owns()&&age<=1500)?lastVerified:null;}
- function seekRelative(delta){if(!displayAllowed()||!clockReady||!owns()||!audio||typeof audio.seekTo!=='function'||!Number.isFinite(delta))return false;const p=position(),d=duration();if(p===null||d===null)return false;const now=Date.now(),base=userSeekBase!==null&&now-userSeekAt<2000?userSeekBase:p;const target=Math.max(0,Math.min(Math.max(0,d-.25),base+delta));if(!audio.seekTo(target))return false;userSeek=target;userSeekBase=target;userSeekAt=now;trace('VIDEO','USER_SEEK','INFO');return true;}
+ function seekRelative(delta){if(!displayAllowed()||!clockReady||!owns()||!audio||typeof audio.seekTo!=='function'||!Number.isFinite(delta))return false;const p=position(),d=duration();if(p===null||d===null)return false;const now=Date.now(),base=userSeek!==null&&userSeekBase!==null?userSeekBase:p;const target=Math.max(0,Math.min(Math.max(0,d-.25),base+delta));if(!audio.seekTo(target))return false;userSeek=target;userSeekBase=target;userSeekAt=now;trace('VIDEO','USER_SEEK','INFO');return true;}
  function duration(){try{const d=audio&&audio.duration();return Number.isFinite(d)&&d>0?d:null;}catch(e){return null;}}
  function trace(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function redraw(){if(o.redraw)try{o.redraw();}catch(e){}}
@@ -94,7 +94,7 @@ function start(o){
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
-    if(userSeek!==null&&!switching()&&p!==null&&d!==null){const target=userSeek;if(Math.abs(p-target)<=1.5||Date.now()-userSeekAt>3500){userSeek=null;resetPicture();await align(p,d,0);await wait(100);continue;}lastGood=Date.now();await wait(100);continue;}
+    if(userSeek!==null&&!switching()&&p!==null&&d!==null){const target=userSeek;if(Math.abs(p-target)<=1.5||Date.now()-userSeekAt>3500){userSeek=null;userSeekBase=null;resetPicture();await align(p,d,0);await wait(100);continue;}lastGood=Date.now();await wait(100);continue;}
     if(switching()){
      // The existing OAP route is replacing its validated file. Pause only the
      // decoder once and leave the last available same-track frame registered.

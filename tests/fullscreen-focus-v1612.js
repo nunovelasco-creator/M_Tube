@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),screen=require('../apps/m_tube/screen'),nav=require('../apps/m_tube/navigation').createNavigation(),m=require('../apps/m_tube/settings-model');
+const steps=[],ui=screen.createScreen({navigation:nav,search(){},shutdown(){},drawVideo(){return true;},seekVideo:d=>{steps.push(d);return true;}});
+const cv={own:true,fillRect(){},roundRect(){},text(){},line(){},quad(){}};
+const data={prefs:m.values(),media:{item:{id:'DemoVideo01'},kind:'video',state:'playing',selectionId:1}};
+ui.draw(cv,data);assert(ui.activate('video-window'));ui.draw(cv,data);assert(ui.fullScreen());ui.controller(2,'video-window');assert.deepEqual(steps,[10]);
+data.media.kind='audio';ui.draw(cv,data);assert(!ui.fullScreen());ui.controller(1,'video-window');assert.deepEqual(steps,[10]);
+data.media.kind='video';ui.draw(cv,data);assert(ui.fullScreen());ui.controller(-1,'video-window');assert.deepEqual(steps,[10,-5]);
+data.media.selectionId=2;data.media.item.id='DemoVideo02';ui.draw(cv,data);assert(!ui.fullScreen());ui.close();
+console.log('Fullscreen intent persists across same-selection audio fallback, rotary only in fullscreen.');

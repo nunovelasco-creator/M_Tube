@@ -49,6 +49,8 @@ jobs:
           node tests/settings-design.js
           node tests/hud-position-editor.js
           node tests/window-and-fullscreen.js
+          node tests/fullscreen-focus-v1612.js
+          node tests/video-focus-loss.js
           node tests/track-controls-v153.js
           node tests/google-edition-v16g.js
           python3 tools/verify-paired-editions.py

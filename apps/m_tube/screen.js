@@ -47,7 +47,7 @@ function createScreen(o){
  function moveClusterPage(index){if(shadeEditing)closeShadeEditor();if(index!==4)shadeReturn=false;if(hudEditor)closeHudEditor();settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
  function leaveSettings(){if(shadeEditing){closeShadeEditor();focusId=clusterFocus='kombi-shade-editor';return;}if(hudEditor){closeHudEditor();focusId='hud-position-open';return;}if(searchMenu){searchMenu=false;focusId='search';return;}if(manualPage!==null){manualPage=null;focusId=clusterFocus='option-userManual';return;}if(paletteMenu){paletteMenu=false;focusId=clusterFocus='option-mediaPalette';return;}if(category==='clusterMedia'&&settingsPage===4&&shadeReturn){const fromRoot=shadeReturn==='root';shadeReturn=false;if(fromRoot){category=null;settingsPage=0;focusId=clusterFocus='dkombi-shade-direct';}else{moveClusterPage(0);focusId=clusterFocus='kombi-shade-open';}return;}if(category==='clusterMedia'){category=null;settingsPage=0;focusId=clusterFocus='settings-clusterMedia';return;}if(backgroundMenu){backgroundMenu=false;focusId='option-backgroundStyle';return;}if(category){const parent=category;category=null;settingsPage=0;focusId=clusterFocus='settings-'+parent;return;}n.back();}
  function playing(data){const m=data&&data.media;return m&&m.kind==='video'&&(m.state==='playing'||(m.state==='opening'&&m.phase))&&m.item&&typeof m.item.id==='string'&&typeof o.drawVideo==='function';}
- function toggleVideo(){if(!mediaId)return false;expanded=!expanded;fullIntent=expanded?mediaId:null;focusId='video-window';return true;}
+ function toggleVideo(){if(!mediaId)return false;expanded=!expanded;fullIntent=expanded?{id:mediaId,selectionId:gridData&&gridData.media&&gridData.media.selectionId}:null;focusId='video-window';return true;}
  function isKombiPreviewPage(){return n.current().route==='settings'&&category==='clusterMedia'&&(settingsPage===0||settingsPage===4);}
  function isHudAlignmentPage(){return !searchMenu&&n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===2;}
  function editorView(){return positionEditor.viewport({x:280,y:pageY(154),w:760,h:pageY(522)-pageY(154)});}
@@ -205,9 +205,9 @@ function createScreen(o){
  function draw(cv,data){
   data=data||{};if(shadeEditing&&!isShadeEditor()){shadeEditing=false;shadeAnchor=null;}if(n.current().route!=='settings'||category!=='about')manualPage=null;if(hudEditor&&(!isHudAlignmentPage()||!data.hudAlignment)){hudEditor=false;dragAnchor=null;}const id=playing(data)?data.media.item.id:null;
   const startsVideo=id&&id!==mediaId;
-  if(fullIntent&&data.media&&((data.media.selectionId&&data.media.selectionId!==fullIntent.selectionId)||['idle','closed','error'].includes(data.media.state)))fullIntent=null;
-  if(id!==mediaId){expanded=!!(id&&fullIntent&&(typeof fullIntent==='string'?id===fullIntent:id===fullIntent.id));mediaId=id;if(id)focusId='video-window';}
-  if(expanded&&typeof fullIntent==='string'&&data.media&&data.media.selectionId)fullIntent={id:mediaId,selectionId:data.media.selectionId};
+  if(fullIntent&&data.media&&((fullIntent.selectionId&&data.media.selectionId&&data.media.selectionId!==fullIntent.selectionId)||['idle','closed','error'].includes(data.media.state)))fullIntent=null;
+  if(id!==mediaId){expanded=!!(id&&fullIntent&&id===fullIntent.id);mediaId=id;if(id)focusId='video-window';}
+  if(expanded&&fullIntent&&!fullIntent.selectionId&&data.media&&data.media.selectionId)fullIntent.selectionId=data.media.selectionId;
   const extra=!expanded&&cv.own&&Number.isFinite(cv.extra)?Math.max(0,cv.extra):0;
   top=cv.own&&cv.place&&cv.place.immersive===true?0:38;bottom=H+extra;
   if(extra)cv.extraUsed=true;

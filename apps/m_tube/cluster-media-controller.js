@@ -48,7 +48,7 @@ function create(o){
       // Preserve the saved geometry; show only the intersection inside the existing card grant.
       track.shadow=!!(track.shadow&&!separate&&rect&&shade.overlap(g,rect));
       if(track.shadow)track.shadeGeometry={x:g.x-rect.x,y:g.y-rect.y,w:g.w,h:g.h,opacity:g.opacity};
-      shadeStatus=prefs.kombiShade!=='on'||g.opacity<=0?'SHADE_OFF':!scene||!rect?'SHADE_LAYER_UNAVAILABLE':!picture?'SHADE_ARTWORK_WAIT':separate?'SHADE_LAYER_ACCEPTED':!o.output.canShow('panel',rect)?'SHADE_LAYER_UNAVAILABLE':!shade.overlap(g,rect)?'SHADE_OUTSIDE_GRANTED_AREA':shade.within(g,rect)?'SHADE_LAYER_ACCEPTED':'SHADE_PARTIAL';
+      shadeStatus=prefs.kombiShade!=='on'||g.opacity<=0?'SHADE_OFF':!scene||!rect?'SHADE_LAYER_UNAVAILABLE':separate?'SHADE_LAYER_SUBMITTED':!o.output.canShow('panel',g)&&!shade.overlap(g,rect)?'SHADE_OUTSIDE_GRANTED_AREA':!picture?'SHADE_ARTWORK_WAIT':!o.output.canShow('panel',rect)?'SHADE_LAYER_UNAVAILABLE':!shade.overlap(g,rect)?'SHADE_LAYER_UNAVAILABLE':shade.within(g,rect)?'SHADE_LAYER_SUBMITTED':'SHADE_PARTIAL';
      }
     }
     if(target==='panel'&&!track)shadeStatus='SHADE_OFF';
@@ -61,13 +61,13 @@ function create(o){
     if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(target);l=null;}
     if(!l){
      const id=o.output.create(target,rect);
-     if(!id)continue;
+     if(!id){if(target==='panel'&&track.shadow)shadeStatus='SHADE_LAYER_UNAVAILABLE';continue;}
      l=layers[target]={id:id,geometry:geometry,frame:null};
     }
     if(l.frame!==frame){
      const canvas=card.render(o.Canvas,rect.w,rect.h,track,picture);
      if(calibrating){const guide=card.alignment(o.Canvas,rect.w,rect.h);for(let i=0;i<guide.d.length;i+=4)if(guide.d[i+3]){canvas.d[i]=guide.d[i];canvas.d[i+1]=guide.d[i+1];canvas.d[i+2]=guide.d[i+2];canvas.d[i+3]=guide.d[i+3];}}
-     if(o.output.canShow(target,rect)!==true||o.output.draw(l.id,canvas.d)!==true){drop(target);continue;}
+     if(o.output.canShow(target,rect)!==true||o.output.draw(l.id,canvas.d)!==true){if(target==='panel'&&track.shadow)shadeStatus='SHADE_LAYER_UNAVAILABLE';drop(target);continue;}
      l.frame=frame;
     }
    }catch(e){drop(target);if(target==='panel')drop('panel-shade');}

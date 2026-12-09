@@ -4,9 +4,9 @@ const scene={w:1920,h:720},media={state:'playing',item:{id:'trackid',title:'Trac
 let id=0,frames=new Map(),layers=new Map();
 const c=controller.create({Canvas,output:{scene:t=>t==='panel'?scene:null,canShow:(t,r)=>ports.request(t,r,scene),create:(t,r,role)=>{assert.notEqual(role,'shade');layers.set(++id,r);return id;},draw:(n,p)=>{frames.set(n,p.slice());return true;},drop:n=>{layers.delete(n);frames.delete(n);}}});
 const p=m.values({clusterMediaDestination:'kombi',kombiShade:'on',kombiCover:'off',kombiProgress:'off',kombiShadeTransparency:'25%'});
-assert(c.wantsArtwork(p,media));c.update(p,media,art);assert.equal(layers.size,1);assert(frames.get(id).some(x=>x>0));
+assert(c.wantsArtwork(p,media));c.update(p,media,art);assert.equal(layers.size,1);assert(frames.get(id).some(x=>x>0));assert.equal(c.shadeStatus(),'SHADE_LAYER_SUBMITTED');
 const extended={...p,kombiShadeWidth:'25%',kombiShadeHeight:'100%',kombiShadePositionX:'1135',kombiShadePositionY:'0'};
-const saved=JSON.stringify(extended);assert(c.wantsArtwork(extended,media));c.update(extended,media,art);assert.equal(layers.size,1);assert.equal(JSON.stringify(extended),saved);assert(frames.get(id).some(x=>x>0));assert.equal(frames.get(id)[(150*520+500)*4+3],0,'no paint outside intersection');
-const outside={...extended,kombiShadePositionX:'0'};assert(!c.wantsArtwork(outside,media));c.update(outside,media,art);assert.equal(layers.size,0);
+const saved=JSON.stringify(extended);assert(c.wantsArtwork(extended,media));c.update(extended,media,art);assert.equal(layers.size,1);assert.equal(JSON.stringify(extended),saved);assert.equal(c.shadeStatus(),'SHADE_PARTIAL');assert(frames.get(id).some(x=>x>0));assert.equal(frames.get(id)[(150*520+500)*4+3],0,'no paint outside intersection');
+const outside={...extended,kombiShadePositionX:'0'};assert(!c.wantsArtwork(outside,media));c.update(outside,media,art);assert.equal(layers.size,0);assert.equal(c.shadeStatus(),'SHADE_OUTSIDE_GRANTED_AREA');
 c.update(p,media,art);assert.equal(layers.size,1);c.update({...p,kombiShadeTransparency:'100%'},media,art);assert.equal(layers.size,0);c.close();
 console.log('Production grant: shade rendered in existing card, extended rectangle clipped without moving saved selection, disjoint/transparent shade retired.');

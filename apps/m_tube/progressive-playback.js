@@ -15,21 +15,36 @@ function start(o){
  function redraw(){if(spec.redraw)try{spec.redraw();}catch(e){}}
  function stop(r){if(stopped)return;stopped=true;why=r||'stopped';if(active)active.stop(why);finish();redraw();}
  function position(){try{const p=active&&active.position();if(Number.isFinite(p)&&p>=0)lastPos=p;return p==null?null:p;}catch(e){return null;}}
- function launch(engine,mode,quality){
-  const cfg=Object.assign({},spec,{engine,quality,position:lastPos,audioAllowed,allowed:visible,onPictureRetired:()=>{retired=true;if(spec.onPictureRetired)spec.onPictureRetired();}});
+ function launch(engine,mode,quality,retry=false){
+  const cfg=Object.assign({},spec,{engine,quality,position:lastPos,preparedSource:retry?undefined:spec.preparedSource,audioAllowed,allowed:visible,onPictureRetired:()=>{retired=true;if(spec.onPictureRetired)spec.onPictureRetired();}});
   active=(mode==='pcm'?continuous:native).start(cfg);return active.done;
+ }
+ function oapTransient(reason){return /^(?:video-|audio-)?media-(?:network-interrupted|http-(?:408|500|502|503|504))$/.test(String(reason||''));}
+ async function runOap(){
+  let quality=spec.quality;
+  for(let attempt=0;attempt<=2;attempt++){
+   if(!visible())return {reason:stopped?why:'bube-display-revoked'};
+   const result=await launch(o.fallback,'oap',quality,attempt>0);active=null;
+   if(stopped)return {reason:why};
+   if(result&&Number.isFinite(result.position)&&result.position>=0)lastPos=result.position;
+   if(!result||!oapTransient(result.reason)||attempt===2||!visible())return result||{reason:'bube-session-failed'};
+   phase='recovering';trace('OAP_NETWORK_RETRY');
+   const q=Number(quality);quality=q===360||q===480?360:480;if(q!==quality)trace('OAP_NETWORK_QUALITY_DOWN');
+   redraw();await wait((attempt+1)*1000);
+  }
+  return {reason:'bube-session-failed'};
  }
  const done=(async()=>{
   try{
-   if(spec.preferMuxed===true){trace('MUXED_MODE_OAP');return await launch(o.fallback,'oap',spec.quality);}
-   if(!qualified(o.progressive)){trace('PROGRESSIVE_UNAVAILABLE');trace('OAP_FALLBACK');return await launch(o.fallback,'oap',spec.quality);}
+   if(spec.preferMuxed===true){trace('MUXED_MODE_OAP');return await runOap();}
+   if(!qualified(o.progressive)){trace('PROGRESSIVE_UNAVAILABLE');trace('OAP_FALLBACK');return await runOap();}
    trace('PROGRESSIVE_SELECTED');
    let quality=spec.quality,retries=0;
    while(audioAllowed()&&visible()){
     let r=await launch(o.progressive,'pcm',quality);active=null;
     if(stopped)return {reason:why};
     if(r&&Number.isFinite(r.position)&&r.position>=0)lastPos=r.position;
-    if(r&&localUnavailable.has(r.reason)&&!r.started&&visible()){trace('OAP_FALLBACK');return await launch(o.fallback,'oap',spec.quality);}
+    if(r&&localUnavailable.has(r.reason)&&!r.started&&visible()){trace('OAP_FALLBACK');return await runOap();}
     if(!r||!transient.has(r.reason)||retries>=2||!visible())return r||{reason:'bube-session-failed'};
     retries++;phase='recovering';trace('PROGRESSIVE_RETRY');
     const q=Number(quality);const lower=q===360?360:q===480?360:480;if(lower!==q){quality=lower;trace('PROGRESSIVE_QUALITY_DOWN');}

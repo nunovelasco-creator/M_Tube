@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.10 candidate — restores DKOMBI shade inside the existing card when extended layer is unavailable, retaining full-canvas editor and saved selection. Extended physical rendering not validated.",
-  "version": "1.6.10",
+  "description": "M_Tube V1.6.11 candidate — bounded OAP network recovery and DKOMBI shade diagnostics. Existing display grants preserved.",
+  "version": "1.6.11",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

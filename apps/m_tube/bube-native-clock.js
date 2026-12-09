@@ -27,7 +27,7 @@ function start(o){
  function duration(){try{const d=audio&&audio.duration();return Number.isFinite(d)&&d>0?d:null;}catch(e){return null;}}
  function trace(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function redraw(){if(o.redraw)try{o.redraw();}catch(e){}}
- function stop(reason){if(stopped)return;stopped=true;why=reason||'stopped';frameReady=false;if(picture)picture.close();if(audio)try{audio.stop(why);}catch(e){}finish();redraw();}
+ function stop(reason){if(stopped)return;position();stopped=true;why=reason||'stopped';frameReady=false;if(picture)picture.close();if(audio)try{audio.stop(why);}catch(e){}finish();redraw();}
  function retire(){if(!owns()||position()===null)return false;if(!retired){retired=true;frameReady=false;if(picture)picture.unpresent();if(o.onPictureRetired)try{o.onPictureRetired();}catch(e){}redraw();}return true;}
  function restore(){if(!retired||!owns()||o.allowed()!==true)return false;retired=false;frameReady=false;retryPicture=true;phase='video';redraw();return true;}
  function check(){if(!audioAllowed())throw Error('bube-audio-authorization-lost');if(!retired&&!displayAllowed()&&!retire())throw Error('bube-display-revoked');}
@@ -74,7 +74,7 @@ function start(o){
    if(!audio)startAudio(decoder.source);
    const deadline=Date.now()+MAX_START;
    while(!stopped&&position()===null){check();if(Date.now()>deadline)throw Error('bube-audio-start-timeout');await wait(100);}
-   if(stopped)return {reason:why};
+   if(stopped)return {reason:why,position:lastVerified===null?startAt:lastVerified};
    check();if(duration()===null)throw Error('bube-audio-duration-unavailable');
    clockReady=true;phase='video';trace('AUDIO','OAP_CLOCK_ACTIVE','INFO');elapsed('AUDIO','OAP_FIRST_CLOCK_MS_',audioStartedAt);elapsed('AUDIO','OAP_START_TOTAL_MS_',sourceAt);redraw();
    if(!prepared)throw Error('bube-prebuffer-unverified');
@@ -165,7 +165,7 @@ function start(o){
    if(decoder){try{await decoder.command('stop');}catch(e){}try{await decoder.close();}catch(e){why='bube-release-failed';}}
    clock.clear();snap=null;redraw();
   }
-  return {reason:why};
+  return {reason:why,position:lastVerified===null?startAt:lastVerified};
  })();
  return {done,stop,position,clusterPosition,duration,canPrefetch:()=>clockReady&&owns()&&!!(audio&&audio.canPrefetch&&audio.canPrefetch()),phase:()=>phase,progress:()=>{const p=muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null);return snap&&snap.cache?Object.assign({},p||{},{cache:snap.cache}):p;},verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
   unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};

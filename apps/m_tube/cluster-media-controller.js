@@ -4,7 +4,7 @@
 const model=require('./cluster-media'),card=require('./cluster-media-card'),shade=require('./kombi-shade');
 function create(o){
  const targets=['panel','hud'], layers={};
- let closed=false,aligning=false;
+ let closed=false,aligning=false,shadeStatus='SHADE_OFF';
  const hudWindow=require('./hud-visibility').create(()=>{if(!closed&&!aligning)drop('hud');},o.clock);
  function drop(target){
   if(!layers[target])return;
@@ -48,8 +48,10 @@ function create(o){
       // Preserve the saved geometry; show only the intersection inside the existing card grant.
       track.shadow=!!(track.shadow&&!separate&&rect&&shade.overlap(g,rect));
       if(track.shadow)track.shadeGeometry={x:g.x-rect.x,y:g.y-rect.y,w:g.w,h:g.h,opacity:g.opacity};
+      shadeStatus=prefs.kombiShade!=='on'||g.opacity<=0?'SHADE_OFF':!scene||!rect?'SHADE_LAYER_UNAVAILABLE':!picture?'SHADE_ARTWORK_WAIT':separate?'SHADE_LAYER_ACCEPTED':!o.output.canShow('panel',rect)?'SHADE_LAYER_UNAVAILABLE':!shade.overlap(g,rect)?'SHADE_OUTSIDE_GRANTED_AREA':shade.within(g,rect)?'SHADE_LAYER_ACCEPTED':'SHADE_PARTIAL';
      }
     }
+    if(target==='panel'&&!track)shadeStatus='SHADE_OFF';
     if(!rect||!track||o.output.canShow(target,rect)!==true){drop(target);continue;}
     if(!calibrating&&!track.progress&&!track.showTitle&&!track.showArtist&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
@@ -87,6 +89,6 @@ function create(o){
  }
  function clear(){aligning=false;hudWindow.clear();targets.forEach(drop);drop('panel-shade');}
  function close(){closed=true;clear();}
- return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close,hideHud:()=>drop('hud')};
+ return {update:update,wantsArtwork:wantsArtwork,clear:clear,close:close,hideHud:()=>drop('hud'),shadeStatus:()=>shadeStatus};
 }
 module.exports={create:create};

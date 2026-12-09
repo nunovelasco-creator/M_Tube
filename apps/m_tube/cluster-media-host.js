@@ -43,6 +43,6 @@ function create(ports,Canvas,clock){
   if(ownedNav)ownedNav.close();
   cards.close();transport.close();
  }
- return {controller:{update:cards.update,wantsArtwork:cards.wantsArtwork,clear:cards.clear,close:close},start:start,close:close};
+ return {controller:{update:cards.update,wantsArtwork:cards.wantsArtwork,shadeStatus:cards.shadeStatus,clear:cards.clear,close:close},start:start,close:close};
 }
 module.exports={create:create};

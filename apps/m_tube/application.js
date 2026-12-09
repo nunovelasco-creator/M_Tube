@@ -11,7 +11,7 @@ function createApplication(o){
  const musicFocus=require('./music-focus').create({port:o.musicFocusPort,log:log});let routeEpoch=0,routeBusy=false;let closed=false,visible=true,query=recent.entries()[0]||'',results=[],searchRequest=null,searchEpoch=0,searchState='idle',error=null,spelling=false,diagnostic='',diagnosticEpoch=0;
  const cluster=o.capabilities&&o.capabilities.clusterMedia===true&&o.clusterController||null;
  const clusterArt=cluster&&typeof cluster.wantsArtwork==='function'&&require('./cluster-artwork').create({fetch:o.fetchClusterArtwork,allowed:allowClusterArtwork,change:refreshCluster});
- let clusterSuspended=false,hudAlignment=false,kombiPreview=false,renderer,hudDraft=null,shadeDraft=null;
+ let lastShadeStatus=null,clusterSuspended=false,hudAlignment=false,kombiPreview=false,renderer,hudDraft=null,shadeDraft=null;
  function previewActive(){return kombiPreview&&visible&&renderer&&renderer.isKombiPreviewPage();}
  function alignmentActive(){return hudAlignment&&visible&&renderer&&renderer.isHudAlignmentPage();}
  function shadeActive(){return visible&&!closed&&renderer&&renderer.isShadeEditor();}
@@ -40,6 +40,7 @@ function createApplication(o){
     art=clusterArt.forTrack(needs?snapshot.item:null);
    }
    cluster.update(ps,snapshot,art,alignmentActive(),previewActive());
+   if(typeof cluster.shadeStatus==='function'){const status=cluster.shadeStatus();if(status!==lastShadeStatus){lastShadeStatus=status;journal.add('MGU',status,status==='SHADE_LAYER_UNAVAILABLE'?'ERROR':'INFO');}}
   }catch(e){if(clusterArt)clusterArt.clear();try{cluster.clear();}catch(e){}}
  }
  const change=()=>{if(hudAlignment&&!alignmentActive()){hudAlignment=false;hudDraft=null;}if(kombiPreview&&!previewActive())kombiPreview=false;if(shadeDraft&&!shadeActive())shadeDraft=null;refreshCluster();if(o.redraw)o.redraw();};

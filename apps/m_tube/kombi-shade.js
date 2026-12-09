@@ -20,4 +20,10 @@ function migrate(p){
  const r=geometry(520,300,settings(p));
  return {...p,kombiShadeSpace:'full',kombiShadeWidth:Math.max(1,Math.floor(r.w/1920*100))+'%',kombiShadeHeight:Math.max(1,Math.floor(r.h/720*100))+'%',kombiShadePositionX:String(1135+r.x),kombiShadePositionY:String(190+r.y)};
 }
-module.exports={settings,geometry,fullGeometry,migrate,scene};
+function overlap(r,area){
+ if(!r||!area||r.opacity<=0)return null;
+ const x=Math.max(r.x,area.x),y=Math.max(r.y,area.y),w=Math.min(r.x+r.w,area.x+area.w)-x,h=Math.min(r.y+r.h,area.y+area.h)-y;
+ return w>0&&h>0?{x,y,w,h}:null;
+}
+function within(r,area){return r&&area&&r.x>=area.x&&r.y>=area.y&&r.x+r.w<=area.x+area.w&&r.y+r.h<=area.y+area.h;}
+module.exports={settings,geometry,fullGeometry,migrate,scene,overlap,within};

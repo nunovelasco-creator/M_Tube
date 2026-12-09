@@ -39,6 +39,7 @@ jobs:
           node tests/kombi-shade-editor-v165.js
           node tests/kombi-full-preview.js
           node tests/kombi-full-canvas-v168.js
+          node tests/kombi-shade-fallback-v1610.js
           node tests/hud-bidirectional-controls.js
           node tests/cluster-settings-navigation.js
           node tests/cluster-media-controller.js

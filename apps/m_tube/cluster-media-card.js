@@ -21,9 +21,10 @@ function render(Canvas,w,h,track,img){
  if(!track)return cv;
  const pad=Math.max(5,Math.round(h*.09)),valid=artwork(img);
  if(track.shadow&&valid){
-  const r=require('./kombi-shade').geometry(w,h,track.hud?{transparency:track.hudShadeTransparency}:track.shadeSettings);
+  const r=track.shadeGeometry||require('./kombi-shade').geometry(w,h,track.hud?{transparency:track.hudShadeTransparency}:track.shadeSettings);
   const shaded=cv.d,source=sample(img,r.w,r.h);
-  for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){
+  const left=Math.max(0,-r.x),top=Math.max(0,-r.y),right=Math.min(r.w,w-r.x),bottom=Math.min(r.h,h-r.y);
+  for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
    const k=((y+r.y)*w+x+r.x)*4,src=source(x,y);
    const a=Math.sin(Math.PI*x/r.w)*Math.sin(Math.PI*y/r.h);
    const alpha=Math.round(img.data[src+3]*a*r.opacity);

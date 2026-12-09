@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.8 candidate — independent full DKOMBI shade editor, vertical artwork card, HUD and DKOMBI step controls. Extended physical display geometry requires vehicle validation.",
-  "version": "1.6.8",
+  "description": "M_Tube V1.6.10 candidate — restores DKOMBI shade inside the existing card when extended layer is unavailable, retaining full-canvas editor and saved selection. Extended physical rendering not validated.",
+  "version": "1.6.10",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

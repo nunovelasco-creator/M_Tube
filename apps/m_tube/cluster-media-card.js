@@ -30,6 +30,32 @@ function render(Canvas,w,h,track,img){
    if(alpha){shaded[k]=img.data[src]>>1;shaded[k+1]=img.data[src+1]>>1;shaded[k+2]=img.data[src+2]>>1;shaded[k+3]=alpha;}
   }
  }
+ if(!track.hud){
+  const titleOn=track.showTitle===undefined?track.progress:track.showTitle,artistOn=track.showArtist===undefined?track.progress:track.showArtist;
+  const textWidth=Math.max(1,w-pad*2),size=valid&&track.cover?Math.min(Math.floor(h*((titleOn||artistOn||track.progress) ? .34 : .78)),Math.floor(w*.38)):0;
+  if(size>0){
+   const cover=new Canvas(size,size),source=sample(img,size,size);
+   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const k=(y*size+x)*4,src=source(x,y);for(let c=0;c<4;c++)cover.d[k+c]=img.data[src+c];
+   }
+   cv.blit(cover,Math.round((w-size)/2),Math.round(size<h*.5?h*.09:(h-size)/2));
+  }
+  const palette=require('./media-palette'),white=palette.rgba(palette.hex(track.textColor,'white')),dim=white.slice(0,3).concat(220);
+  const measure=(s,n)=>typeof cv.textWidth==='function'?cv.textWidth(s,n,{literal:true}):s.length*n*.6;
+  function centered(value,n,y,color){
+   let s=String(value||''),min=Math.max(8,Math.floor(n*.64));
+   while(n>min&&measure(s,n)>textWidth)n--;
+   if(measure(s,n)>textWidth){const a=Array.from(s);while(a.length&&measure(a.join('')+'...',n)>textWidth)a.pop();s=a.length?a.join('')+'...':'';}
+   if(s)cv.text(s,Math.max(pad,Math.round((w-measure(s,n))/2)),Math.round(y),n,color,{literal:true});
+  }
+  if(titleOn)centered(track.title,Math.max(9,Math.floor(h*.12)),h*(size ? .57 : .29),white);
+  if(artistOn)centered(track.artist,Math.max(8,Math.floor(h*.09)),h*(size ? .70 : .47),dim);
+  if(track.progress){
+   centered(stamp(track.position)+(track.duration>0?' / '+stamp(track.duration):''),Math.max(8,Math.floor(h*.075)),h*.82,white);
+   if(Number.isFinite(track.ratio)){const bw=Math.max(1,Math.floor(w*.76));require('./m-progress').dual(cv,Math.round((w-bw)/2),Math.round(h*.89),bw,Math.max(3,Math.round(h*.035)),track.ratio,track.cache,true,track.progressColor,track.bufferColor);}
+  }
+  return cv;
+ }
  const size=valid&&track.cover?Math.max(0,Math.min(h-pad*2,Math.floor(w*(track.hud ? .24 : .33)))):0;
  if(size){
   const cover=new Canvas(size,size),source=sample(img,size,size);

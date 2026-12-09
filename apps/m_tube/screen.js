@@ -41,7 +41,7 @@ function createScreen(o){
  const shadeEditor=require('./kombi-shade-editor');let shadeReturn=false,shadeEditing=false,shadeAnchor=null;
  function isShadeEditor(){return shadeEditing&&!searchMenu&&n.current().route==='settings'&&category==='clusterMedia'&&settingsPage===4;}
  function closeShadeEditor(){shadeEditing=false;shadeAnchor=null;if(o.endShadeEditor)o.endShadeEditor();}
- function shadeView(){return shadeEditor.viewport({x:280,y:pageY(154),w:760,h:pageY(522)-pageY(154)});}
+ function shadeView(){return shadeEditor.viewport({x:280,y:pageY(154),w:760,h:pageY(522)-pageY(154)},true);}
  let targets=[],focusId='search',expanded=false,mediaId=null,category=null,settingsPage=0,settingsRootPage=0,manualPage=null,paletteMenu=false,wallPage=0,backgroundMenu=false,clusterFocus=null,searchMenu=false,recentPage=0,gridData=null,gridRoute=null,homePage=0,returnFocus=null,gridPending=false,hudEditor=false,dragAnchor=null;
  function closeHudEditor(){hudEditor=false;dragAnchor=null;if(o.endHudEditor)o.endHudEditor();}
  function moveClusterPage(index){if(shadeEditing)closeShadeEditor();if(index!==4)shadeReturn=false;if(hudEditor)closeHudEditor();settingsPage=index;clusterFocus=clusterPages[index][2].length?'option-'+clusterPages[index][2][0]:'settings-prev';focusId=clusterFocus;}
@@ -141,7 +141,14 @@ function createScreen(o){
      const account=data.googleAccount||{};
      const accountLabels={unconfigured:pt()?'Configuração OAuth necessária':'OAuth configuration required','signed-out':pt()?'Sem sessão':'Signed out',requesting:pt()?'A solicitar código':'Requesting code',waiting:pt()?'Autorizar no telemóvel':'Authorize on phone',connected:account.channel||(pt()?'Conta ligada':'Connected'),expired:pt()?'Código expirado':'Code expired',denied:pt()?'Autorização recusada':'Authorization denied',error:pt()?'Erro de autenticação':'Authentication error','account-error':pt()?'Acesso API não confirmado':'API access unverified','revoke-error':pt()?'Sessão local limpa; revogação por confirmar':'Local sign-out; revocation unverified'};
      const value=r[0]==='googleStatus'?(accountLabels[account.state]||''):r[0]==='googleSignIn'?(account.state==='unconfigured'?(pt()?'Não configurado':'Not configured'):''):r[0]==='mguDiagnostics'?(data.diagnostic|| (pt()?'Verificar':'Check')):r[0]==='audioProbe'?(pt()?'Reproduzir':'Play'):(r[0]==='userManual'||r[0]==='mediaPalette')?(pt()?'Abrir':'Open'):r[0]==='kombiPreview'?(data.kombiPreview?(pt()?'Ocultar exemplo':'Hide sample'):(pt()?'Mostrar exemplo':'Show sample')):r[0]==='hudAlignment'?(data.hudAlignment?(pt()?'Desligar imagem':'Turn image off'):(pt()?'Mostrar (carro parado)':'Show (parked)')):optionValue(r[0],prefs);
-     add('option-'+r[0],246,(category==='about'?242:154)+i*(cluster&&settingsPage===4?59:73),1320,cluster&&settingsPage===4?53:62,pt()?r[1]:r[2],r[0]==='audioProbe'?'music':'',()=>{if(r[0]==='userManual'){manualPage=0;focusId=clusterFocus='manual-next';}else if(r[0]==='mediaPalette'){paletteMenu=true;focusId=clusterFocus='palette-progressColor-M';}else if(r[0]==='backgroundStyle'){backgroundMenu=true;wallPage=0;focusId='background-'+prefs.backgroundStyle;}else if(o.option)o.option(r[0]);},false,value);
+     const stepper=cluster&&/^(kombiShade(?:Transparency|Width|Height|X|Y|Diagonal)|hudMedia(?:Width|Height|X|Y))$/.test(r[0]);
+     const yy=(category==='about'?242:154)+i*(cluster&&settingsPage===4?59:73),hh=cluster&&settingsPage===4?53:62;
+     if(stepper){
+      const step=dir=>{if(!o.setPreference)return;const opts=r[3],current=prefs[r[0]];let at=opts.indexOf(current);if(current==='auto'&&r[0].startsWith('hudMedia'))at=opts.indexOf(prefs.hudMediaSize);const delta=/^(hudMedia[XY]|kombiShade(?:X|Y|Diagonal))$/.test(r[0])?5:1;const next=opts[Math.max(opts[0]==='auto'?1:0,Math.min(opts.length-1,at+dir*delta))];if(next!==undefined)o.setPreference(r[0],next);};
+      add('step-minus-'+r[0],1320,yy,110,hh,'−','',()=>step(-1));
+      add('step-plus-'+r[0],1440,yy,126,hh,'+','',()=>step(1));
+     }
+     add('option-'+r[0],246,(category==='about'?242:154)+i*(cluster&&settingsPage===4?59:73),stepper?1060:1320,cluster&&settingsPage===4?53:62,pt()?r[1]:r[2],r[0]==='audioProbe'?'music':'',()=>{if(r[0]==='userManual'){manualPage=0;focusId=clusterFocus='manual-next';}else if(r[0]==='mediaPalette'){paletteMenu=true;focusId=clusterFocus='palette-progressColor-M';}else if(r[0]==='backgroundStyle'){backgroundMenu=true;wallPage=0;focusId='background-'+prefs.backgroundStyle;}else if(o.option)o.option(r[0]);},false,value);
     });
     if(cluster&&settingsPage===0)add('kombi-shade-open',246,530,354,48,pt()?'Ajustar sombra DKOMBI':'Adjust cluster shade','',()=>{shadeReturn=true;moveClusterPage(4);});
     if(cluster&&settingsPage===4)add('kombi-shade-editor',576,530,322,48,pt()?'Editor visual':'Visual editor','',()=>{shadeEditing=true;shadeAnchor=null;focusId=clusterFocus='shade-close';});
@@ -233,7 +240,7 @@ function createScreen(o){
   if(inSettings&&!category&&!(data.capabilities&&data.capabilities.clusterMedia===true))fitted(pt()?'DKOMBI: integração indisponível nesta unidade':'Cluster: integration unavailable on this unit',1010,titleY,18,quiet,550);
   if(searchMenu){const count=(data.searchHistory||[]).length;label(count?(recentPage+1)+' / '+Math.ceil(count/6):(pt()?'Sem pesquisas guardadas':'No saved searches'),1100,titleY,20,quiet);}
   if(inSettings&&category)label(clusterMenu?'DKOMBI / HUD     '+(settingsPage+1)+' / '+clusterPages.length:pt()?'DEFINIÇÕES':'SETTINGS',1330,titleY,17,quiet);
-  if(clusterMenu&&shadeEditing){const r=shadeEditor.draw(cv,prefs,shadeView(),label,pt());label(pt()?'Arrasta a sombra':'Drag the shade',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);if(r.w===520&&r.h===300)label(pt()?'Reduz o zoom para mover':'Zoom out to move',1060,pageY(465),18,quiet);}
+  if(clusterMenu&&shadeEditing){const r=shadeEditor.draw(cv,prefs,shadeView(),label,pt());label(pt()?'Arrasta a sombra':'Drag the shade',1060,pageY(175),23,ink);label('X: '+(1135+r.x)+'   Y: '+(190+r.y)+' px',1060,pageY(206),20,quiet);label(pt()?'DKOMBI 1920 × 720':'Cluster 1920 × 720',280,pageY(505),18,quiet);if(r.w===520&&r.h===300)label(pt()?'Reduz o zoom para mover':'Zoom out to move',1060,pageY(465),18,quiet);}
   if(clusterMenu&&hudEditor){const r=positionEditor.draw(cv,prefs,editorView(),label,pt());label(pt()?'Arrasta o cartão HUD':'Drag the HUD card',1060,pageY(175),23,ink);label('X: '+r.x+'   Y: '+r.y+' px',1060,pageY(206),20,quiet);label('W: '+r.w+'   H: '+r.h+' px',1060,pageY(392),18,quiet);}
   if(clusterMenu&&settingsPage===clusterPages.length-1)
    require('./cluster-media-preview').draw(cv,prefs,pt(),label,pageY,ink,quiet);

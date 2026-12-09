@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: qualify
-    if: needs.qualify.result == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/candidate/standard-v1611') || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+    if: needs.qualify.result == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/candidate/standard-v1612') || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
     runs-on: ubuntu-latest
     concurrency:
       group: mtube-catalog-publication

@@ -80,7 +80,7 @@ function createScreen(o){
   }
   return valueLabels[v]?valueLabels[v][pt()?0:1]:v||'';
  }
- function pcmEntries(data){const r=data.pcmReport;if(!r)return [];if(pcmFilter==='suite'){const t=r.suite||{},tr=(name,en)=>pt()?name:en;return [
+ function pcmEntries(data){if(pcmFilter==='release'){const t=data.pcmRelease||{},row=(label,x)=>({name:label,status:x?x.front+' / '+x.smartx:'NOT_RUN'}),tr=(a,b)=>pt()?a:b;return [{name:tr('Antes do teste · Front / SmartX','Before test · Front / SmartX'),status:t.before?t.before.front+' / '+t.before.smartx:'NOT_RUN'},row(tr('Durante OAP','During OAP'),t.during),row(tr('Após libertação','After release'),t.after),{name:tr('Encerramento da sessão própria','Own session cleanup'),status:t.cleanup||'NOT_RUN'},{name:tr('Resultado da comparação','Comparison result'),status:t.state||'NOT_RUN'},{name:tr('Fonte após teste','Source after test'),status:t.after?t.after.occupants.map(x=>x.name).join(', ')||'NONE':'NOT_RUN'},{name:tr('OnlineEntertainment após teste','OnlineEntertainment after test'),status:t.after?t.after.online:'NOT_RUN'},{name:tr('Endpoint após teste','Endpoint after test'),status:t.after?t.after.endpoint:'NOT_RUN'}];}const r=data.pcmReport;if(!r)return [];if(pcmFilter==='suite'){const t=r.suite||{},tr=(name,en)=>pt()?name:en;return [
 {name:tr('Formato 48 kHz · S16LE · estéreo','48 kHz · S16LE · stereo format'),status:t.format||'NOT_TESTED'},
 {name:tr('Continuidade de blocos · memória','Block continuity · memory'),status:t.continuity||'NOT_TESTED'},
 {name:tr('Privilégios do processo','Process privileges'),status:t.privileges||'UNKNOWN'},
@@ -133,8 +133,9 @@ function createScreen(o){
    else if(category==='pcm'){
     const pages=Math.max(1,Math.ceil(pcmEntries(data).length/4));settingsPage=Math.min(settingsPage,pages-1);
     [['all',pt()?'Todas':'All'],['ONLINE_ENTERTAINMENT','OnlineEntertainment'],['candidates',pt()?'Candidatos PCM':'PCM candidates'],['suite',pt()?'Testes PCM':'PCM tests']].forEach((q,i)=>add('pcm-filter-'+q[0],246+i*333,207,321,42,q[1],'',()=>{pcmFilter=q[0];settingsPage=0;if(!data.pcmBusy&&o.inspectSmartx)o.inspectSmartx();},pcmFilter===q[0]));
-    add('pcm-scan',246,149,640,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Executar diagnóstico PCM':'Run PCM diagnostics'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){pcmFilter='suite';settingsPage=0;o.inspectSmartx();}});
-    add('pcm-oap-test',904,149,662,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(!data.pcmBusy){if(o.pcmReferenceTest){pcmFilter='suite';settingsPage=2;o.pcmReferenceTest();}else if(o.option)o.option('audioProbe');}});
+    add('pcm-scan',246,149,428,50,data.pcmBusy?(pt()?'A verificar…':'Scanning…'):(pt()?'Executar diagnóstico PCM':'Run PCM diagnostics'),'search',()=>{if(o.inspectSmartx&&!data.pcmBusy){pcmFilter='suite';settingsPage=0;o.inspectSmartx();}});
+    add('pcm-oap-test',690,149,428,50,pt()?'Teste de som OAP (referência)':'OAP sound test (reference)','music',()=>{if(!data.pcmBusy){if(o.pcmReferenceTest){pcmFilter='suite';settingsPage=2;o.pcmReferenceTest();}else if(o.option)o.option('audioProbe');}});
+    if(o.pcmReleaseTest)add('pcm-release',1134,149,432,50,data.pcmBusy?(pt()?'A testar…':'Testing…'):(pt()?'Ensaio libertação OAP':'OAP release test'),'music',()=>{if(!data.pcmBusy){pcmFilter='release';settingsPage=0;o.pcmReleaseTest();}},pcmFilter==='release');
     if(pcmFilter==='suite'&&data.pcmReference==='AWAITING_CONFIRMATION'&&o.pcmReferenceConfirm){add('pcm-heard',580,536,300,48,pt()?'Ouvi o som':'Heard sound','',()=>o.pcmReferenceConfirm(true));add('pcm-not-heard',892,536,300,48,pt()?'Não ouvi':'No sound','',()=>o.pcmReferenceConfirm(false));}
     if(settingsPage>0)add('pcm-prev',246,536,320,48,t('previous'),'back',()=>settingsPage--);
     if(settingsPage+1<pages)add('pcm-next',1230,536,336,48,t('next'),'next',()=>settingsPage++);
@@ -262,7 +263,11 @@ function createScreen(o){
   if(inSettings&&paletteMenu){['Barra de tempo','Barra de buffer','Cor do texto'].forEach((s,i)=>label(pt()?s:['Time bar','Buffer bar','Text color'][i],246,pageY(183+i*112),22,ink));}
   if(inSettings&&category==='pcm'){
    const r=data.pcmReport,entries=pcmEntries(data),pages=Math.max(1,Math.ceil(entries.length/4));
-   if(!r)label(data.pcmBusy?(pt()?'A consultar o sistema…':'Reading system inventory…'):(pt()?'Seleciona Executar diagnóstico PCM.':'Select Run PCM diagnostics.'),246,pageY(292),23,quiet);
+   if(pcmFilter==='release'){
+    const t=data.pcmRelease||{};fitted((pt()?'Ensaio OAP: ':'OAP test: ')+(t.state||'NOT_RUN')+'   '+(settingsPage+1)+' / '+pages,246,pageY(276),22,ink,1320);
+    entries.slice(settingsPage*4,settingsPage*4+4).forEach((x,i)=>{const y=pageY(289+i*48);theme.round(cv,246,y,1320,pageY(332+i*48)-y,7,surface);fitted(x.name,260,y+27,21,ink,820);fitted(x.status,1100,y+27,18,quiet,450);});
+    fitted(pt()?'Só encerra o teste próprio. Não altera permissões ou ligações de terceiros.':'Only stops its own test. No permission changes or foreign connection changes.',246,pageY(521),18,quiet,1320);
+   }else if(!r)label(data.pcmBusy?(pt()?'A consultar o sistema…':'Reading system inventory…'):(pt()?'Seleciona Executar diagnóstico PCM.':'Select Run PCM diagnostics.'),246,pageY(292),23,quiet);
    else {
     fitted('AM: '+r.catalog+'   SmartX: '+r.local.state+'   Front: '+r.front+'   '+(settingsPage+1)+' / '+pages,246,pageY(276),22,ink,1320);
     entries.slice(settingsPage*4,settingsPage*4+4).forEach((x,i)=>{const y=pageY(289+i*48);theme.round(cv,246,y,1320,pageY(332+i*48)-y,7,surface);fitted(x.name,260,y+27,21,ink,820);fitted(x.status,1100,y+27,18,quiet,450);});

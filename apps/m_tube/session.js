@@ -119,7 +119,12 @@ function createSession(o){
   if(retainAudio())return Promise.resolve(true);
   return desired&&desired.kind==='video'?stop('hmi-focus-lost'):Promise.resolve(false);
  }
+ // Retire only the exact, still-current diagnostic playback created by this app.
+ function stopOwnProbe(token){
+  if(closed||!Number.isInteger(token)||!active||active.token!==token||token!==revision||active.kind!=='audio'||active.item.localProbe!==true||active.item.id!=='audiotest00')return Promise.resolve('NOT_CURRENT');
+  return stop('pcm-reference-finished').then(()=> 'STOP_REQUEST_COMPLETED',()=> 'STOP_FAILED');
+ }
  function shutdown(){selected=null;cancelPrepared();closed=true;revision++;desired=null;queue.clear();state='closed';notify();return chain(()=>retire('shutdown'));}
- return {play:play,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
+ return {play:play,selectQueued:selectQueued,step:step,skip:skip,hideForClose:()=>{visible=false;},hide:hide,show:show,restoreVideo:restoreVideo,videoFocusLost:videoFocusLost,stop:stop,stopOwnProbe:stopOwnProbe,shutdown:shutdown,snapshot:snapshot,clusterSnapshot:clusterSnapshot,drawVideo:drawVideo,unpresentVideo:unpresentVideo,ownsAudioFocus:ownsAudioFocus,verifyAudioFocus,wheelIdentity};
 }
 module.exports={createSession:createSession};

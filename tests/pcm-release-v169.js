@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('assert/strict'),path=require('path'),base=path.resolve('dist/m_tube_pcm/source/javascript'),req=n=>require(path.join(base,n));
+const test=req('pcm-release-test'),log=req('technical-log');
+const r=(front,name)=>({catalog:'READABLE',front,frontSources:name?[{name,id:4,connectionId:125}]:[],local:{state:'DENIED',phase:'LIST'},online:front==='IDLE'?'ADVERTISED_IDLE':'OCCUPIED',candidates:[{name:'OnlineEntertainment',state:front==='IDLE'?'ENDPOINT_UNKNOWN':'SINK_OCCUPIED'}]});
+(async()=>{
+ let trace=[],i=0,states=[r('OCCUPIED','OAPGenericMedia'),r('OCCUPIED','OAPGenericMedia'),r('IDLE')];
+ let o={allowed:()=>true,idle:()=>true,scan:async()=>{trace.push('scan');return states[i++];},start:async()=>{trace.push('start');return 7;},stopOwn:async t=>{assert.equal(t,7);trace.push('stop');return 'STOP_REQUEST_COMPLETED';},delay:async()=>{}};
+ let result=await test.run(o);assert.equal(result.state,'FRONT_CLEARED');assert.equal(result.after.smartx,'DENIED');assert.equal(result.after.endpoint,'ENDPOINT_UNKNOWN');assert.equal(result.authorization,'UNVERIFIED');assert.deepEqual(trace,['scan','start','scan','stop','scan']);
+ assert.equal((await test.run({...o,idle:()=>false})).state,'BUSY');assert.equal(trace.length,5);
+ assert.equal(test.classify(test.snapshot(states[0]),test.snapshot(r('OCCUPIED','Radio'))),'OTHER_OCCUPANT');
+ assert.equal(test.classify(test.snapshot(states[0]),test.snapshot(states[0])),'OAP_STILL_PRESENT');
+ for(const c of ['PCM_RELEASE_FRONT_CLEARED','PCM_RELEASE_OAP_STILL_PRESENT','PCM_CLEANUP_NOT_CURRENT','PCM_POST_SMARTX_DENIED'])assert.equal(log.clean(c),c);
+ let done,stops=0;const media=req('session').createSession({openAudio:async()=>({stop(){stops++;done({reason:'stopped'});},done:new Promise(resolve=>{done=resolve;})})});
+ const item={id:'audiotest00',title:'Test',localProbe:true};
+ assert(await media.play([item],item.id,'audio',0));const token=media.snapshot().playbackId;assert.equal(await media.stopOwnProbe(token+1),'NOT_CURRENT');assert.equal(stops,0);assert.equal(await media.stopOwnProbe(token),'STOP_REQUEST_COMPLETED');assert.equal(stops,1);
+ const foreign={id:'foreign1234',title:'Other music'};assert(await media.play([foreign],foreign.id,'audio',0));assert.equal(await media.stopOwnProbe(media.snapshot().playbackId),'NOT_CURRENT');assert.equal(stops,1);await media.shutdown();
+ const nav=req('navigation').createNavigation(),labels=[],ui=req('screen').createScreen({navigation:nav,language:()=> 'pt-PT',search(){},shutdown(){},pcmReleaseTest(){trace.push('button');}});
+ const cv={text:t=>labels.push(t),fillRect(){},roundRect(){},line(){},quad(){}};const data={prefs:{},capabilities:{pcmDiagnostics:true},pcmRelease:result};nav.open('settings');ui.draw(cv,data);assert(ui.activate('settings-pcm'));ui.draw(cv,data);assert(ui.activate('pcm-release'));ui.draw(cv,data);assert(labels.some(x=>x.includes('FRONT_CLEARED')));assert(labels.some(x=>x.includes('IDLE / DENIED')));ui.close();
+ console.log('PCM release: read-only before/during/after, conservative states, own session token guard and UI passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

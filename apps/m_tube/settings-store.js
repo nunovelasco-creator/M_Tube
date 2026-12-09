@@ -8,7 +8,7 @@ function createSettings(o){
   const tmp=file+'.new';try{io.writeFileSync(tmp,JSON.stringify(next)+'\n',{mode:0o600});io.renameSync(tmp,file);}catch(e){try{io.unlinkSync(tmp);}catch(x){}if(o.error)o.error(e);return false;}
   data=next;if(o.change)o.change(snapshot());return true;
  }
- function set(key,value){if(['kombiShadeX','kombiShadeY','kombiShadeDiagonal','kombiShadeWidth','kombiShadeHeight'].includes(key))return setMany({[key]:value,kombiShadePositionX:'auto',kombiShadePositionY:'auto'});const clear=key==='hudMediaX'?'hudPositionX':key==='hudMediaY'?'hudPositionY':null;return setMany(clear?{[key]:value,[clear]:'auto'}:{[key]:value});}
+ function set(key,value){if(/^hudMedia(?:X|Y|Diagonal)$/.test(key)&&['step+','step-'].includes(value)){const editor=require('./hud-position-editor'),r=editor.rect(data),d=value==='step+'?5:-5;return setMany(editor.coordinates(data,r.x+(key==='hudMediaY'?0:d),r.y+(key==='hudMediaX'?0:d)));}if(['kombiShadeX','kombiShadeY','kombiShadeDiagonal','kombiShadeWidth','kombiShadeHeight'].includes(key))return setMany({[key]:value,kombiShadePositionX:'auto',kombiShadePositionY:'auto'});const clear=key==='hudMediaX'?'hudPositionX':key==='hudMediaY'?'hudPositionY':null;return setMany(clear?{[key]:value,[clear]:'auto'}:{[key]:value});}
  function snapshot(){return Object.assign({},data);}
  function cycle(key){const r=model.find(key);if(!r||!r[3])return false;return set(key,r[3][(r[3].indexOf(data[key])+(['hudMediaX','hudMediaY','kombiShadeX','kombiShadeY','kombiShadeDiagonal'].includes(key)?5:1))%r[3].length]);}
  return {get:key=>data[key],snapshot:snapshot,set:set,setMany:setMany,cycle:cycle};

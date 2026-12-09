@@ -26,7 +26,7 @@ function draw(cv,prefs,pt,label,pageY,ink,muted){
   }
   const x=outer.x+Math.round(r.x*outer.k),y=outer.y+Math.round(r.y*outer.k),w=Math.round(r.w*outer.k),h=Math.round(r.h*outer.k);
   if(m.shadow){
-   const g=require('./kombi-shade').geometry(Math.max(1,w),Math.max(1,h),m.hud?null:m.shadeSettings);
+   const g=require('./kombi-shade').geometry(Math.max(1,w),Math.max(1,h),m.hud?{transparency:m.hudShadeTransparency}:m.shadeSettings);
    if(g.opacity>0){for(let yy=0;yy<g.h;yy+=3)for(let xx=0;xx<g.w;xx+=3){
     const a=g.opacity*Math.sin(Math.PI*xx/g.w)*Math.sin(Math.PI*yy/g.h);
     const mix=(base,art)=>Math.round(base*(1-a)+art*a).toString(16).padStart(2,'0');

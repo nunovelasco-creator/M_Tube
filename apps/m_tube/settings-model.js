@@ -831,7 +831,9 @@ rows.clusterMedia=[
  ['hudMediaHeight','HUD: altura','HUD: height',['auto'].concat(pct),'auto','clusterMedia'],
  ['hudMediaText','HUD: tamanho da letra','HUD: text size',['normal','large','extra'],'large','clusterMedia'],
  ['hudMediaX','HUD: posição horizontal','HUD: horizontal position',offsets,'0','clusterMedia'],
- ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia']
+ ['hudMediaY','HUD: posição vertical','HUD: vertical position',offsets,'0','clusterMedia'],
+ ['hudMediaDiagonal','HUD: deslocamento diagonal','HUD: diagonal movement',null,null,'clusterMedia'],
+ ['hudShadeTransparency','HUD: transparência do fundo','HUD: background transparency',Array.from(new Set([...Array.from({length:21},(_,i)=>i*5),52])).sort((a,b)=>a-b).map(n=>n+'%'),'52%','clusterMedia']
 ];
 // Separate artwork shade geometry; existing card dimensions and display grant remain unchanged.
 const shadeSizes=Array.from({length:19},(_,i)=>(10+i*5)+'%');

@@ -29,7 +29,7 @@ function create(o){
     if(!calibrating&&!track.progress&&!track.showTitle&&!track.showArtist&&(!picture||!track.cover&&!track.shadow)){drop(target);continue;}
     const geometry=[rect.x,rect.y,rect.w,rect.h].join(',');
     const mediaLabel=[track.showTitle===false?null:(track.progress||track.showTitle?track.title:null),track.showArtist===false?null:(track.progress||track.showArtist?track.artist:null),track.progress?track.duration:null,track.progress?Math.floor(track.position):null,track.progress?track.cache:null,track.progressColor,track.bufferColor,track.textColor];
-    const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.shadow?track.shadeSettings:null,track.progress,track.showTitle,track.showArtist,track.textSize,picture&&(sample?0:art.version)]);
+    const frame=JSON.stringify([calibrating,sample,track.id,mediaLabel,track.cover,track.shadow,track.shadow?(track.hud?track.hudShadeTransparency:track.shadeSettings):null,track.progress,track.showTitle,track.showArtist,track.textSize,picture&&(sample?0:art.version)]);
     let l=layers[target];
     if(l&&(l.geometry!==geometry||(o.output.exists&&!o.output.exists(l.id)))){drop(target);l=null;}
     if(!l){

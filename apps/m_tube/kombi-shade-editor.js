@@ -7,7 +7,7 @@ function coordinates(p,x,y){const r=rect(p),px=Math.round(clamp(x,0,W-r.w)),py=M
 function begin(p,v,x,y){const r=rect(p),px=(x-v.x)/v.k,py=(y-v.y)/v.k;return px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h?{dx:px-r.x,dy:py-r.y}:null;}
 function drag(p,v,a,x,y){return coordinates(p,(x-v.x)/v.k-a.dx,(y-v.y)/v.k-a.dy);}
 function resizeAxis(p,key,value){const r=rect(p),sizes={[key]:value},next={...p,...sizes},nr=rect(next);return {...sizes,...coordinates(next,r.x+(r.w-nr.w)/2,r.y+(r.h-nr.h)/2)};}
-function resize(p,step){const r=rect(p),s=shade.settings(p),sizes={kombiShadeWidth:clamp(s.width+step*5,10,100)+'%',kombiShadeHeight:clamp(s.height+step*5,10,100)+'%'},next={...p,...sizes},nr=rect(next);return {...sizes,...coordinates(next,r.x+(r.w-nr.w)/2,r.y+(r.h-nr.h)/2)};}
+function resize(p,step){const r=rect(p),sizes={kombiShadeWidth:clamp(Math.round(r.w/W*100)+step*5,1,100)+'%',kombiShadeHeight:clamp(Math.round(r.h/H*100)+step*5,1,100)+'%'},next={...p,...sizes},nr=rect(next);return {...sizes,...coordinates(next,r.x+(r.w-nr.w)/2,r.y+(r.h-nr.h)/2)};}
 function draw(cv,p,v,label,pt){
  const fill=(x,y,w,h,c)=>{if(w>0&&h>0)cv.fillRect(Math.round(v.x+x*v.k),Math.round(v.y+y*v.k),Math.max(1,Math.round(w*v.k)),Math.max(1,Math.round(h*v.k)),c);};
  fill(0,0,W,H,'#101722');fill(32,34,W-64,5,'#476776');fill(32,680,W-64,5,'#476776');fill(40,70,6,550,'#51b7e7');fill(1874,70,6,550,'#51b7e7');

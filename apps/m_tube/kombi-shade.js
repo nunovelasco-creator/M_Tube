@@ -11,7 +11,7 @@ function geometry(w,h,s){
 }
 const scene={w:1920,h:720};
 function fullGeometry(p){
- const s=settings(p),w=Math.max(1,Math.round(scene.w*s.width/100)),h=Math.max(1,Math.round(scene.h*s.height/100));
+ const s=settings(p),w=Math.max(1,Math.round(scene.w*num(p.kombiShadeWidth,27,1,100)/100)),h=Math.max(1,Math.round(scene.h*num(p.kombiShadeHeight,41,1,100)/100));
  const axis=(v,offset,travel)=>v!==undefined&&v!=='auto'&&Number.isInteger(Number(v))?clamp(Number(v),0,travel):Math.round(travel*(clamp(offset+s.diagonal,-100,100)+100)/200);
  return {x:axis(s.px,s.x,scene.w-w),y:axis(s.py,s.y,scene.h-h),w,h,opacity:(100-s.transparency)/100};
 }

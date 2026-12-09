@@ -1,5 +1,5 @@
 'use strict';
-// Owns only the two overlay layers created by this app. A transport adapter
+// Owns the media card layers and independent panel shade created by this app. A transport adapter
 // must positively confirm that a conservative destination rectangle is free.
 const model=require('./cluster-media'),card=require('./cluster-media-card');
 function create(o){
@@ -74,7 +74,7 @@ function create(o){
     if(!track||!track.cover&&!track.shadow)return false;
     const scene=o.output.scene(target),rect=model.box(target,scene,prefs);
     if(target==='panel'&&track.shadow&&scene&&scene.w===1920&&scene.h===720){const g=require('./kombi-shade').fullGeometry(prefs);if(g.opacity>0&&o.output.canShow(target,g)===true)return true;}
-    return !!rect&&o.output.canShow(target,rect)===true;
+    return !!rect&&(target!=='panel'||track.cover)&&o.output.canShow(target,rect)===true;
    }catch(e){return false;}
   });
  }

@@ -10,8 +10,8 @@ const draw=()=>ui.draw(cv,data),go=id=>{const target=draw().find(t=>t.id===id);a
 nav.open('settings');go('dkombi-shade-direct');
 assert.equal(draw().filter(t=>t.id.startsWith('option-kombiShade')).length,6);
 go('option-kombiShadeTransparency');go('kombi-shade-editor');assert(ui.isShadeEditor());
-const x=e.rect(data.prefs).x;go('shade-left');assert.equal(e.rect(data.prefs).x,x-1);go('shade-zoom-out');assert.equal(e.rect(data.prefs).w,234);assert.equal(commits,2);
+const x=e.rect(data.prefs).x;go('shade-left');assert.equal(e.rect(data.prefs).x,x-1);go('shade-zoom-out');assert.equal(e.rect(data.prefs).w,864);assert.equal(commits,2);
 go('shade-close');assert(!ui.isShadeEditor());go('back');assert(draw().some(t=>t.id==='dkombi-shade-direct'));assert.equal(cv.preferredPageTarget,'dkombi-shade-direct');
 go('settings-clusterMedia');go('kombi-shade-open');assert.equal(draw().filter(t=>t.id.startsWith('option-kombiShade')).length,6);go('back');assert(draw().some(t=>t.id==='option-kombiCover'));go('back');assert(!draw().some(t=>t.id==='settings-pcm'));
 data.capabilities.clusterMedia=false;assert(!draw().some(t=>t.id==='dkombi-shade-direct'));assert(!draw().some(t=>t.id==='settings-clusterMedia'));ui.close();
-console.log('V1.6.7 standard direct shade settings, editor, touch, back navigation and capability gating passed.');
+console.log('Packaged direct shade settings, editor, touch, back navigation and capability gating passed.');

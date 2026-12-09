@@ -37,6 +37,9 @@ jobs:
         run: |
           node tests/kombi-shade-v164.js
           node tests/kombi-shade-editor-v165.js
+          node tests/kombi-full-preview.js
+          node tests/kombi-full-canvas-v168.js
+          node tests/hud-bidirectional-controls.js
           node tests/cluster-settings-navigation.js
           node tests/cluster-media-controller.js
           node tests/cluster-media-settings.js

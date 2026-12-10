@@ -1,0 +1,102 @@
+name: M_Tube V1.6.11 PCM — Diagnostic Store publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-m-tube-pcm-v1611.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - name: Verify the exact successful PCM qualification
+        run: |
+          set -eu
+          gh api repos/$GH_REPO/actions/runs/48528443834 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GH_REPO/actions/artifacts/16395223454 > "$RUNNER_TEMP/artifact.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifact.json" <<'PY'
+          import json,sys
+          r,a=[json.load(open(p)) for p in sys.argv[1:]]
+          assert r['conclusion']=='success' and r['head_sha']=='36a573a0f869021f91be4f650be01f6675338363'
+          assert a['workflow_run']['id']==r['id'] and not a['expired']
+          assert a['digest']=='sha256:aeb00886db6e55ece2bacdce748ccf8daa0926040b2ba9b8630f10bf3acc137d'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48528443834
+          name: m-tube-v1611-pcm-candidate
+          path: candidate
+      - name: Verify qualified PCM package and stage PCM-only catalogue update
+        run: |
+          set -eu
+          mkdir previous staged
+          gh release download catalog --pattern catalog.json --dir previous
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          python3 - <<'PY'
+          import copy,hashlib,json,pathlib,shutil,tarfile
+          root=pathlib.Path('candidate');out=pathlib.Path('staged')
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          n='m_tube_pcm@1.6.11.tgz'
+          names={n,'m_tube_pcm.png','PCM-V1611.md'}
+          assert {l.split()[1] for l in (root/'SHA256SUMS').read_text().splitlines()}==names
+          for name in names:shutil.copyfile(root/name,out/name)
+          with tarfile.open(out/n) as t:
+              p=json.load(t.extractfile('package/package.json'))
+              assert p['name']=='m_tube_pcm' and p['version']=='1.6.11' and p['license']=='GPL-3.0-only'
+              assert p['mguHmi']==['ID7'] and p['main']=='javascript/app.js'
+              members=set(t.getnames())
+              assert {'package/javascript/pcm-release-test.js','package/javascript/pcm-test-suite.js','package/javascript/smartx-inventory.js','package/javascript/pcm-candidate-inventory.js','package/LICENSE','package/LICENSE-AppKit','package/NOTICE.md'} <= members
+              assert 'pcm:true' in t.extractfile('package/javascript/edition.js').read().decode()
+              assert 'V1.6.11' in t.extractfile('package/javascript/version.js').read().decode()
+          old=json.load(open('previous/catalog.json'))
+          assert old['schema']==2
+          entries=old['components']
+          assert len(entries)==4 and {x['id'] for x in entries}=={'m_tube','m_tube_g','m_tube_pcm','m-tube-player'}
+          assert next(x for x in entries if x['id']=='m-tube-player')['version']=='1.2.0'
+          app=copy.deepcopy(next(x for x in entries if x['id']=='m_tube_pcm'))
+          assert app['requires']['m-tube-player']=='1.2.0'
+          assert app['icon']=='m_tube_pcm.png' and app['iconSha256']==sha(out/'m_tube_pcm.png'), 'Existing icon must remain unchanged'
+          if app['version']=='1.6.11':
+              assert app['artifact']['sha256']==sha(out/n)
+              (out/'already-published').touch()
+          else:
+              assert tuple(map(int,app['version'].split('.')))<(1,6,11),'Refuse downgrade'
+              app.update(version='1.6.11',title='M_Tube V1.6.11 PCM',description='Dedicated CarLifeMedia SmartX PCM test under normal app permissions, no OAP fallback. Audible output requires confirmation on the BMW. Player 1.2.0 unchanged.',artifact=dict(name=n,size=(out/n).stat().st_size,sha256=sha(out/n),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n))
+              c=copy.deepcopy(old);c['components']=[app if x['id']=='m_tube_pcm' else x for x in entries]
+              assert [x for x in c['components'] if x['id']!='m_tube_pcm']==[x for x in entries if x['id']!='m_tube_pcm']
+              (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')
+              shutil.copyfile('previous/catalog.json',out/'catalog-before-pcm-v1611.json')
+          PY
+      - name: Publish PCM only and verify served assets
+        run: |
+          set -eu
+          if test -f staged/already-published; then exit 0; fi
+          mkdir served
+          for name in 'm_tube_pcm@1.6.11.tgz' 'PCM-V1611.md' 'catalog-before-pcm-v1611.json'; do
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload catalog "staged/$name"
+            fi
+            gh release download catalog --pattern "$name" --dir served
+            cmp "staged/$name" "served/$name"
+          done
+          gh release download catalog --pattern m_tube_pcm.png --pattern catalog.json --dir served
+          cmp staged/m_tube_pcm.png served/m_tube_pcm.png
+          cmp staged/catalog-before-pcm-v1611.json served/catalog.json
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          printf '%s\n' 'M_Tube PCM V1.6.11 published and verified; standard, Google and Player entries preserved.' >> "$GITHUB_STEP_SUMMARY"

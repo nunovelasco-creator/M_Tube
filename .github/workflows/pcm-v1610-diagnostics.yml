@@ -33,6 +33,7 @@ jobs:
           python3 tools/build-pcm-edition.py
           EXPECT_PCM_VERSION=V1.6.10 node tests/smartx-inventory-v16pcm.js
           node tests/native-pcm-port.js
+          node tests/pcm-alsa-diagnostic-v1610.js
           node tests/online-palette-v163.js
           node tests/kombi-shade-v164.js
           node tests/kombi-shade-editor-v165.js

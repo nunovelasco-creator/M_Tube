@@ -1,0 +1,52 @@
+name: V1.6.10 PCM edition — ALSA diagnostics
+on:
+  push:
+    branches: [candidate/pcm-v1610-diagnostics]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate unchanged shared playback and menu code
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube
+          node tests/cluster-settings-navigation.js
+          node tests/selection-palette-v160.js
+          node tests/wallpaper-settings-v160.js
+          node tests/window-and-fullscreen.js
+          node tests/audio-route-diagnostics.js
+          node tests/carlife-pcm-lease.js
+      - name: Package independent V1.6.10 update and validate new features
+        run: |
+          python3 tools/build-pcm-edition.py
+          EXPECT_PCM_VERSION=V1.6.10 node tests/smartx-inventory-v16pcm.js
+          node tests/native-pcm-port.js
+          node tests/online-palette-v163.js
+          node tests/kombi-shade-v164.js
+          node tests/kombi-shade-editor-v165.js
+          node tests/pcm-candidates-v166.js
+          node tests/pcm-online-v167.js
+          node tests/pcm-test-suite-v168.js
+          node tests/pcm-release-v169.js
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          mkdir -p pcm-candidate
+          cp dist/m_tube_pcm@1.6.10.tgz dist/m_tube_pcm.png docs/PCM-V1610.md pcm-candidate/
+          (cd pcm-candidate && sha256sum *.tgz *.png *.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-tube-v1610-pcm-candidate
+          path: pcm-candidate/
+          if-no-files-found: error

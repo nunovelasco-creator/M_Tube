@@ -5,14 +5,33 @@
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const catalog=require('./pcm-audio-catalog');
 const AM='org.genivi.am.commandinterface.CommandControl',DEVICE='plug:smartx:CarLifeMedia_CF_48_STEREO';
-function alsaSink(binary,device){
+function alsaError(message){
+ const s=String(message||'');
+ if(/permission denied|access denied|operation not permitted/i.test(s))return 'PCM_ALSA_DENIED';
+ if(/device or resource busy|resource temporarily unavailable/i.test(s))return 'PCM_ALSA_BUSY';
+ if(/no such file|no such device|unknown pcm/i.test(s))return 'PCM_ALSA_DEVICE_UNAVAILABLE';
+ if(/invalid argument|sample format.*not available|channels count.*not available|rate.*not available/i.test(s))return 'PCM_ALSA_FORMAT_REJECTED';
+ if(/broken pipe|underrun/i.test(s))return 'PCM_ALSA_PIPE';
+ return s.trim()?'PCM_ALSA_OTHER':'';
+}
+function alsaSink(binary,device,log){
  if(typeof binary!=='string'||!path.isAbsolute(binary)||device!==DEVICE)throw Error('PCM runtime unavailable');
  fs.accessSync(binary,fs.constants.X_OK);
  const child=cp.spawn(binary,['-q','-D',device,'-t','raw','-f','S16_LE','-c','2','-r','48000'],{stdio:['pipe','ignore','pipe']});
  let stopped=false,ended=false,reason='pcm-exited',queued=0,kill,finish;
  const done=new Promise(r=>{finish=r;});
- child.stderr.on('data',()=>{});
- function finishChild(){if(ended)return;ended=true;clearTimeout(kill);finish({reason:reason});}
+ let detail='';
+ child.stderr.on('data',chunk=>{
+  if(detail.length<2048)detail+=chunk.toString('utf8',0,Math.min(chunk.length,2048-detail.length));
+ });
+ function finishChild(code){
+  if(ended)return;ended=true;clearTimeout(kill);
+  if(!stopped||reason==='pcm-pipe-failed'){
+   const label=alsaError(detail)||(reason==='pcm-start-failed'?'PCM_ALSA_START_FAILED':code!==0?'PCM_ALSA_EXIT_ERROR':'');
+   if(label&&typeof log==='function')try{log(label,'WARN');}catch(e){}
+  }
+  detail='';finish({reason:reason});
+ }
  child.once('close',finishChild);child.once('error',()=>{reason='pcm-start-failed';finishChild();});
  child.stdin.on('error',()=>stop('pcm-pipe-failed'));
  function stop(r){
@@ -29,7 +48,7 @@ function alsaSink(binary,device){
 }
 function create(o){
  if(!o||o.verified!==true||!o.sig||typeof o.sig.proxy!=='function'||typeof o.sig.call!=='function'||typeof o.allowed!=='function')return null;
- const sink=o.openSink||(()=>alsaSink(o.binary,DEVICE));
+ const sink=o.openSink||(()=>alsaSink(o.binary,DEVICE,o.log));
  function isAllowed(){try{return o.allowed()===true;}catch(e){return false;}}
  const rows=catalog.rows;
  function id(n){return Number.isInteger(n)&&n>=0&&n<=65535;}

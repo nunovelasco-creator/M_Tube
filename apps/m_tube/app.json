@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.12 candidate — fullscreen rotary seek, audio-clock synchronization, and display lifecycle diagnostics; existing DKOMBI display grants preserved.",
-  "version": "1.6.12",
+  "description": "M_Tube V1.6.13 candidate — OAP progressive resume and bounded stream recovery; fullscreen and display behavior preserved.",
+  "version": "1.6.13",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

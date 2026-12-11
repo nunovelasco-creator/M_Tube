@@ -7,6 +7,26 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const source=path.join(root,'source.m4a');
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=45','-ac','2','-ar','48000','-c:a','aac','-b:a','96k','-movflags','empty_moov+default_base_moof','-frag_duration','1000000','-f','mp4',source]);
  const data=fs.readFileSync(source);
+ // Resume has to wait for the requested timestamp and a playable margin,
+ // but must not wait for the complete file when that prefix is available.
+ {
+  const ordinaryResume=path.join(root,'resume.m4a');
+  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=65','-ac','2','-ar','48000','-c:a','aac','-b:a','96k','-movflags','+faststart',ordinaryResume]);
+  const bytes=fs.readFileSync(ordinaryResume),first=Math.floor(bytes.length*.24),second=Math.floor(bytes.length*.67),resumeAt=25;
+  let response,opened=[],logs=[],requests=0;
+  const transport={get(o,cb){requests++;const q=new E();q.destroy=()=>{};setImmediate(()=>{response=new E();response.statusCode=200;response.headers={'content-type':'audio/mp4','content-length':String(bytes.length)};response.destroy=()=>{};response.pause=()=>{};response.resume=()=>{};cb(response);for(let p=0;p<first;p+=32768)response.emit('data',bytes.subarray(p,Math.min(first,p+32768)));});return q;}};
+  const session=aac.start({root,url:'https://fixture.invalid/media',bytes:bytes.length,sourceDuration:65,position:resumeAt,progressive:true,allowed:()=>true,ffmpeg:'ffmpeg',transport,log:c=>logs.push(c),open:o=>{
+   const info=aac.infoFile(o.file);assert(o.audioOnly(o.file));opened.push({file:o.file,position:o.position,seconds:info.seconds});let finish;
+   return {done:new Promise(r=>{finish=r;}),stop:reason=>finish({reason}),position:()=>o.position,ownsAudioFocus:()=>true};
+  }});
+  try{await sleep(550);assert.equal(opened.length,0,'must not open before the resume position is buffered');
+   for(let p=first;p<second;p+=32768)response.emit('data',bytes.subarray(p,Math.min(second,p+32768)));
+   for(let n=0;n<100&&opened.length===0;n++)await sleep(50);
+   assert.equal(opened.length,1);assert(opened[0].file.endsWith('head.m4a'));assert.equal(opened[0].position,resumeAt);assert(opened[0].seconds>=resumeAt+8);assert(logs.includes('OAP_HEAD_RESUME_READY'));assert.equal(requests,1);
+   console.log('OAP resume: buffered 25s checkpoint + margin opens before full transfer.');
+  }finally{session.stop('test');await session.done;}
+ }
+
  const ordinary=path.join(root,'ordinary.m4a');
  cp.execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=20','-c:a','aac','-movflags','+faststart',ordinary]);
  const ordinaryData=fs.readFileSync(ordinary);

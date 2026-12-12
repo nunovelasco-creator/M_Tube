@@ -128,15 +128,15 @@ function createScreen(o){
     if(settingsPage+1<pages)add('logs-next',1230,536,336,48,t('next'),'next',()=>settingsPage++);
    }else if(engineMenu){
     const prefs=model.values(data.prefs),modes=require('./stream-engine-mode').modes;
-    modes.forEach((v,i)=>add('engine-'+v,246,150+i*64,1320,57,valueLabels[v][pt()?0:1],'',()=>{if(o.setPreference)o.setPreference('streamEngine',v);},prefs.streamEngine===v));
+    modes.forEach((v,i)=>add('engine-'+v,246,88+i*48,1320,44,valueLabels[v][pt()?0:1],'',()=>{if(o.setPreference)o.setPreference('streamEngine',v);},prefs.streamEngine===v));
     if(prefs.streamEngine==='tubehaus-server'){
-     add('engine-server-address',246,410,820,49,prefs.tubehausServer|| (pt()?'Endereço HTTPS do servidor':'Server HTTPS address'),'',()=>{if(o.option)o.option('tubehausServer');});
-     add('engine-server-test',1080,410,486,49,data.tubehausServerStatus==='ok'?(pt()?'Ligação OK':'Connected'):data.tubehausServerStatus==='testing'?(pt()?'A testar…':'Testing…'):data.tubehausServerStatus==='error'?(pt()?'Falhou — testar novamente':'Failed — retry'):(pt()?'Testar ligação':'Test connection'),'',()=>{if(o.option)o.option('tubehausServerTest');});
+     add('engine-server-address',246,285,820,48,prefs.tubehausServer|| (pt()?'Endereço HTTPS do servidor':'Server HTTPS address'),'',()=>{if(o.option)o.option('tubehausServer');});
+     add('engine-server-test',1080,285,486,48,data.tubehausServerStatus==='ok'?(pt()?'Ligação OK':'Connected'):data.tubehausServerStatus==='testing'?(pt()?'A testar…':'Testing…'):data.tubehausServerStatus==='error'?(pt()?'Falhou — testar novamente':'Failed — retry'):(pt()?'Testar ligação':'Test connection'),'',()=>{if(o.option)o.option('tubehausServerTest');});
      const account=data.tubehausAccount||{},label=account.state==='connected'?(pt()?'Terminar sessão local':'Local sign out'):account.state==='waiting'?(pt()?'Confirmar sessão · código ':'Confirm sign-in · code ')+account.code:(pt()?'Autenticar no servidor':'Sign in to server');
-     add('engine-server-auth',246,466,1320,49,label,'',()=>{if(o.option)o.option('tubehausServerAuth');},false,account.state==='waiting'?(pt()?'No telemóvel: ':'On phone: ')+account.url:undefined);
+     add('engine-server-auth',246,337,1320,48,label,'',()=>{if(o.option)o.option('tubehausServerAuth');},false,account.state==='waiting'?(pt()?'No telemóvel: ':'On phone: ')+account.url:undefined);
     }
-    if(prefs.streamEngine==='tubehaus-direct'||prefs.streamEngine==='tubehaus-server')add('engine-sabr',246,prefs.streamEngine==='tubehaus-server'?520:410,1320,48,(pt()?'Transporte SABR (experimental): ':'SABR transport (experimental): ')+(prefs.sabrTransport==='on'?(pt()?'Ligado':'On'):(pt()?'Desligado':'Off')),'',()=>{if(o.setPreference)o.setPreference('sabrTransport',prefs.sabrTransport==='on'?'off':'on');});
-    add('engine-close',680,575,440,45,pt()?'Voltar':'Back','back',()=>{engineMenu=false;focusId=clusterFocus='option-streamEngine';});
+    if(prefs.streamEngine==='tubehaus-direct'||prefs.streamEngine==='tubehaus-server')add('engine-sabr',246,prefs.streamEngine==='tubehaus-server'?389:285,1320,48,(pt()?'Transporte SABR (experimental): ':'SABR transport (experimental): ')+(prefs.sabrTransport==='on'?(pt()?'Ligado':'On'):(pt()?'Desligado':'Off')),'',()=>{if(o.setPreference)o.setPreference('sabrTransport',prefs.sabrTransport==='on'?'off':'on');});
+    add('engine-close',680,446,440,44,pt()?'Voltar':'Back','back',()=>{engineMenu=false;focusId=clusterFocus='option-streamEngine';});
    }else if(paletteMenu){
     const prefs=model.values(data.prefs),keys=['progressColor','bufferColor','mediaTextColor'];keys.forEach((key,row)=>{const vals=key==='mediaTextColor'?palette.keys:['M'].concat(palette.keys);vals.forEach((v,i)=>add('palette-'+key+'-'+v,246+i*120,195+row*112,112,65,palette.label(v,pt()),'',()=>{if(o.setPreference)o.setPreference(key,v);},prefs[key]===v));});
     add('palette-close',680,530,440,48,pt()?'Voltar':'Back','back',()=>{paletteMenu=false;focusId=clusterFocus='option-mediaPalette';});

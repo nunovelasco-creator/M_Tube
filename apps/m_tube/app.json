@@ -1,8 +1,8 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.6.13 candidate — OAP progressive resume and bounded stream recovery; fullscreen and display behavior preserved.",
-  "version": "1.6.13",
+  "description": "M_Tube V1.6.14 — opt-in local direct streaming acquisition, original player preserved; live vehicle validation pending.",
+  "version": "1.6.14",
   "vendor": "custom",
   "loggingId": "OATH",
   "iconGlyph": "MT",

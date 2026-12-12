@@ -8,7 +8,7 @@ const muxed={...low,url:url(18),mimeType:'video/mp4; codecs="avc1.42001e, mp4a.4
 const page=(formats,status='OK',details={})=>'var ytInitialPlayerResponse = '+JSON.stringify({videoDetails:{videoId:id,lengthSeconds:'120',...details},playabilityStatus:{status},streamingData:{adaptiveFormats:formats}})+';';
 for(const edition of ['m_tube','m_tube_g']){
  const base=path.resolve('dist',edition,'source/javascript'),source=require(path.join(base,'local-direct-source')),model=require(path.join(base,'settings-model'));
- const current=model.values();assert.equal(current.streamEngine,'current');assert.equal(model.values({streamEngine:'local-direct'}).streamEngine,'local-direct');assert.equal(model.values({streamEngine:'bad'}).streamEngine,'current');
+ const current=model.values();assert.equal(current.streamEngine,'auto');assert.equal(model.values({streamEngine:'local-direct'}).streamEngine,'bube');assert.equal(model.values({streamEngine:'bad'}).streamEngine,'auto');
  const a=source.select(page([audio,video]),id,'audio',720);assert.equal(a.audioUrl,url(140));assert.equal(a.bytes,1000000);
  const v=source.select(page([audio,video,low]),id,'av',720);assert.equal(v.url,url(136));assert.equal(v.audioUrl,url(140));assert.equal(v.height,720);assert.equal(v.duration,120);
  assert.equal(source.select(page([audio,video,low]),id,'av',360).url,url(135));

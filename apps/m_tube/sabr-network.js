@@ -51,7 +51,8 @@ function continuation(audio,video,config,duration,ranges){
   bytes(5,config),bytes(16,format(audio)),bytes(17,format(video))]);
 }
 function select(html,id,quality){return selectPlayer(media.jsonAssignment(html,'ytInitialPlayerResponse'),id,quality);}
-function selectPlayer(p,id,quality,audioQuality){
+function selectPlayer(p,id,quality,audioQuality,options){
+ const codecs=require('./tubehaus-codecs'),admitted=codecs.admitted(options);
  const limit=[360,480].includes(quality)?quality:720;
  const d=p.streamingData||{};
  if(!p.videoDetails||p.videoDetails.videoId!==id||p.videoDetails.isLiveContent===true||p.videoDetails.isLive===true||p.videoDetails.isUpcoming===true||p.videoDetails.isPrivate===true||d.drmFamilies||d.licenseInfos||!p.playabilityStatus||p.playabilityStatus.status!=='OK')throw Error('Public video not available');
@@ -62,7 +63,7 @@ function selectPlayer(p,id,quality,audioQuality){
  const pc=p.playerConfig,common=pc&&pc.mediaCommonConfig,rc=common&&common.mediaUstreamerRequestConfig,encoded=rc&&rc.videoPlaybackUstreamerConfig;
  if(typeof encoded!=='string'||!encoded||encoded.length>44000||!/^[A-Za-z0-9_+/-]+={0,2}$/.test(encoded))throw Error('SABR configuration unavailable');
  const formats=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.slice(0,200).filter(f=>f&&Number.isInteger(f.itag)&&f.itag>0&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm&&!f.cipher&&!f.signatureCipher):[];
- const v=formats.filter(f=>/^video\/mp4;\s*codecs="avc1\.[0-9a-f]+"$/i.test(f.mimeType)&&Number.isInteger(f.height)&&f.height>=90&&f.height<=limit&&Number.isInteger(f.fps)&&f.fps>0&&f.fps<=30).sort((a,b)=>b.height-a.height)[0];
+ const v=formats.filter(f=>/^video\/mp4;\s*codecs="(?:avc1|vp09|av01)\.[0-9a-z.]+"$/i.test(f.mimeType)&&admitted.includes(codecs.codec((/codecs="([^"]+)"/.exec(f.mimeType)||[])[1]||''))&&Number.isInteger(f.height)&&f.height>=90&&f.height<=limit&&Number.isInteger(f.fps)&&f.fps>0&&f.fps<=30).sort((a,b)=>b.height-a.height||codecs.rank(codecs.codec(a.mimeType.split('"')[1]))-codecs.rank(codecs.codec(b.mimeType.split('"')[1])))[0];
  const aud=formats.filter(f=>/^audio\/mp4;\s*codecs="mp4a\.40\.(?:2|5|29)"$/.test(f.mimeType)&&!f.isDrc&&(!f.audioTrack||f.audioTrack.audioIsDefault===true));
  const a=audioQuality==='high'?aud.slice().sort((x,y)=>(Number(y.bitrate)||0)-(Number(x.bitrate)||0))[0]:aud[0];
  if(!v||!a||v.itag===a.itag)throw Error('No compatible SABR picture and sound tracks');
@@ -72,7 +73,7 @@ function selectPlayer(p,id,quality,audioQuality){
  const sabrDuration=Number.isSafeInteger(seconds)&&seconds>0&&seconds<=604800?seconds:null;
  return {endpoint:u.href,body:Buffer.concat([uint(4,'0'),bytes(5,config),bytes(16,format(a)),bytes(17,format(v))]),
   continuation:ranges=>continuation(a,v,config,sabrDuration&&sabrDuration*1000,ranges),
-  source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,width:v.width,fps:v.fps,container:'mp4',codec:'h264',sabrSizes:{video:Number(v.contentLength)||0,audio:Number(a.contentLength)||0}}};
+  source:{sabrVideoId:id,sabrDuration:sabrDuration,sabrTracks:{video:v.itag,audio:a.itag},height:v.height,width:v.width,fps:v.fps,container:'mp4',codec:codecs.codec(v.mimeType.split('"')[1]),sabrSizes:{video:Number(v.contentLength)||0,audio:Number(a.contentLength)||0}}};
 }
 function start(id,o,withWindows){
  if(withWindows&&(!o.transport||typeof o.transport.get!=='function'||typeof o.transport.request!=='function'))

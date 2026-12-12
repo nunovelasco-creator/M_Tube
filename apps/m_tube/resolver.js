@@ -15,6 +15,7 @@ function ready(o){
 }
 function streamURL(value){
  if(typeof value!=='string'||value.length>16384)throw Error('Missing stream URL');
+ if(require('./tubehaus-server-media').admitted(value))return new URL(value).href;
  const u=new URL(value);if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!/(^|\.)googlevideo\.com$/i.test(u.hostname)||u.pathname!=='/videoplayback')throw Error('Invalid public stream');
  return u.href;
 }

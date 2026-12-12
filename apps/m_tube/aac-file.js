@@ -227,8 +227,8 @@ function start(o){
      const head=require('./oap-aac-head');
      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      let previous=0,attempts=0,headInfo=null,headFailure=null;
-     const startupMargin=o.sabrProgressive===true?4:8;
-     const headCap=2*1024*1024,headStep=65536,initialStep=16384,minHeadBytes=startupMargin===4?32768:headStep;
+     const startupMargin=o.sabrProgressive===true?([2,3,4,8].includes(o.sabrStartupSeconds)?o.sabrStartupSeconds:4):8;
+     const headCap=2*1024*1024,headStep=65536,initialStep=16384,minHeadBytes=startupMargin<4?16384:startupMargin===4?32768:headStep;
      while(allowed()&&!transferResult&&attempts<headCap/initialStep){
       const p=request.progress();
       const committed=Math.min(headCap,p.received);

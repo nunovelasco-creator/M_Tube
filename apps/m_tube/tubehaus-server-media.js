@@ -1,7 +1,7 @@
 'use strict';
 // Exact, bounded registrations of stream URLs supplied by the user-selected
 // TubeHaus instance. This is not a general URL allowlist or a redirect proxy.
-const URL=require('url').URL,entries=new Map(),MAX=128,TTL=5*60*1000;
+const URL=require('url').URL,entries=new Map(),MAX=128,TTL=6*60*60*1000;
 let origin='';
 function configure(value){if(value!==origin){entries.clear();origin=value;}}
 function valid(u){return u.protocol==='https:'&&u.origin===origin&&!u.username&&!u.password&&!u.hash&&u.pathname==='/companion/videoplayback'&&/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.searchParams.get('host')||'')&&u.searchParams.getAll('host').length===1;}

@@ -1,0 +1,55 @@
+name: Published V1.7 renderer gallery
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v17-gallery.yml'
+      - 'tools/capture-v17-gallery.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mtube-v17-gallery
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 39340e914ce3b46cc24605099bc8835df01dfc53
+          path: release-src
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact published editions
+        working-directory: release-src
+        run: |
+          node tools/make-v17-launcher-icon.js apps/m_tube/icon.png
+          python3 tools/prepare-tubehaus-core.py
+          python3 kit/tools/build.py --sdk-free m_tube
+          python3 tools/build-google-edition.py
+      - name: Render exact V1.7 UI with offline sample media
+        run: node tools/capture-v17-gallery.js release-src gallery-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v17-renderer-captures
+          path: gallery-output/
+          if-no-files-found: error
+      - name: Publish captures to main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          mkdir -p docs/gallery/v17
+          cp gallery-output/*.png gallery-output/manifest.json docs/gallery/v17/
+          git add -- docs/gallery/v17
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add exact V1.7 bilingual software renderer captures'
+          git pull --rebase origin main
+          git push origin HEAD:refs/heads/main

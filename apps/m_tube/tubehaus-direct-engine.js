@@ -16,7 +16,7 @@ function execute(op,args,o){
  // Call the original stream orchestration for the permitted WEB path.
  // The host aborts on refusals and never services alternate identities or a solver.
  if(op==='search')task=c.OPS.search(args[0],null);
- else if(op==='stream')task=c.stream(args[0]);
+ else if(op==='stream'||op==='sabr')task=c.stream(args[0]);
  else throw fail('tubehaus-operation-unavailable');
  const promise=(async()=>{
   let settled=false,value,error;Promise.resolve(task).then(v=>{settled=true;value=v;},e=>{settled=true;error=e;});
@@ -36,6 +36,7 @@ function execute(op,args,o){
      if(q.url.indexOf('/player?')>=0){
       const v=data.videoDetails||{},d=data.streamingData||{};
       if(!data.playabilityStatus||data.playabilityStatus.status!=='OK'||v.videoId!==args[0]||v.isPrivate===true||v.isLiveContent===true||v.isLive===true||v.isUpcoming===true||d.drmFamilies||d.licenseInfos)throw fail('tubehaus-playback-denied');
+      if(op==='sabr')return require('./sabr-network').selectPlayer(data,args[0],o.quality);
       for(const k of ['adaptiveFormats','formats'])if(Array.isArray(d[k]))d[k]=d[k].filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm);
      }
      reply={status:200,body:JSON.stringify(data)};

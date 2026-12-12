@@ -25,7 +25,7 @@ const descriptions={
  about:['Consulta a versão e testa o som','Check the version and test sound']
 };
 const timeline=require('./progress-overlay-v17');
-const settingsKeys=new Set(['fullscreenBarTransparency','googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','streamEngine','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics','userManual','clearMusicHistory','mediaPalette','videoCacheFrames']);
+const settingsKeys=new Set(['sabrTransport','fullscreenBarTransparency','googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','streamEngine','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics','userManual','clearMusicHistory','mediaPalette','videoCacheFrames']);
 model.rows.clusterMedia.concat(model.rows.sidebar).forEach(r=>settingsKeys.add(r[0]));
 const valueLabels={
  auto:['Automático','Automatic'],bube:['Motor Bube','Bube engine'],'tubehaus-direct':['Motor TubeHaus direto','TubeHaus direct engine'],'tubehaus-server':['Servidor TubeHaus externo','External TubeHaus server'],
@@ -135,7 +135,8 @@ function createScreen(o){
      const account=data.tubehausAccount||{},label=account.state==='connected'?(pt()?'Terminar sessão local':'Local sign out'):account.state==='waiting'?(pt()?'Confirmar sessão · código ':'Confirm sign-in · code ')+account.code:(pt()?'Autenticar no servidor':'Sign in to server');
      add('engine-server-auth',246,466,1320,49,label,'',()=>{if(o.option)o.option('tubehausServerAuth');},false,account.state==='waiting'?(pt()?'No telemóvel: ':'On phone: ')+account.url:undefined);
     }
-    add('engine-close',680,530,440,48,pt()?'Voltar':'Back','back',()=>{engineMenu=false;focusId=clusterFocus='option-streamEngine';});
+    if(prefs.streamEngine==='tubehaus-direct'||prefs.streamEngine==='tubehaus-server')add('engine-sabr',246,prefs.streamEngine==='tubehaus-server'?520:410,1320,48,(pt()?'Transporte SABR (experimental): ':'SABR transport (experimental): ')+(prefs.sabrTransport==='on'?(pt()?'Ligado':'On'):(pt()?'Desligado':'Off')),'',()=>{if(o.setPreference)o.setPreference('sabrTransport',prefs.sabrTransport==='on'?'off':'on');});
+    add('engine-close',680,575,440,45,pt()?'Voltar':'Back','back',()=>{engineMenu=false;focusId=clusterFocus='option-streamEngine';});
    }else if(paletteMenu){
     const prefs=model.values(data.prefs),keys=['progressColor','bufferColor','mediaTextColor'];keys.forEach((key,row)=>{const vals=key==='mediaTextColor'?palette.keys:['M'].concat(palette.keys);vals.forEach((v,i)=>add('palette-'+key+'-'+v,246+i*120,195+row*112,112,65,palette.label(v,pt()),'',()=>{if(o.setPreference)o.setPreference(key,v);},prefs[key]===v));});
     add('palette-close',680,530,440,48,pt()?'Voltar':'Back','back',()=>{paletteMenu=false;focusId=clusterFocus='option-mediaPalette';});

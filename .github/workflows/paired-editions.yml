@@ -60,6 +60,8 @@ jobs:
           node tests/local-direct-originals.js
           node tests/video-timeline-v17.js
           node tests/tubehaus-engines-v17.js
+          node tests/tubehaus-adaptive-player-v17.js
+          node tests/sabr-continuation-request.js
           python3 tools/verify-paired-editions.py
       - name: Stage matched packages
         env:

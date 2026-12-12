@@ -38,6 +38,10 @@ jobs:
           python3 kit/tools/build.py --sdk-free m_tube
           python3 tools/build-google-edition.py
           if [ "${{ steps.version.outputs.version }}" = 1.7.0 ]; then python3 tools/build-sabr-player.py; fi
+      - name: Install host FFmpeg for progressive AAC fixtures
+        if: steps.version.outputs.version == '1.7.0'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; fi
       - name: Validate shared functionality and Google-specific authorization UI
         run: |
           node tests/kombi-shade-v164.js

@@ -1,7 +1,7 @@
 {
   "id": "m_tube",
   "title": "M_Tube",
-  "description": "M_Tube V1.7 candidate — new launcher icon and video progress overlay; TubeHaus integration pending.",
+  "description": "M_Tube V1.7 — four streaming modes, constrained original TubeHaus V12 core, external HTTPS server and pairing, persistent window timeline and timed fullscreen overlay. Physical validation pending.",
   "version": "1.7.0",
   "vendor": "custom",
   "loggingId": "OATH",

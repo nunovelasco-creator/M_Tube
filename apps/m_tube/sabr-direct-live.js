@@ -16,9 +16,9 @@ function create(selection,o){
  const x=selection.source,id=x.sabrVideoId,tracks=x.sabrTracks,sizes=x.sabrSizes||{},duration=x.sabrDuration;
  if(!Number.isSafeInteger(duration)||duration<1||!Number.isSafeInteger(sizes.video)||sizes.video<1||sizes.video>([256,512,1024,2048].includes(o.diskMB)?o.diskMB*1024*1024:MAX_VIDEO)||!Number.isSafeInteger(sizes.audio)||sizes.audio<1||sizes.audio>MAX_AUDIO)throw fail('sabr-size-unavailable');
  const root=o.root||os.tmpdir();if(typeof fs.statfsSync==='function'){const st=fs.statfsSync(root);if(st.bavail*st.bsize<sizes.video+2*sizes.audio+512*1024*1024)throw fail('sabr-storage-unavailable');}
- const dir=fs.mkdtempSync(path.join(root,'mtube-sabr-'));fs.chmodSync(dir,0o700);
+ const dir=fs.mkdtempSync(path.join(root,'mtube-sabr-'));fs.chmodSync(dir,0o700);require('./sabr-cache').mark(dir);
  const token='/'+crypto.randomBytes(24).toString('hex'),states=new Map(),sockets=new Set(),responses=new Set();
- let stopped=false,ended=false,problem=null,current=null,server=null,timer=null,windows=0,count=0;
+ let stopped=false,ended=false,problem=null,current=null,server=null,timer=null,windows=0,count=0;const startedAt=Date.now();
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const [kind,itag] of [['audio',tracks.audio],['video',tracks.video]]){
@@ -28,7 +28,7 @@ function create(selection,o){
  function stop(){
   if(stopped)return;stopped=true;clearInterval(timer);if(current)current.cancel();
   for(const s of responses)s.destroy();for(const s of sockets)s.destroy();if(server)server.close();
-  for(const t of states.values())try{fs.unlinkSync(t.file);}catch(e){}try{fs.rmdirSync(dir);}catch(e){}
+  for(const t of states.values())try{fs.unlinkSync(t.file);}catch(e){}require('./sabr-cache').release(dir);try{fs.rmdirSync(dir);}catch(e){}
  }
  function check(){if(!allowed())throw fail('sabr-session-cancelled');if(problem)throw problem;}
  function ranges(){return [audio,video].map(t=>({itag:t.itag,start:0,end:t.end,first:t.first,last:t.last}));}
@@ -94,7 +94,7 @@ function create(selection,o){
  // owns this capability.
  function transfer(opt){
   let cancelled=false,copied=0;const fd=fs.openSync(opt.file,'wx',0o600);
-  const progress=()=>({stage:'transfer',received:copied,total:audio.total,percent:Math.floor(copied/audio.total*100),bytesPerSecond:0});
+  const progress=()=>({stage:'transfer',received:copied,total:audio.total,percent:Math.floor(copied/audio.total*100),bytesPerSecond:Math.round(copied*1000/Math.max(1,Date.now()-startedAt))});
   const promise=(async()=>{try{
    while(copied<audio.total){check();if(cancelled||!opt.allowed())throw fail('sabr-audio-cancelled');
     if(copied>=audio.next){if(ended)throw fail('sabr-audio-incomplete');await wait(50);continue;}

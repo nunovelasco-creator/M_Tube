@@ -7,7 +7,7 @@ const categories=[
  ['player','Leitor e reprodução','Player & playback'],['quality','Qualidade','Quality'],
  ['music','Música','Music'],['focus','Feeds e concentração','Feeds & focus'],
  ['home','Página inicial e feeds','Home & feeds'],['integrations','Integrações','Integrations'],
- ['sidebar','Botões laterais','Sidebar buttons'],['logs','Logs técnicos','Technical logs'],['clusterMedia','DKOMBI e HUD','Cluster & HUD'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
+ ['sidebar','Botões laterais','Sidebar buttons'],['logs','Logs técnicos','Technical logs'],['clusterMedia','DKOMBI','Cluster'],['hudSettings','HUD','Head-up display'],['wellbeing','Bem-estar','Wellbeing'],['data','Os teus dados','Your data'],['about','Sobre','About']
 ];
 
 const rows={

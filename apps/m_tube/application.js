@@ -92,7 +92,7 @@ function createApplication(o){
   if(k==='sabrPlayerInfo')return require('./sabr-player-port').ready();
   if(k==='sabrStats'){nav.open('settings');log('SABR','STATS_REQUESTED','INFO');return true;}
   if(k==='sabrReset'){const rows=require('./settings-model').rows.tubehausAdvanced,values={};rows.filter(r=>r[3]).forEach(r=>values[r[0]]=r[4]);if(o.cancelPrepared)o.cancelPrepared();return prefs.setMany(values);}
-  if(k==='sabrClearCache'){if(o.cancelPrepared)o.cancelPrepared();log('SABR','INACTIVE_CACHE_RELEASED','INFO');return true;}
+  if(k==='sabrClearCache'){if(o.cancelPrepared)o.cancelPrepared();let n=0;try{n=require('./sabr-cache').clear(o.dir);log('SABR','INACTIVE_CACHE_CLEARED_'+n,'INFO');return true;}catch(e){log('SABR','CACHE_CLEAR_FAILED','ERROR');return false;}}
   if(k==='tubehausServer'){
    if(closed||!visible||spelling||typeof o.spell!=='function')return false;
    const token={};spelling=token;

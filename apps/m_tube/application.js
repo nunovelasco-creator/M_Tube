@@ -80,7 +80,7 @@ function createApplication(o){
    results=(Array.isArray(rows)?rows:[]).slice(0,100).filter(v=>v&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(v.id)&&v.title);searchState='ready';searchRequest=null;log('SEARCH','RESULTS_'+results.length,'INFO');change();return true;
   }catch(e){if(!closed&&token===searchEpoch){searchState='error';error='search-unavailable';searchRequest=null;log('SEARCH','UNAVAILABLE','ERROR');change();}return false;}
  }
- function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&k==='streamEngine'&&o.cancelPrepared)o.cancelPrepared();if(ok&&k==='historyOff'&&v==='on'){recent.clear();query='';change();}if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
+ function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&['streamEngine','sabrTransport'].includes(k)&&o.cancelPrepared)o.cancelPrepared();if(ok&&k==='historyOff'&&v==='on'){recent.clear();query='';change();}if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
  async function inspectAudio(){
   if(closed||routeBusy||typeof o.inspectAudio!=='function')return false;
   routeBusy=true;const token=++routeEpoch;log('AUDIO_ROUTE','ROUTE_SCAN_START','INFO');

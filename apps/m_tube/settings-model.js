@@ -886,10 +886,11 @@ rows.tubehausAdvanced=[
  ['sabrClearCache','Limpar cache inativa','Clear inactive cache',null,null,'info'],
  ['sabrReset','Repor configurações SABR','Reset SABR settings',null,null,'info']
 ];
+const playbackChildren=['tubehausAdvanced','quality','music','playbackTests'];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={tubehausServer:''};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}
 function valid(key,v){if(key==='tubehausServer')return v===''||require('./tubehaus-external').validOrigin(v);const r=find(key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
 function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];if(input&&input.streamEngine)p.streamEngine=require('./stream-engine-mode').normalize(input.streamEngine);if(input&&input.hudProgress==='off'){if(!valid('hudTitle',input.hudTitle))p.hudTitle='off';if(!valid('hudArtist',input.hudArtist))p.hudArtist='off';}return p;}
 function available(key,capabilities){if(key==='tubehausServer')return true;const r=find(key);return !!(r&&(!r[5]||r[5]==='info'||capabilities&&capabilities[r[5]]===true));}
-module.exports={categories:categories,rows:rows,values:values,valid:valid,find:find,available:available};
+module.exports={categories:categories,playbackChildren:playbackChildren,rows:rows,values:values,valid:valid,find:find,available:available};

@@ -26,8 +26,8 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  uplink.configure(ctx.dataDir);require('./tubehaus-server-account').configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  const modes=require('./stream-engine-mode');
- function streamEngine(){try{const p=app.data().prefs;return modes.route(p.streamEngine)+(modes.route(p.streamEngine)==='tubehaus-server'?':'+p.tubehausServer:'');}catch(e){return 'bube';}}
- function resolveSource(id,kind,opts,mode){const prefs=app.data().prefs;return modes.resolve(id,kind,opts,prefs);}
+ function streamEngine(){try{const p=app.data().prefs;return modes.route(p.streamEngine)+(modes.route(p.streamEngine)==='tubehaus-server'?':'+p.tubehausServer:'')+(modes.route(p.streamEngine)!=='bube'&&p.sabrTransport==='on'?':sabr':'');}catch(e){return 'bube';}}
+ function resolveSource(id,kind,opts,mode){const prefs=app.data().prefs;if(modes.route(prefs.streamEngine)!=='bube'&&!require('./sabr-player-port').ready())throw Error('sabr-player-install-required');return modes.resolve(id,kind,opts,prefs);}
  const nextTrack=require('./next-track-prebuffer').create({root:fs.realpathSync(os.tmpdir()),resolve:(item,kind,opts,allowed)=>resolveSource(item.id,kind==='video'?'av':'audio',{root:ctx.dataDir,allowed,quality:[360,480].includes(Number(opts.quality))?Number(opts.quality):720,log:trace,bubeApi:true,preferMuxed:false},opts.streamEngine),transfer:q=>require('./audio-spool').start(q),validate:f=>aac.infoFile(f,true),log:(code,level)=>trace('ENGINE',code,level)});
  function prepareNext(item,kind,opts){if(!audioAllowed()||!resolver.ready()||app.data().prefs.pcmProgressive==='on')return;nextTrack.prepare(item,kind,{...opts,streamEngine:streamEngine(),allowed:()=>audioAllowed()&&opts.allowed()===true});}
  function progressiveOap(){try{return app.data().prefs.oapProgressive==='on';}catch(e){return false;}}

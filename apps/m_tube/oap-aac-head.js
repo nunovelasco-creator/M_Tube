@@ -47,8 +47,8 @@ function build(o){
   let keep=false;
   try{
    if(!allowed())return null;
-   const minimum=o.minSeconds===4?4:8;
-   const n=Math.min(CAP,Math.floor(o.committed));if(!Number.isSafeInteger(n)||n<(minimum===4?32768:65536))return null;
+   const minimum=[2,3,4,8].includes(o.minSeconds)?o.minSeconds:8;
+   const n=Math.min(CAP,Math.floor(o.committed));if(!Number.isSafeInteger(n)||n<(minimum<4?16384:minimum===4?32768:65536))return null;
    const fd=fs.openSync(o.file,'r');let b;
    try{b=Buffer.alloc(n);let got=0;while(got<n){const k=fs.readSync(fd,b,got,n-got,got);if(!k)return null;got+=k;}}finally{fs.closeSync(fd);}
    let prefix,plan=null;

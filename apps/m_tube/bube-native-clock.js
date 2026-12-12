@@ -9,6 +9,7 @@ function start(o){
  const clock=status.create(o.id);
  let muxedProgress=null,phase='source',decoder=null,audio=null,picture=null,stopped=false,retired=false,why='stopped',snap=null,frameReady=false,firstFrame=false,clockReady=false,lastSeek=0,finish,prepared=false,presented=false,drawFailed=false;
  const cancel=new Promise(r=>{finish=r;});
+ let presentedCandidate=null;const retiredDecoders=[];
  let retryPicture=false,lastVerified=null,lastVerifiedAt=0,userSeek=null,userSeekBase=null,userSeekAt=0;
  let releasePrepare;const prepareGate=new Promise(r=>{releasePrepare=r;});
  const beforePlay=()=>Promise.race([prepareGate,cancel.then(()=>{throw Error('bube-session-stopped');})]);
@@ -24,12 +25,14 @@ function start(o){
  // Metadata may retain the last real sample during a known same-track OAP
  // handoff. This is not audio focus, a synthetic clock or a permission grant.
  function clusterPosition(){const p=position();if(p!==null)return p;if(!clockReady||!audioAllowed()||lastVerified===null)return null;const age=Date.now()-lastVerifiedAt;return age>=0&&(switching()&&age<=20000||owns()&&age<=1500)?lastVerified:null;}
- function seekRelative(delta){if(!displayAllowed()||!clockReady||!owns()||!audio||typeof audio.seekTo!=='function'||!Number.isFinite(delta))return false;const p=position(),d=duration();if(p===null||d===null)return false;const now=Date.now(),base=userSeek!==null&&userSeekBase!==null?userSeekBase:p;const target=Math.max(0,Math.min(Math.max(0,d-.25),base+delta));if(!audio.seekTo(target))return false;userSeek=target;userSeekBase=target;userSeekAt=now;trace('VIDEO','USER_SEEK','INFO');return true;}
+ function seekRelative(delta){if(!displayAllowed()||!clockReady||!owns()||!audio||typeof audio.seekTo!=='function'||!Number.isFinite(delta))return false;const p=position(),d=duration();if(p===null||d===null)return false;const now=Date.now(),base=userSeek!==null&&userSeekBase!==null?userSeekBase:p;const target=Math.max(0,Math.min(Math.max(0,d-.25),base+delta));if(!audio.seekTo(target))return false;if(pictureSwitch)pictureSwitch.cancel();presentedCandidate=null;userSeek=target;userSeekBase=target;userSeekAt=now;trace('VIDEO','USER_SEEK','INFO');return true;}
  function duration(){try{const d=audio&&audio.duration();return Number.isFinite(d)&&d>0?d:null;}catch(e){return null;}}
  function trace(stage,code,level){if(o.log)try{o.log(stage,code,level);}catch(e){}}
  function redraw(){if(o.redraw)try{o.redraw();}catch(e){}}
- function stop(reason){if(stopped)return;position();stopped=true;why=reason||'stopped';frameReady=false;if(picture)picture.close();if(audio)try{audio.stop(why);}catch(e){}finish();redraw();}
- function retire(){if(!owns()||position()===null)return false;if(!retired){retired=true;frameReady=false;if(picture)picture.unpresent();if(o.onPictureRetired)try{o.onPictureRetired();}catch(e){}redraw();}return true;}
+ const pictureSwitch=typeof o.engine.fork==='function'?require('./tubehaus-picture-switch').create({fork:o.engine.fork,allowed:audioAllowed,visible:()=>displayAllowed()&&clockReady&&owns()&&userSeek===null&&!switching(),position,log:o.log,makePicture:d=>ring.create({file:d.file,record:o.record,allowed:displayAllowed,drop:o.drop})}):null;
+ function switchQuality(q){if(!pictureSwitch||!decoder||!frameReady)return Promise.resolve(false);return pictureSwitch.start(decoder.source,q);}
+ function stop(reason){if(stopped)return;position();stopped=true;if(pictureSwitch)pictureSwitch.stop();presentedCandidate=null;why=reason||'stopped';frameReady=false;if(picture)picture.close();if(audio)try{audio.stop(why);}catch(e){}finish();redraw();}
+ function retire(){if(!owns()||position()===null)return false;if(!retired){if(pictureSwitch)pictureSwitch.cancel();presentedCandidate=null;retired=true;frameReady=false;if(picture)picture.unpresent();if(o.onPictureRetired)try{o.onPictureRetired();}catch(e){}redraw();}return true;}
  function restore(){if(!retired||!owns()||o.allowed()!==true)return false;retired=false;frameReady=false;retryPicture=true;phase='video';redraw();return true;}
  function check(){if(!audioAllowed())throw Error('bube-audio-authorization-lost');if(!retired&&!displayAllowed()&&!retire())throw Error('bube-display-revoked');}
  function startAudio(source){
@@ -90,12 +93,16 @@ function start(o){
    }
    while(!stopped){
     check();if(retired){phase='playing';lastGood=Date.now();redraw();await wait(100);continue;}
+    if(presentedCandidate&&pictureSwitch){const j=presentedCandidate;presentedCandidate=null;if(pictureSwitch.candidate()===j&&pictureSwitch.commit(j)){
+     const oldDecoder=decoder,oldPicture=picture;decoder=j.decoder;picture=j.picture;oldPicture.close();retiredDecoders.push(Promise.resolve(oldDecoder.close()).catch(()=>{}));clock.clear();snap=null;waitingFresh=false;recoveryAttempts=0;lastSeek=Date.now();driftSince=0;stableSince=0;trace('VIDEO','TUBEHAUS_PICTURE_SWITCH_COMMITTED','INFO');
+    }}
     const raw=await cmd('status');if(stopped)break;if(decoder.failure&&decoder.failure())throw Error('video-'+decoder.failure());check();
     if(raw.state==='error')throw Error('bube-source-error');
     snap=clock.update(raw);
     const p=position(),d=duration();
     if(userSeek!==null&&!switching()&&p!==null&&d!==null){const target=userSeek;if(Math.abs(p-target)<=1.5||Date.now()-userSeekAt>3500){userSeek=null;userSeekBase=null;resetPicture();await align(p,d,0);await wait(100);continue;}lastGood=Date.now();await wait(100);continue;}
     if(switching()){
+     if(pictureSwitch)pictureSwitch.cancel();presentedCandidate=null;
      // The existing OAP route is replacing its validated file. Pause only the
      // decoder once and leave the last available same-track frame registered.
      if(!switchingVideo){if(['playing','buffering','stalled','resolving'].includes(raw.state))await cmd('pause');switchingVideo=true;trace('VIDEO','BUBE_OAP_HANDOFF_HOLD','INFO');}
@@ -165,11 +172,11 @@ function start(o){
    if(picture)picture.close();
    if(audio)try{await audio.done;}catch(e){}
    if(decoder){try{await decoder.command('stop');}catch(e){}try{await decoder.close();}catch(e){why='bube-release-failed';}}
-   clock.clear();snap=null;redraw();
+   await Promise.all(retiredDecoders);clock.clear();snap=null;redraw();
   }
   return {reason:why,position:lastVerified===null?startAt:lastVerified};
  })();
- return {done,stop,position,clusterPosition,duration,seekRelative,canPrefetch:()=>clockReady&&owns()&&!!(audio&&audio.canPrefetch&&audio.canPrefetch()),phase:()=>phase,transportState:()=>snap?{state:snap.state,cache:snap.cache}:null,progress:()=>{const p=muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null);return snap&&snap.cache?Object.assign({},p||{},{cache:snap.cache}):p;},verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
-  unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
+ return {done,stop,position,clusterPosition,duration,seekRelative,switchQuality,canPrefetch:()=>clockReady&&owns()&&!!(audio&&audio.canPrefetch&&audio.canPrefetch()),phase:()=>phase,transportState:()=>snap?{state:snap.state,cache:snap.cache}:null,progress:()=>{const p=muxedProgress||(audio&&typeof audio.progress==='function'?audio.progress():null);return snap&&snap.cache?Object.assign({},p||{},{cache:snap.cache}):p;},verifyAudioFocus:()=>clockReady&&audioAllowed()&&audio?(audio.verifyAudioFocus?audio.verifyAudioFocus():owns()):false,ownsAudioFocus:()=>clockReady&&owns(),retainAudio:retire,resumeVideo:restore,
+  unpresent:()=>{if(picture)picture.unpresent();},draw:(cv,r)=>{if(!frameReady||!displayAllowed()||!picture)return false;const j=pictureSwitch&&pictureSwitch.candidate();if(j&&j.picture.draw(cv,r)){presentedCandidate=j;return true;}const ok=picture.draw(cv,r);if(ok&&!presented){presented=true;trace('VIDEO','BUBE_FRAME_PRESENTED','INFO');}else if(!ok&&!drawFailed){drawFailed=true;trace('VIDEO','BUBE_FRAME_DRAW_FAILED','ERROR');}return !!ok;}};
 }
 module.exports={start:start};

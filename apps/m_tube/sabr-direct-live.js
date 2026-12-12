@@ -3,7 +3,7 @@
 // URLs generated here can be used by the local decoder. No generic proxy.
 const fs=require('fs'),path=require('path'),os=require('os'),http=require('http'),crypto=require('crypto');
 const reader=require('./sabr-parts'),net=require('./online-audio');
-const sources=new WeakMap(),MAX_VIDEO=256*1024*1024,MAX_AUDIO=64*1024*1024,MAX_WINDOWS=4096,MAX_SEGMENTS=16000;
+const sources=new WeakMap(),MAX_VIDEO=512*1024*1024,MAX_AUDIO=64*1024*1024,MAX_WINDOWS=4096,MAX_SEGMENTS=16000;
 function fail(code){return Object.assign(Error(code),{mediaResponse:true});}
 function inspect(data,init){
  let at=0,types=[];
@@ -15,7 +15,8 @@ function inspect(data,init){
 function create(selection,o){
  const x=selection.source,id=x.sabrVideoId,tracks=x.sabrTracks,sizes=x.sabrSizes||{},duration=x.sabrDuration;
  if(!Number.isSafeInteger(duration)||duration<1||!Number.isSafeInteger(sizes.video)||sizes.video<1||sizes.video>MAX_VIDEO||!Number.isSafeInteger(sizes.audio)||sizes.audio<1||sizes.audio>MAX_AUDIO)throw fail('sabr-size-unavailable');
- const dir=fs.mkdtempSync(path.join(o.root||os.tmpdir(),'mtube-sabr-'));fs.chmodSync(dir,0o700);
+ const root=o.root||os.tmpdir();if(typeof fs.statfsSync==='function'){const st=fs.statfsSync(root);if(st.bavail*st.bsize<sizes.video+2*sizes.audio+512*1024*1024)throw fail('sabr-storage-unavailable');}
+ const dir=fs.mkdtempSync(path.join(root,'mtube-sabr-'));fs.chmodSync(dir,0o700);
  const token='/'+crypto.randomBytes(24).toString('hex'),states=new Map(),sockets=new Set(),responses=new Set();
  let stopped=false,ended=false,problem=null,current=null,server=null,timer=null,windows=0,count=0;
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
@@ -83,7 +84,7 @@ function create(selection,o){
   }catch(e){s.destroy();}})();
  }
  const ready=new Promise((yes,no)=>{
-  server=http.createServer(serve);server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>{});if(!allowed()||sockets.size>5)s.destroy();});server.once('error',no);
+  server=http.createServer(serve);server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));s.on('error',()=>{});if(!allowed()||sockets.size>5)s.destroy();});server.once('error',e=>{stop();no(e);});
   server.listen(0,'127.0.0.1',()=>{if(!allowed()){no(fail('sabr-session-cancelled'));return;}yes('http://127.0.0.1:'+server.address().port+token);});
  });
  const done=pump().catch(e=>{problem=e;for(const s of responses)s.destroy();throw e;});done.catch(()=>{});
@@ -99,7 +100,7 @@ function create(selection,o){
     if(copied>=audio.next){if(ended)throw fail('sabr-audio-incomplete');await wait(50);continue;}
     const n=Math.min(128*1024,audio.next-copied),b=Buffer.alloc(n),input=fs.openSync(audio.file,'r');let got;try{got=fs.readSync(input,b,0,n,copied);}finally{fs.closeSync(input);}if(got!==n)throw fail('sabr-audio-read');
     let at=0;while(at<n){const written=fs.writeSync(fd,b,at,n-at,null);if(written<1)throw fail('sabr-audio-write');at+=written;}copied+=n;if(opt.onProgress)opt.onProgress(progress());
-   }await done;check();return {bytes:copied};
+   }check();if(audio.end<duration*1000)throw fail('sabr-audio-incomplete');return {bytes:copied};
   }finally{fs.closeSync(fd);}})();
   return {promise,progress,cancel(){cancelled=true;}};
  }

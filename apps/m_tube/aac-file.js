@@ -357,7 +357,7 @@ function start(o){
      try{fs.unlinkSync(headFile);}catch(e){}
     }
     const t=await transferTask;request=null;if(!t.ok)throw t.error;
-    if(!allowed())return {reason};duration=await validate();if(o.client==='ffmpeg'&&Number.isFinite(o.sourceDuration)&&Math.abs(duration-o.sourceDuration)>Math.max(1.5,o.sourceDuration*.02))throw Error('audio-duration-mismatch');
+    if(!allowed())return {reason};duration=await validate();if((o.client==='ffmpeg'||typeof o.transferFactory==='function')&&Number.isFinite(o.sourceDuration)&&Math.abs(duration-o.sourceDuration)>Math.max(1.5,o.sourceDuration*.02))throw Error('audio-duration-mismatch');
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }

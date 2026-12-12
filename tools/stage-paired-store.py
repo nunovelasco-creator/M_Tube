@@ -21,7 +21,7 @@ for app in ('m_tube','m_tube_g'):
         continue
     assert tuple(map(int,entry['version'].split('.')))<tuple(map(int,version.split('.'))),'Refuse downgrade'
     shutil.copyfile(p,out/n)
-    entry.update(version=version,title='M_Tube V'+version+(' G' if app=='m_tube_g' else ''),description=('Google account edition; official device authorization and local QR. ' if app=='m_tube_g' else 'Standard edition. ')+'Selectable local direct streaming (experimental), original engine, DKOMBI/HUD controls and Player 1.2.0. Physical validation pending.',artifact=dict(name=n,size=p.stat().st_size,sha256=sha(p),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n))
+    entry.update(version=version,title=('M_Tube V1.7'+('G' if app=='m_tube_g' else '')) if version=='1.7.0' else 'M_Tube V'+version+(' G' if app=='m_tube_g' else ''),description=('Google account edition; official device authorization and local QR. ' if app=='m_tube_g' else 'Standard edition. ')+'Four engine modes, original TubeHaus V12 WEB core (experimental), external HTTPS server and pairing, DKOMBI/HUD controls and Player 1.2.0. Physical validation pending.',artifact=dict(name=n,size=p.stat().st_size,sha256=sha(p),url='https://github.com/nunovelasco-creator/M_Tube/releases/download/catalog/'+n))
 assert all(x['version']==version for x in c['components'] if x['id'] in ('m_tube','m_tube_g'))
 assert [x for x in entries if x['id'] not in ('m_tube','m_tube_g')]==[x for x in c['components'] if x['id'] not in ('m_tube','m_tube_g')]
 (out/'catalog.json').write_text(json.dumps(c,indent=2)+'\n')

@@ -23,7 +23,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
    return rows;
   })};
  }
- uplink.configure(ctx.dataDir);
+ uplink.configure(ctx.dataDir);require('./tubehaus-server-account').configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
  const modes=require('./stream-engine-mode');
  function streamEngine(){try{const p=app.data().prefs;return modes.route(p.streamEngine)+(modes.route(p.streamEngine)==='tubehaus-server'?':'+p.tubehausServer:'');}catch(e){return 'bube';}}

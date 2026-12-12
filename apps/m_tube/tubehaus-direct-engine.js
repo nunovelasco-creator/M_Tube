@@ -52,12 +52,13 @@ function execute(op,args,o){
  return {promise,cancel:()=>{closed=true;if(active)active.cancel();}};
 }
 function rows(result){return Array.from(result&&result.items||[]).filter(v=>v&&v.type==='video'&&ID.test(v.id)&&v.title&&!v.members).slice(0,40).map(v=>({id:v.id,title:String(v.title).slice(0,110),author:String(v.author||'').slice(0,70),authorId:v.channelId||'',seconds:Number(v.lengthSec)||0,provider:'tubehaus'}));}
-function select(v,id,kind,quality){
+function select(v,id,kind,quality,maxQuality){
+ const requested=Math.min(720,resolver.qualityLimit(quality)),ceiling=Math.min(720,resolver.qualityLimit(maxQuality===undefined?quality:maxQuality));
  if(!v||v.id!==id||v.live||!Number.isFinite(v.lengthSec)||v.lengthSec<=0)throw fail('tubehaus-metadata-unavailable');
  const formats=[];
  for(const f of Array.from(v.video||[]).concat(Array.from(v.audio||[]))){
   if(!f||!f.url)continue;let url;try{url=resolver.streamURL(f.url);}catch(e){continue;}
-  const a=f.mime==='audio/mp4'&&/^mp4a\.40\.(2|5|29)$/.test(f.codecs),p=f.mime==='video/mp4'&&/^avc1\.[0-9a-f]+$/i.test(f.codecs)&&f.height>=90&&f.height<=Math.min(720,resolver.qualityLimit(quality))&&f.fps<=30;
+  const a=f.mime==='audio/mp4'&&/^mp4a\.40\.(2|5|29)$/.test(f.codecs),p=f.mime==='video/mp4'&&/^avc1\.[0-9a-f]+$/i.test(f.codecs)&&f.height>=90&&f.height<=ceiling&&f.fps<=30;
   if(!a&&!p)continue;
   const bytes=Number(f.contentLength);if(a&&(!Number.isSafeInteger(bytes)||bytes<=0||bytes>require('./audio-spool').MAX_BYTES))continue;
   formats.push({url,protocol:'https',ext:a?'m4a':'mp4',vcodec:a?'none':f.codecs,acodec:a?f.codecs:'none',height:f.height,width:f.width,fps:f.fps||30,filesize:bytes>0?bytes:undefined,abr:a?f.bitrate/1000:undefined,tbr:f.bitrate/1000});
@@ -65,11 +66,12 @@ function select(v,id,kind,quality){
  const audios=formats.filter(f=>f.ext==='m4a').sort((a,b)=>b.abr-a.abr),videos=formats.filter(f=>f.ext==='mp4').sort((a,b)=>b.height-a.height||b.tbr-a.tbr);
  if(!audios.length||kind==='av'&&!videos.length)throw fail('tubehaus-format-unavailable');
  if(kind==='audio')return resolver.shape({id,duration:v.lengthSec,formats:[audios[0]]},id,kind,quality);
- const shape=f=>resolver.shape({id,duration:v.lengthSec,formats:[f,audios[0]]},id,'av',quality);
- const primary=shape(videos[0]),variants=[];
+ const shape=f=>resolver.shape({id,duration:v.lengthSec,formats:[f,audios[0]]},id,'av',ceiling);
+ const preferred=videos.find(f=>f.height<=requested)||videos[videos.length-1];
+ const primary=shape(preferred),variants=[];
  for(const h of [360,480,720]){const f=videos.find(x=>x.height===h);if(f)variants.push(shape(f));}
  return Object.assign(primary,{variants});
 }
-function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>select(v,id,kind,o.quality))};}
+function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>select(v,id,kind,o.quality,o.maxQuality))};}
 function search(q,o){const h=execute('search',[String(q).slice(0,120)],o);return {cancel:h.cancel,promise:h.promise.then(rows)};}
 module.exports={start,search,select,execute};

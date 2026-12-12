@@ -75,7 +75,7 @@ function createScreen(o){
   if(k==='videoCacheFrames')return v+' frames · '+(pt()?'próxima faixa':'next track');
   if(k==='tubehausMaxQuality'&&Number(v)>720)return v+'p · '+(pt()?'limite atual 720p':'current cap 720p');
   if(k==='tubehausMaxQuality'||k==='tubehausStartupQuality')return v==='auto'?(k==='tubehausMaxQuality'?(pt()?'Máxima compatível':'Highest compatible'):(pt()?'Automática':'Automatic')):v+'p';
-  if(k==='sabrStartupSeconds')return v+' s';if(k==='sabrDiskMB')return v+' MiB';if(k==='tubehausCodec')return v==='h264'?'H.264':(pt()?'Automático (H.264)':'Auto (H.264)');
+  if(k==='sabrStartupSeconds')return v+' s';if(k==='sabrDiskMB')return v+' MiB';if(k==='tubehausCodec')return ({h264:'H.264',vp9:'VP9',av1:'AV1'})[v]||(pt()?'Automático':'Auto');
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaWidth'||k==='hudMediaHeight')return v==='auto'?(pt()?'Herdado ('+prefs.hudMediaSize+')':'Inherited ('+prefs.hudMediaSize+')'):v;
   if(k==='hudMediaText')return ({normal:pt()?'Normal':'Normal',large:pt()?'Grande':'Large',extra:pt()?'Muito grande':'Extra large'})[v]||v;

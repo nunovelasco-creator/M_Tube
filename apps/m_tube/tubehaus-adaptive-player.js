@@ -30,7 +30,7 @@ function start(o){
   const p=position(),d=call('duration'),transport=call('transportState');
   if(!transport)return;
   const next=abr.observe({position:p,duration:d,focus:call('ownsAudioFocus')===true,visible:true,seeking:now()-seekAt<10000,state:transport.state,cache:transport.cache},now());
-  if(next!==null){target=next;phase='recovering';trace('TUBEHAUS_BUFFER_QUALITY_DOWN_'+next);active.stop('tubehaus-quality-switch');redraw();}
+  if(next!==null){const h=active;if(typeof h.switchQuality!=='function')return;target=next;trace('TUBEHAUS_PICTURE_PREPARE_'+next);Promise.resolve().then(()=>h.switchQuality(next)).then(ok=>{if(active!==h||closed)return;if(ok){abr.commit(next,now());trace('TUBEHAUS_PICTURE_SWITCH_'+next);}else{abr.commit(abr.quality(),now());trace('TUBEHAUS_PICTURE_SWITCH_DEFERRED');}target=null;redraw();},()=>{if(active===h&&!closed){abr.commit(abr.quality(),now());target=null;redraw();}});}
  }
  const done=(async()=>{
   try{
@@ -52,9 +52,9 @@ function start(o){
   }catch(e){return {reason:closed?why:'tubehaus-player-error',position:last};}
   finally{clearInterval(timer);timer=null;active=null;redraw();}
  })();
- return {done,stop,position,duration:()=>call('duration'),clusterPosition:()=>call('clusterPosition'),phase:()=>target!==null?'recovering':call('phase')||phase,
+ return {done,stop,position,duration:()=>call('duration'),clusterPosition:()=>call('clusterPosition'),phase:()=>call('phase')||phase,
  progress:()=>Object.assign({},call('progress')||{},{quality:abr.quality(),engine:'tubehaus'}),ownsAudioFocus:()=>call('ownsAudioFocus')===true,verifyAudioFocus:()=>call('verifyAudioFocus')||false,canPrefetch:()=>call('canPrefetch')===true,
- seekRelative:d=>{if(!visible()||target!==null)return false;const ok=call('seekRelative',d)===true;if(ok)seekAt=now();return ok;},
+ seekRelative:d=>{if(!visible())return false;const ok=call('seekRelative',d)===true;if(ok)seekAt=now();return ok;},
  retainAudio:()=>{const ok=call('retainAudio')===true;if(ok)retired=true;return ok;},resumeVideo:()=>{const old=retired;retired=false;const ok=call('resumeVideo')===true;if(!ok)retired=old;return ok;},
  unpresent:()=>call('unpresent'),draw:(cv,r)=>visible()&&call('draw',cv,r)===true};
 }

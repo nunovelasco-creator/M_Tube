@@ -18,7 +18,8 @@ function create(selection,o){
  const root=o.root||os.tmpdir();if(typeof fs.statfsSync==='function'){const st=fs.statfsSync(root);if(st.bavail*st.bsize<sizes.video+2*sizes.audio+512*1024*1024)throw fail('sabr-storage-unavailable');}
  const dir=fs.mkdtempSync(path.join(root,'mtube-sabr-'));fs.chmodSync(dir,0o700);require('./sabr-cache').mark(dir);
  const token='/'+crypto.randomBytes(24).toString('hex'),states=new Map(),sockets=new Set(),responses=new Set();
- let stopped=false,ended=false,problem=null,current=null,server=null,timer=null,windows=0,count=0;const startedAt=Date.now();
+ let stopped=false,ended=false,problem=null,current=null,server=null,timer=null,windows=0,count=0;const startedAt=Date.now();let warming=o.prefetch===true;
+ const warmSeconds=[2,3,4,8].includes(o.startupSeconds)?o.startupSeconds:4;
  const allowed=()=>{try{return !stopped&&o.allowed()===true;}catch(e){return false;}};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const [kind,itag] of [['audio',tracks.audio],['video',tracks.video]]){
@@ -58,7 +59,8 @@ function create(selection,o){
  async function pump(){
   await receive(selection.body);
   while(allowed()){
-   const body=selection.continuation(ranges());if(body===null)break;
+   while(warming&&allowed()&&((audio.end>=warmSeconds*1000&&video.end>=warmSeconds*1000)||audio.next+video.next>=8*1024*1024))await wait(100);
+   check();const body=selection.continuation(ranges());if(body===null)break;
    await receive(body);
   }
   check();if(audio.next!==audio.total||video.next!==video.total||audio.end<duration*1000||video.end<duration*1000)throw fail('sabr-incomplete-media');
@@ -104,17 +106,18 @@ function create(selection,o){
   }finally{fs.closeSync(fd);}})();
   return {promise,progress,cancel(){cancelled=true;}};
  }
- return {ready,done,stop,transfer,failure:()=>problem?'sabr-transfer-failed':null,progress:()=>({windows,receivedAudio:audio.next,receivedVideo:video.next,seconds:Math.min(audio.end,video.end)/1000})};
+ return {ready,done,stop,transfer,resume(){warming=false;},failure:()=>problem?'sabr-transfer-failed':null,progress:()=>({windows,receivedAudio:audio.next,receivedVideo:video.next,seconds:Math.min(audio.end,video.end)/1000})};
 }
 function start(id,kind,o){
  if(!/^[A-Za-z0-9_-]{11}$/.test(id)||!['audio','av'].includes(kind))throw fail('sabr-invalid-id');
- let cancelled=false,session=null;const allowed=()=>!cancelled&&o.allowed()===true;
+ let cancelled=false,session=null,permit=o.allowed,warm=o.prefetch===true,reserved=false,claimed=false;
+ const allowed=()=>!cancelled&&permit()===true;
  const metadata=require('./tubehaus-direct-engine').execute('sabr',[id],Object.assign({},o,{allowed}));
  const promise=(async()=>{try{
   const selection=await metadata.promise;if(!allowed())throw fail('sabr-session-cancelled');
   session=create(selection,Object.assign({},o,{allowed}));const url=await session.ready;if(!allowed())throw fail('sabr-session-cancelled');
   const x=selection.source,source={id,duration:x.sabrDuration,height:x.height,width:x.width,fps:x.fps,bytes:x.sabrSizes.audio,container:'mp4',codec:x.codec,sabrLive:true,sabrStartupSeconds:[2,3,4,8].includes(o.startupSeconds)?o.startupSeconds:4};
-  sources.set(source,{session,url});return source;
+  sources.set(source,{session,url,reserve(){if(!warm||reserved||claimed||!allowed()||session.failure()||session.progress().seconds<=0)return false;reserved=true;const expiry=Date.now()+10000;permit=()=>Date.now()<expiry;return true;},claim(next){if(!warm)return true;if(claimed)return allowed();if(!reserved||!allowed()||typeof next!=='function'||next()!==true)return false;permit=next;claimed=true;warm=false;session.resume();return true;}});return source;
  }catch(e){if(session)session.stop();throw e;}})();
  return {promise,cancel(){cancelled=true;metadata.cancel();if(session)session.stop();}};
 }

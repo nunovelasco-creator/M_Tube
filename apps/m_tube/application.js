@@ -80,7 +80,7 @@ function createApplication(o){
    results=(Array.isArray(rows)?rows:[]).slice(0,100).filter(v=>v&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(v.id)&&v.title);searchState='ready';searchRequest=null;log('SEARCH','RESULTS_'+results.length,'INFO');change();return true;
   }catch(e){if(!closed&&token===searchEpoch){searchState='error';error='search-unavailable';searchRequest=null;log('SEARCH','UNAVAILABLE','ERROR');change();}return false;}
  }
- function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&k==='historyOff'&&v==='on'){recent.clear();query='';change();}if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
+ function setPreference(k,v){const ok=prefs.set(k,v);if(ok&&k==='streamEngine'&&o.cancelPrepared)o.cancelPrepared();if(ok&&k==='historyOff'&&v==='on'){recent.clear();query='';change();}if(ok&&k==='backgroundStyle'&&prefs.get('theme')!=='carbon')prefs.set('theme','carbon');return ok;}
  async function inspectAudio(){
   if(closed||routeBusy||typeof o.inspectAudio!=='function')return false;
   routeBusy=true;const token=++routeEpoch;log('AUDIO_ROUTE','ROUTE_SCAN_START','INFO');
@@ -89,6 +89,15 @@ function createApplication(o){
   finally{if(token===routeEpoch)routeBusy=false;}
  }
  function option(k){
+  if(k==='tubehausServer'){
+   if(closed||!visible||spelling||typeof o.spell!=='function')return false;
+   const token={};spelling=token;
+   return Promise.resolve(o.spell('Servidor HTTPS')).then(v=>{if(closed||!visible||spelling!==token||typeof v!=='string')return false;const value=v.trim().replace(/\/$/,'');if(!prefs.set('tubehausServer',value)){error='tubehaus-server-address-invalid';change();return false;}if(o.cancelPrepared)o.cancelPrepared();error=null;change();return true;},()=>false).then(v=>{if(spelling===token)spelling=false;return v;},()=>{if(spelling===token)spelling=false;return false;});
+  }
+  if(k==='tubehausServerTest'){
+   const server=prefs.get('tubehausServer');let h;try{h=require('./tubehaus-external').health({server,allowed:()=>!closed&&visible&&prefs.get('tubehausServer')===server});}catch(e){error='tubehaus-server-not-configured';change();return false;}
+   return h.promise.then(()=>{error=null;diagnostic='TubeHaus: ligação OK';change();return true;},()=>{error='tubehaus-server-unavailable';change();return false;});
+  }
   if(k==='googleStatus')return true;
   if(k==='googleSignIn'||k==='googleSignOut'){if(closed||!visible||!o.googleAccount)return false;return k==='googleSignIn'?o.googleAccount.start():o.googleAccount.signOut();}
   if(k==='mguDiagnostics'&&typeof o.diagnostics==='function'&&!closed){const token=++diagnosticEpoch;diagnostic=prefs.get('language')==='pt-PT'?'A verificar':'Checking';change();

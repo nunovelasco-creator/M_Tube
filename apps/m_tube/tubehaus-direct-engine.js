@@ -36,7 +36,7 @@ function execute(op,args,o){
      if(q.url.indexOf('/player?')>=0){
       const v=data.videoDetails||{},d=data.streamingData||{};
       if(!data.playabilityStatus||data.playabilityStatus.status!=='OK'||v.videoId!==args[0]||v.isPrivate===true||v.isLiveContent===true||v.isLive===true||v.isUpcoming===true||d.drmFamilies||d.licenseInfos)throw fail('tubehaus-playback-denied');
-      if(op==='sabr')return require('./sabr-network').selectPlayer(data,args[0],o.quality);
+      if(op==='sabr')return require('./sabr-network').selectPlayer(data,args[0],o.quality,o.audioQuality);
       for(const k of ['adaptiveFormats','formats'])if(Array.isArray(d[k]))d[k]=d[k].filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm);
      }
      reply={status:200,body:JSON.stringify(data)};
@@ -67,7 +67,7 @@ function select(v,id,kind,quality,maxQuality){
  if(!audios.length||kind==='av'&&!videos.length)throw fail('tubehaus-format-unavailable');
  if(kind==='audio')return resolver.shape({id,duration:v.lengthSec,formats:[audios[0]]},id,kind,quality);
  const shape=f=>resolver.shape({id,duration:v.lengthSec,formats:[f,audios[0]]},id,'av',ceiling);
- const preferred=videos.find(f=>f.height<=requested)||videos[videos.length-1];
+ const preferred=videos.find(f=>f.height<=requested);if(!preferred)throw fail('tubehaus-format-unavailable');
  const primary=shape(preferred),variants=[];
  for(const h of [360,480,720]){const f=videos.find(x=>x.height===h);if(f)variants.push(shape(f));}
  return Object.assign(primary,{variants});

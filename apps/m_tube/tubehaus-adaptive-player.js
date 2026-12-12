@@ -6,13 +6,15 @@ const LEVELS=[360,480,720],RETRY=/^(?:video-|audio-)?media-(?:network-interrupte
 function cap(q){return Number(q)===360?360:Number(q)===480?480:720;}
 function lower(q){return LEVELS[Math.max(0,LEVELS.indexOf(cap(q))-1)];}
 function policy(q){
- let level=cap(q),lowAt=null,lastSwitch=-Infinity;
+ const ceiling=cap(q);let level=ceiling,lowAt=null,highAt=null,lastSwitch=-Infinity;
  return {quality:()=>level,observe(s,now){
-  if(!s||!Number.isFinite(s.position)||!Number.isFinite(s.duration)||s.duration-s.position<12||!s.focus||!s.visible||s.seeking||!s.cache||!Number.isFinite(s.cache.loaded)||!Number.isFinite(s.cache.capacity)||s.cache.capacity<=0||!['buffering','stalled'].includes(s.state)||s.cache.loaded/s.cache.capacity>.2){lowAt=null;return null;}
-  if(lowAt===null)lowAt=now;
-  if(now-lowAt<8000||now-lastSwitch<30000||level===360)return null;
-  return lower(level);
- },commit(q,now){level=cap(q);lowAt=null;lastSwitch=now;}};
+  if(!s||!Number.isFinite(s.position)||!Number.isFinite(s.duration)||s.duration-s.position<12||!s.focus||!s.visible||s.seeking||!s.cache||!Number.isFinite(s.cache.loaded)||!Number.isFinite(s.cache.capacity)||s.cache.capacity<=0){lowAt=highAt=null;return null;}
+  const ratio=s.cache.loaded/s.cache.capacity;
+  if(['buffering','stalled'].includes(s.state)&&ratio<=.2){highAt=null;if(lowAt===null)lowAt=now;if(now-lowAt>=8000&&now-lastSwitch>=30000&&level>360)return lower(level);return null;}
+  lowAt=null;
+  if(s.state==='playing'&&ratio>=.85&&level<ceiling&&s.duration-s.position>=30){if(highAt===null)highAt=now;if(now-highAt>=45000&&now-lastSwitch>=60000)return LEVELS[LEVELS.indexOf(level)+1];}else highAt=null;
+  return null;
+ },commit(q,now){level=Math.min(ceiling,cap(q));lowAt=highAt=null;lastSwitch=now;}};
 }
 function start(o){
  const spec=o.spec,engine=o.engine,launch=o.startNative||native.start,now=o.now||Date.now;

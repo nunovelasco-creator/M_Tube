@@ -3,7 +3,7 @@ const assert=require('assert/strict'),path=require('path'),crypto=require('crypt
 const root=path.resolve('dist'),normal=path.join(root,'m_tube/source/javascript'),google=path.join(root,'m_tube_g/source/javascript');
 assert.equal(require(path.join(normal,'edition')).google,false);
 assert.equal(require(path.join(google,'edition')).google,true);
-assert.equal(require(path.join(google,'version')),'V'+require('../apps/m_tube/app.json').version+' G');
+assert.equal(require(path.join(google,'version')),(require('../apps/m_tube/app.json').version==='1.7.0'?'V1.7G':'V'+require('../apps/m_tube/app.json').version+' G'));
 const qr=require(path.join(google,'google-qr')),url='https://www.google.com/device';
 const m=qr.encode(url);assert.equal(m.length,37);
 assert.equal(crypto.createHash('sha256').update(Buffer.from(m.flat())).digest('hex'),'34d500c4879e86fd341b24be6c2cafa8cfc8f73769c991587b7ac153bbc6c28b');

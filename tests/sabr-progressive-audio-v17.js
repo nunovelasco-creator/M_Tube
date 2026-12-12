@@ -22,7 +22,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    };
    const h=aac.start({root,bytes:data.length,sourceDuration:45,progressive:true,transferFactory,allowed:()=>true,ffmpeg:'ffmpeg',beforePlay:async()=>{before++;},log:c=>logs.push(c),open:o=>{
     const info=aac.infoFile(o.file);assert(o.audioOnly(o.file));opened.push({file:o.file,seconds:info.seconds,complete});
-    let pos=o.position||0;
+    let pos=o.position||2;
     return {done:new Promise(r=>{stopNative=r;}),stop:r=>stopNative({reason:r}),position:()=>pos,ownsAudioFocus:()=>true,replaceFile:async n=>{assert(n.audioOnly(n.file));replacements.push({file:n.file,seconds:aac.infoFile(n.file).seconds});pos=n.position;return true;}};
    }});
    try{

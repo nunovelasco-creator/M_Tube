@@ -13,6 +13,6 @@ function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw 
  media.configure(new URL(o.server).origin);
  const formats=(Array.isArray(d.adaptiveFormats)?d.adaptiveFormats:[]).filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm).map(f=>{const type=String(f.type||f.mimeType||'');const mime=type.split(';')[0],codec=/codecs="([^"]+)"/.exec(type),height=Number(f.height)||Number(String(f.resolution||'').replace(/p.*$/,''))||0;let url=f.url;let isSabr=false;try{isSabr=new URL(url,o.server).pathname==='/companion/sabr';if(isSabr!==!!o.sabrTransport)return null;url=media.register(url,new URL(o.server).origin,{id,itag:f.itag});}catch(e){if(isSabr||o.sabrTransport)return null;}return {url,mime,codecs:codec?codec[1]:String(f.encoding||''),width:Number(f.width)||0,height,fps:Number(f.fps)||30,bitrate:Number(f.bitrate)||0,contentLength:Number(f.clen||f.contentLength)||0};}).filter(Boolean);
  // Only clear direct URLs and exact registered companion URLs are admitted.
- return direct.select({id,lengthSec:Number(d.lengthSeconds),video:formats.filter(f=>f.mime==='video/mp4'),audio:formats.filter(f=>f.mime==='audio/mp4')},id,kind,o.quality);
+ return direct.select({id,lengthSec:Number(d.lengthSeconds),video:formats.filter(f=>f.mime==='video/mp4'),audio:formats.filter(f=>f.mime==='audio/mp4')},id,kind,o.quality,o.maxQuality);
  });}
 module.exports={validOrigin,health,search,start};

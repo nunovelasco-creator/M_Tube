@@ -113,7 +113,7 @@ function start(id,kind,o){
  const promise=(async()=>{try{
   const selection=await metadata.promise;if(!allowed())throw fail('sabr-session-cancelled');
   session=create(selection,Object.assign({},o,{allowed}));const url=await session.ready;if(!allowed())throw fail('sabr-session-cancelled');
-  const x=selection.source,source={id,duration:x.sabrDuration,height:x.height,width:x.width,fps:x.fps,bytes:x.sabrSizes.audio,container:'mp4',codec:'h264',sabrLive:true,sabrStartupSeconds:[2,3,4,8].includes(o.startupSeconds)?o.startupSeconds:4};
+  const x=selection.source,source={id,duration:x.sabrDuration,height:x.height,width:x.width,fps:x.fps,bytes:x.sabrSizes.audio,container:'mp4',codec:x.codec,sabrLive:true,sabrStartupSeconds:[2,3,4,8].includes(o.startupSeconds)?o.startupSeconds:4};
   sources.set(source,{session,url});return source;
  }catch(e){if(session)session.stop();throw e;}})();
  return {promise,cancel(){cancelled=true;metadata.cancel();if(session)session.stop();}};

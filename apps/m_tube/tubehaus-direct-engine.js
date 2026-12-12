@@ -12,10 +12,11 @@ function execute(op,args,o){
  const gl=/^[A-Z]{2}$/.test(o.region||'')?o.region:hl==='pt-PT'?'PT':'US';
  let closed=false,active=null;
  const allowed=()=>!closed&&o.allowed()===true;
- c.ENV={hl,gl};let task;
- // No stream() identity retries or solver; player() uses the engine's original WEB profile.
+ c.ENV={hl,gl,players:[c.WEB]};let task;
+ // Call the original stream orchestration for the permitted WEB path.
+ // The host aborts on refusals and never services alternate identities or a solver.
  if(op==='search')task=c.OPS.search(args[0],null);
- else if(op==='player')task=c.player(args[0],c.WEB);
+ else if(op==='stream')task=c.stream(args[0]);
  else throw fail('tubehaus-operation-unavailable');
  const promise=(async()=>{
   let settled=false,value,error;Promise.resolve(task).then(v=>{settled=true;value=v;},e=>{settled=true;error=e;});
@@ -62,8 +63,12 @@ function select(v,id,kind,quality){
  }
  const audios=formats.filter(f=>f.ext==='m4a').sort((a,b)=>b.abr-a.abr),videos=formats.filter(f=>f.ext==='mp4').sort((a,b)=>b.height-a.height||b.tbr-a.tbr);
  if(!audios.length||kind==='av'&&!videos.length)throw fail('tubehaus-format-unavailable');
- return resolver.shape({id,duration:v.lengthSec,formats:kind==='audio'?[audios[0]]:[videos[0],audios[0]]},id,kind,quality);
+ if(kind==='audio')return resolver.shape({id,duration:v.lengthSec,formats:[audios[0]]},id,kind,quality);
+ const shape=f=>resolver.shape({id,duration:v.lengthSec,formats:[f,audios[0]]},id,'av',quality);
+ const primary=shape(videos[0]),variants=[];
+ for(const h of [360,480,720]){const f=videos.find(x=>x.height===h);if(f)variants.push(shape(f));}
+ return Object.assign(primary,{variants});
 }
-function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('player',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>select(v,id,kind,o.quality))};}
+function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>select(v,id,kind,o.quality))};}
 function search(q,o){const h=execute('search',[String(q).slice(0,120)],o);return {cancel:h.cancel,promise:h.promise.then(rows)};}
 module.exports={start,search,select,execute};

@@ -1,7 +1,7 @@
 name: M_Tube standard + Google — paired qualification and release
 on:
   push:
-    branches: ['candidate/standard-*']
+    branches: ['candidate/standard-*', 'candidate/tubehaus-direct-originals']
   workflow_dispatch:
     inputs:
       publish:
@@ -53,6 +53,7 @@ jobs:
           node tests/video-focus-loss.js
           node tests/track-controls-v153.js
           node tests/google-edition-v16g.js
+          node tests/local-direct-originals.js
           python3 tools/verify-paired-editions.py
       - name: Stage matched packages
         env:

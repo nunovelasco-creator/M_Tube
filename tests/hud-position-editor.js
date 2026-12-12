@@ -13,7 +13,7 @@ const app=req('application').createApplication({dir,capabilities:{clusterMedia:t
 const cv={own:true,fillRect(){},roundRect(){},line(){},quad(){},text(){}};
 function press(id){app.draw(cv);assert(app.activate(id),id);}
 (async()=>{try{
- press('rail-settings');press('settings-clusterMedia');press('settings-next');press('settings-next');
+ press('rail-settings');press('settings-hudSettings');press('settings-next');
  assert(app.setPreference('hudMediaWidth','20%'));press('hud-position-open');
  const targets=app.draw(cv),t=targets.find(q=>q.id==='hud-position-canvas');assert(t&&projected);
  const v=e.viewport(t),before={...projected},x=v.x+(before.x+before.w/2)*v.k,y=v.y+(before.y+before.h/2)*v.k,old=fs.readFileSync(file,'utf8');

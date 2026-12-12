@@ -218,7 +218,7 @@ function start(o){
     tagFile(file,stagedTags,o.nativeMetadata);
     fs.chmodSync(dir,0o711);fs.chmodSync(file,0o644);
    }else{
-    request=(o.client==='ffmpeg'?require('./bube-ffmpeg-audio'):spool).start({ffmpeg:o.ffmpeg,url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,client:o.client,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
+    request=(typeof o.transferFactory==='function'?o.transferFactory:(o.client==='ffmpeg'?require('./bube-ffmpeg-audio'):spool).start)({ffmpeg:o.ffmpeg,url:o.url,file:file,bytes:o.bytes,allowed:allowed,transport:o.transport,client:o.client,userAgent:o.userAgent,log:o.log,onProgress:p=>update(handoff?'switching':handle?stage:'transfer',p)});
     let transferResult=null;
     transferTask=request.promise.then(v=>(transferResult={ok:true,value:v}),e=>(transferResult={ok:false,error:e}));
     // The same validated prefix can serve a resume only once it contains

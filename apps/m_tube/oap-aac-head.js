@@ -47,7 +47,8 @@ function build(o){
   let keep=false;
   try{
    if(!allowed())return null;
-   const n=Math.min(CAP,Math.floor(o.committed));if(!Number.isSafeInteger(n)||n<65536)return null;
+   const minimum=o.minSeconds===4?4:8;
+   const n=Math.min(CAP,Math.floor(o.committed));if(!Number.isSafeInteger(n)||n<(minimum===4?32768:65536))return null;
    const fd=fs.openSync(o.file,'r');let b;
    try{b=Buffer.alloc(n);let got=0;while(got<n){const k=fs.readSync(fd,b,got,n-got,got);if(!k)return null;got+=k;}}finally{fs.closeSync(fd);}
    let prefix,plan=null;
@@ -72,7 +73,7 @@ function build(o){
     proc=cp.execFile(o.ffmpeg,['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','file','-enable_drefs','0','-use_absolute_path','0','-f','mov','-i',snapshot,'-map','0:a:0','-vn','-sn','-dn',...(plan?['-t',plan.seconds.toFixed(3)]:[]),'-c:a','copy','-map_metadata','-1','-movflags','+faststart','-fs',String(CAP),'-f','mp4',o.output],{timeout:8000,maxBuffer:64000,killSignal:'SIGKILL'},e=>{proc=null;e?reject(Error('audio-head-remux')):resolve();});
    });
    if(!allowed()||fs.statSync(o.output).size>=CAP)return null;
-   const info=o.validate(o.output);if(!(info.seconds>=8)||plan&&info.seconds>plan.seconds+.1)return null;
+   const info=o.validate(o.output);if(!(info.seconds>=minimum)||plan&&info.seconds>plan.seconds+.1)return null;
    info.prefixFormat=plan?'MP4':'FMP4';
    keep=true;return info;
   }finally{try{fs.unlinkSync(snapshot);}catch(e){}if(!keep)try{fs.unlinkSync(o.output);}catch(e){}}

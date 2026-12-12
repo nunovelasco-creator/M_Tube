@@ -22,14 +22,15 @@ function create(o){
 // A transport adapter must supply actual authorized segments, and a decoder
 // must explicitly accept them. Fixture-only until such a port is qualified.
 function pump(o){
- const q=create(o),allowed=()=>!closed&&o.allowed()===true;let closed=false,current=null;
+ const q=create(o),allowed=()=>!closed&&o.allowed()===true;let closed=false,current=null,eof=false;
  const done=(async()=>{try{
   while(allowed()){
    const p=o.position();q.advance(p);
    for(const id of o.tracks){while(allowed()&&o.canAccept(id)){const s=q.take(id);if(!s)break;await o.deliver(id,s);}}
+   if(eof){if(q.stats().bytes===0)return {reason:'ended'};await o.wait(100);continue;}
    if(q.stats().seconds>=15||q.stats().bytes>=24*1024*1024){await o.wait(100);continue;}
    current=o.receive(q.stats().ranges);const window=await current.promise;current=null;
-   if(!allowed())break;if(window===null)return {reason:'ended'};if(!Array.isArray(window)||!window.length)throw Error('sabr-empty-window');
+   if(!allowed())break;if(window===null){eof=true;continue;}if(!Array.isArray(window)||!window.length)throw Error('sabr-empty-window');
    for(const s of window){if(!allowed())break;q.push(s);}
   }
   return {reason:'stopped'};

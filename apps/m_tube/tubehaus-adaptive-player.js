@@ -5,8 +5,8 @@ const native=require('./bube-native-clock');
 const LEVELS=[360,480,720],RETRY=/^(?:video-|audio-)?media-(?:network-interrupted|http-(?:408|500|502|503|504))$/;
 function cap(q){return Number(q)===360?360:Number(q)===480?480:720;}
 function lower(q){return LEVELS[Math.max(0,LEVELS.indexOf(cap(q))-1)];}
-function policy(q){
- const ceiling=cap(q);let level=ceiling,lowAt=null,highAt=null,lastSwitch=-Infinity;
+function policy(q,initial){
+ const ceiling=cap(q);let level=initial?Math.min(ceiling,cap(initial)):ceiling,lowAt=null,highAt=null,lastSwitch=-Infinity;
  return {quality:()=>level,observe(s,now){
   if(!s||!Number.isFinite(s.position)||!Number.isFinite(s.duration)||s.duration-s.position<12||!s.focus||!s.visible||s.seeking||!s.cache||!Number.isFinite(s.cache.loaded)||!Number.isFinite(s.cache.capacity)||s.cache.capacity<=0){lowAt=highAt=null;return null;}
   const ratio=s.cache.loaded/s.cache.capacity;
@@ -19,7 +19,8 @@ function policy(q){
 function start(o){
  const spec=o.spec,engine=o.engine,launch=o.startNative||native.start,now=o.now||Date.now;
  if(!spec||!engine||engine.audioMode!=='oap-file'||!spec.allowed()||!spec.audioAllowed())throw Error('tubehaus-player-unavailable');
- const abr=policy(spec.quality),schedule=o.schedule||setInterval,unschedule=o.unschedule||clearInterval;
+ const prefs=engine.preferences||{},ceiling=prefs.tubehausMaxQuality&&prefs.tubehausMaxQuality!=='auto'?Math.min(cap(spec.quality),cap(prefs.tubehausMaxQuality)):cap(spec.quality),initial=prefs.tubehausStartupQuality&&prefs.tubehausStartupQuality!=='auto'?Number(prefs.tubehausStartupQuality):ceiling;
+ const abr=policy(ceiling,initial),schedule=o.schedule||setInterval,unschedule=o.unschedule||clearInterval;
  let active=null,closed=false,why='stopped',phase='source',last=Number.isFinite(spec.position)?spec.position:0,retired=false,target=null,timer=null,seekAt=-Infinity,attempts=0;
  const audioAllowed=()=>!closed&&spec.audioAllowed()===true,visible=()=>audioAllowed()&&!retired&&spec.allowed()===true;
  const trace=(code,level)=>{if(spec.log)try{spec.log('TUBEHAUS_PLAYER',code,level||'INFO');}catch(e){}};
@@ -28,7 +29,7 @@ function start(o){
  function stop(reason){if(closed)return;closed=true;why=reason||'stopped';unschedule(timer);if(active)active.stop(why);redraw();}
  function position(){const p=call('position');if(Number.isFinite(p)&&p>=0)last=p;return p;}
  function monitor(){
-  if(!active||!visible()||target!==null||attempts>=2)return;
+  if(!active||!visible()||target!==null||attempts>=2||prefs.tubehausAdaptive==='off')return;
   const p=position(),d=call('duration'),transport=call('transportState');
   if(!transport)return;
   const next=abr.observe({position:p,duration:d,focus:call('ownsAudioFocus')===true,visible:true,seeking:now()-seekAt<10000,state:transport.state,cache:transport.cache},now());
@@ -47,7 +48,7 @@ function start(o){
     if(closed)return {reason:why,position:last};
     if(target!==null&&r&&r.reason==='tubehaus-quality-switch'&&visible()&&attempts<2){abr.commit(target,now());target=null;attempts++;continue;}
     target=null;
-    if(r&&RETRY.test(String(r.reason||''))&&visible()&&attempts<2){attempts++;abr.commit(lower(q),now());phase='recovering';trace('TUBEHAUS_NETWORK_RECOVERY_'+abr.quality());redraw();continue;}
+    if(r&&RETRY.test(String(r.reason||''))&&visible()&&attempts<2){attempts++;abr.commit(prefs.tubehausAdaptive==='off'?q:lower(q),now());phase='recovering';trace('TUBEHAUS_NETWORK_RECOVERY_'+abr.quality());redraw();continue;}
     return r||{reason:'tubehaus-player-error',position:last};
    }
    return {reason:why,position:last};

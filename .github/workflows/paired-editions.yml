@@ -66,6 +66,7 @@ jobs:
           node tests/local-direct-originals.js
           node tests/video-timeline-v17.js
           node tests/tubehaus-engines-v17.js
+          node tests/tubehaus-codecs-v17.js
           node tests/tubehaus-adaptive-player-v17.js
           node tests/tubehaus-picture-switch-v17.js
           node tests/sabr-continuation-request.js

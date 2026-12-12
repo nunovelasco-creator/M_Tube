@@ -15,9 +15,9 @@ function state(prefs,pt){
  const session={state:'playing',item:{id:'PreviewCard',title:pt?'Faixa de exemplo':'Example track',author:'M_Tube',seconds:180},position:75};
  return targets.map(t=>({...t,rect:model.box(t.id,t.scene,prefs),card:model.content(prefs,t.id,session)}));
 }
-function draw(cv,prefs,pt,label,pageY,ink,muted){
- state(prefs,pt).forEach((t,i)=>{
-  const area={x:246+672*i,y:pageY(204),w:648,h:pageY(470)-pageY(204)},outer=fit(t.scene,area);
+function draw(cv,prefs,pt,label,pageY,ink,muted,only){
+ state(prefs,pt).filter(t=>!only||t.id===only).forEach((t,i)=>{
+  const area={x:246+672*i,y:pageY(204),w:only?1320:648,h:pageY(470)-pageY(204)},outer=fit(t.scene,area);
   label(t.name,area.x,pageY(192),21,ink);
   cv.fillRect(outer.x,outer.y,outer.w,outer.h,'#101722');
   const r=t.rect,m=t.card;

@@ -31,7 +31,7 @@ function start(o){
    const live=()=>allowed()&&!localClosed&&!s.destroyed&&!(s.socket&&s.socket.destroyed);
    const networkError=e=>{if(!live()||upstreamFailed)return;upstreamFailed=true;interrupted(e);event('RELAY_UPSTREAM_ERROR','ERROR');s.destroy();};
    q.once('aborted',cancelLocal);s.once('close',cancelLocal);
-   try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
+   try{req=transport.get(uplink.addTrustedCA({hostname:source.hostname,port:source.port||443,path:source.pathname+source.search,headers,agent:false,rejectUnauthorized:true,lookup:uplink.lookup}),r=>{
     response=r;if(!live()){cancelLocal();return;}
     if(r.statusCode>=300&&r.statusCode<=599){failed(r.statusCode);r.destroy();s.writeHead(502);s.end();return;}
     const mime=String(r.headers['content-type']||'').split(';')[0].trim();

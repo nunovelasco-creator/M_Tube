@@ -133,6 +133,36 @@ No guarantee is made about streaming availability, startup times or uninterrupte
 
 [Qualification and publication workflow](https://github.com/nunovelasco-creator/M_Tube/actions/runs/49039123128) · [Feature qualification](https://github.com/nunovelasco-creator/M_Tube/actions/runs/49038893863)
 
+## V1.7 interface — actual renderer captures
+
+The following screenshots were generated directly from the published V1.7 application renderer, using offline sample media. These are not AI-generated illustrations or photographs of a physical BMW.
+
+| M_Tube Standard | M_Tube Google |
+| --- | --- |
+| ![V1.7 launcher](docs/gallery/v17/launcher-standard.png) | ![V1.7G launcher](docs/gallery/v17/launcher-google.png) |
+
+### Six-card search
+
+![V1.7 six-card search](docs/gallery/v17/02-search-six-en.png)
+
+### Library and playback
+
+![V1.7 Library](docs/gallery/v17/03-library-en.png)
+
+![V1.7 windowed player](docs/gallery/v17/04-windowed-en.png)
+
+### New settings and streaming engines
+
+![V1.7 settings](docs/gallery/v17/06-settings-en.png)
+
+![V1.7 engine selection](docs/gallery/v17/08-engines-en.png)
+
+| Advanced TubeHaus / SABR | HUD visual editor |
+| --- | --- |
+| ![SABR settings](docs/gallery/v17/10-sabr-quality-en.png) | ![HUD editor](docs/gallery/v17/22-hud-editor-en.png) |
+
+**[Explore all 52 images — English and Portuguese](docs/GALLERY.md#v17--v17g--actual-published-ui-renderer-captures)** · [Reproducible capture workflow](https://github.com/nunovelasco-creator/M_Tube/actions/runs/49039822784)
+
 <!-- mtube-concepts:start -->
 ## Promotional illustrations
 
@@ -168,7 +198,7 @@ The historical V1.6.1 settings captures below come from the published applicatio
 
 ![Actual V1.6.1 settings renderer capture](docs/gallery/v161/settings-v161-en.png)
 
-*Captured directly from the published V1.6.1 code; offline rendering, not a vehicle photograph. The V1.7 layout has changed; updated captures are not yet available.*
+*Captured directly from the published V1.6.1 code; offline rendering, not a vehicle photograph. The V1.7 layout has changed; see the new renderer gallery above.*
 
 [View the complete gallery](docs/GALLERY.md) · [Illustrated user manual](docs/USER-GUIDE.md)
 

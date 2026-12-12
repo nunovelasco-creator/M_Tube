@@ -14,7 +14,7 @@ function inspect(data,init){
 }
 function create(selection,o){
  const x=selection.source,id=x.sabrVideoId,tracks=x.sabrTracks,sizes=x.sabrSizes||{},duration=x.sabrDuration;
- if(!Number.isSafeInteger(duration)||duration<1||!Number.isSafeInteger(sizes.video)||sizes.video<1||sizes.video>MAX_VIDEO||!Number.isSafeInteger(sizes.audio)||sizes.audio<1||sizes.audio>MAX_AUDIO)throw fail('sabr-size-unavailable');
+ if(!Number.isSafeInteger(duration)||duration<1||!Number.isSafeInteger(sizes.video)||sizes.video<1||sizes.video>([256,512,1024,2048].includes(o.diskMB)?o.diskMB*1024*1024:MAX_VIDEO)||!Number.isSafeInteger(sizes.audio)||sizes.audio<1||sizes.audio>MAX_AUDIO)throw fail('sabr-size-unavailable');
  const root=o.root||os.tmpdir();if(typeof fs.statfsSync==='function'){const st=fs.statfsSync(root);if(st.bavail*st.bsize<sizes.video+2*sizes.audio+512*1024*1024)throw fail('sabr-storage-unavailable');}
  const dir=fs.mkdtempSync(path.join(root,'mtube-sabr-'));fs.chmodSync(dir,0o700);
  const token='/'+crypto.randomBytes(24).toString('hex'),states=new Map(),sockets=new Set(),responses=new Set();
@@ -113,7 +113,7 @@ function start(id,kind,o){
  const promise=(async()=>{try{
   const selection=await metadata.promise;if(!allowed())throw fail('sabr-session-cancelled');
   session=create(selection,Object.assign({},o,{allowed}));const url=await session.ready;if(!allowed())throw fail('sabr-session-cancelled');
-  const x=selection.source,source={id,duration:x.sabrDuration,height:x.height,width:x.width,fps:x.fps,bytes:x.sabrSizes.audio,container:'mp4',codec:'h264',sabrLive:true};
+  const x=selection.source,source={id,duration:x.sabrDuration,height:x.height,width:x.width,fps:x.fps,bytes:x.sabrSizes.audio,container:'mp4',codec:'h264',sabrLive:true,sabrStartupSeconds:[2,3,4,8].includes(o.startupSeconds)?o.startupSeconds:4};
   sources.set(source,{session,url});return source;
  }catch(e){if(session)session.stop();throw e;}})();
  return {promise,cancel(){cancelled=true;metadata.cancel();if(session)session.stop();}};

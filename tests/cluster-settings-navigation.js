@@ -23,7 +23,7 @@ assert.deepEqual(rows(),['option-hudCover','option-hudShade','option-hudTitle','
 tap('option-hudArtist');draw();assert.equal(prefs.hudArtist,'off');
 tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaWidth');
 assert.deepEqual(rows(),['option-hudMediaWidth','option-hudMediaHeight','option-hudMediaX','option-hudMediaY','option-hudMediaDiagonal','option-hudAlignment']);
-assert(labels.includes('140 px'));tap('step-minus-hudMediaWidth');draw();assert(labels.includes('50%'));tap('step-plus-hudMediaWidth');draw();assert(labels.includes('60%'));
+assert(labels.includes('140 px'));assert.equal(targets.find(x=>x.id==='step-minus-hudMediaWidth').label,'-');assert.equal(targets.find(x=>x.id==='step-plus-hudMediaWidth').label,'+');tap('step-minus-hudMediaWidth');draw();assert(labels.includes('50%'));tap('step-plus-hudMediaWidth');draw();assert(labels.includes('60%'));
 prefs.hudMediaX='40';prefs.hudMediaY='-40';draw();assert(labels.includes(require(path.join(appPath,'hud-position-editor')).rect(prefs).x+' px'));assert(labels.includes(require(path.join(appPath,'hud-position-editor')).rect(prefs).y+' px'));
 tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-hudMediaVisibility');assert(labels.includes('Sempre visível'));tap('step-plus-hudMediaVisibility');draw();assert(labels.includes('5 s'));tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'option-kombiShadeTransparency');assert.equal(rows().length,6);tap('settings-next');draw();assert.equal(cv.preferredPageTarget,'settings-prev');
 assert(labels.includes('Pré-visualização na app'));assert(labels.includes('DKOMBI')&&labels.includes('HUD'));

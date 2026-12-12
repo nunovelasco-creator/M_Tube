@@ -13,7 +13,7 @@ try{
  const data={capabilities:{clusterMedia:true},prefs:prefs.snapshot(),hudAlignment:true};
  const ui=screen.createScreen({navigation:nav,search(){},shutdown(){},option(){},setPreference(k,v){const ok=prefs.set(k,v);data.prefs=prefs.snapshot();return ok;},beginHudEditor(){}});
  const go=id=>{const t=ui.draw(cv,data).find(x=>x.id===id);assert(t,id);assert(ui.tap(t.x+t.w/2,t.y+t.h/2));};
- nav.open('settings');go('settings-clusterMedia');go('settings-next');go('settings-next');
+ nav.open('settings');go('settings-hudSettings');go('settings-next');
  for(const k of ['hudMediaX','hudMediaY','hudMediaDiagonal','hudMediaWidth','hudMediaHeight']){const ts=ui.draw(cv,data),a=ts.find(t=>t.id==='step-minus-'+k),b=ts.find(t=>t.id==='step-plus-'+k);assert(a&&b&&b.x>a.x+a.w);}
  go('step-plus-hudMediaX');assert.equal(e.rect(data.prefs).x,5);
  go('hud-position-open');assert(ui.draw(cv,data).some(t=>t.id==='hud-position-canvas'));go('hud-position-close');go('settings-next');

@@ -24,9 +24,10 @@ const descriptions={
  clusterMedia:['Escolhe as informações em cada ecrã','Choose what appears on each display'],
  about:['Consulta a versão e testa o som','Check the version and test sound']
 };
-const settingsKeys=new Set(['googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics','userManual','clearMusicHistory','mediaPalette','videoCacheFrames']);
+const settingsKeys=new Set(['googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','streamEngine','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics','userManual','clearMusicHistory','mediaPalette','videoCacheFrames']);
 model.rows.clusterMedia.concat(model.rows.sidebar).forEach(r=>settingsKeys.add(r[0]));
 const valueLabels={
+ current:['Motor atual','Current engine'],'local-direct':['Direto local (experimental)','Local direct (experimental)'],
  kombi:['Só DKOMBI','Cluster only'],hud:['Só HUD','HUD only'],both:['DKOMBI e HUD','Cluster and HUD'],
  carbon:['Carbono','Carbon'],dark:['Escuro','Dark'],light:['Claro','Light'],midnight:['Midnight Blue','Midnight Blue'],graphite:['Grafite','Graphite'],motorsport:['Motorsport','Motorsport'],
  normal:['Normal','Normal'],large:['Grande','Large'],on:['Ativo','On'],off:['Inativo','Off'],

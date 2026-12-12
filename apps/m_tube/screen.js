@@ -9,6 +9,7 @@ const railKeys={home:'railHome',subscriptions:'railSubscriptions',music:'musicTa
 const LOG_PAGE=6;
 const clusterPages=[["Mostrar reprodução · DKOMBI","Playback display · Cluster",["clusterMediaDestination","kombiCover","kombiShade","kombiProgress","kombiPreview"]],["HUD · Conteúdo","HUD · Content",["hudCover","hudShade","hudTitle","hudArtist","hudProgress"]],["HUD · Posição e tamanho","HUD · Position and size",["hudMediaWidth","hudMediaHeight","hudMediaX","hudMediaY","hudMediaDiagonal","hudAlignment"]],["HUD · Apresentação","HUD · Presentation",["hudMediaVisibility","hudMediaText","hudShadeTransparency"]],["DKOMBI · Sombra da capa","Cluster · Artwork shade",["kombiShadeTransparency","kombiShadeWidth","kombiShadeHeight","kombiShadeX","kombiShadeY","kombiShadeDiagonal"]],["Pré-visualização na app","In-app preview",[]]];
 const descriptions={
+ tubehausAdvanced:['Motor, qualidade, buffer e cache','Engine, quality, buffer and cache'],playbackTests:['Opções experimentais de reprodução','Experimental playback options'],
  display:['Escolhe o tema, o fundo e a letra','Choose the theme, background and text size'],
  sidebar:['Mostra ou oculta cada botão','Show or hide each shortcut'],
  logs:['Consulta e limpa o registo técnico','View and clear technical log'],
@@ -26,7 +27,7 @@ const descriptions={
 };
 const timeline=require('./progress-overlay-v17');
 const settingsKeys=new Set(['sabrTransport','fullscreenBarTransparency','googleStatus','googleSignIn','googleSignOut','theme','backgroundStyle','font','logo','musicTab','language','region','autoplay','resume','streamEngine','pcmProgressive','oapProgressive','audioTransport','muxedTrial','audio','hideThumbs','hideWatched','quality','homeOff','calm','homeResume','homeFavorites','homeLater','homeRecommendations','homeSubscriptions','historyOff','audioProbe','mguDiagnostics','userManual','clearMusicHistory','mediaPalette','videoCacheFrames']);
-model.rows.clusterMedia.concat(model.rows.sidebar).forEach(r=>settingsKeys.add(r[0]));
+model.rows.clusterMedia.concat(model.rows.sidebar,model.rows.tubehausAdvanced,model.rows.playbackTests).forEach(r=>settingsKeys.add(r[0]));
 const valueLabels={
  auto:['Automático','Automatic'],bube:['Motor Bube','Bube engine'],'tubehaus-direct':['Motor TubeHaus direto','TubeHaus direct engine'],'tubehaus-server':['Servidor TubeHaus externo','External TubeHaus server'],
  kombi:['Só DKOMBI','Cluster only'],hud:['Só HUD','HUD only'],both:['DKOMBI e HUD','Cluster and HUD'],
@@ -72,6 +73,8 @@ function createScreen(o){
   if(['kombiShadeX','kombiShadeY','kombiShadeDiagonal'].includes(k)){const r=shadeEditor.rect(prefs);return k==='kombiShadeDiagonal'?r.x+' / '+r.y+' px':(k==='kombiShadeX'?r.x:r.y)+' px';}
   if(k==='audioTransport')return v==='ffmpeg'?'Bube FFmpeg / OAP':v==='python'?'Python HTTPS':'Node.js HTTPS';
   if(k==='videoCacheFrames')return v+' frames · '+(pt()?'próxima faixa':'next track');
+  if(k==='tubehausMaxQuality'||k==='tubehausStartupQuality')return v==='auto'?(k==='tubehausMaxQuality'?(pt()?'Máxima compatível':'Highest compatible'):(pt()?'Automática':'Automatic')):v+'p';
+  if(k==='sabrStartupSeconds')return v+' s';if(k==='sabrDiskMB')return v+' MiB';if(k==='tubehausCodec')return v==='h264'?'H.264':(pt()?'Automático (H.264)':'Auto (H.264)');
   if(k==='quality')return v==='auto'?(pt()?'Máxima disponível':'Highest available'):v+'p';
   if(k==='hudMediaWidth'||k==='hudMediaHeight')return v==='auto'?(pt()?'Herdado ('+prefs.hudMediaSize+')':'Inherited ('+prefs.hudMediaSize+')'):v;
   if(k==='hudMediaText')return ({normal:pt()?'Normal':'Normal',large:pt()?'Grande':'Large',extra:pt()?'Muito grande':'Extra large'})[v]||v;
@@ -116,7 +119,7 @@ function createScreen(o){
    if(!category){
     if(data.capabilities&&data.capabilities.clusterMedia===true)add('dkombi-shade-direct',1070,80,496,48,pt()?'DKOMBI · Ajustar sombra':'Cluster · Adjust shade','',()=>{category='clusterMedia';moveClusterPage(4);shadeReturn='root';});
     const available=(data.categories||model.categories).filter(r=>r[0]==='about'||r[0]==='logs'||(model.rows[r[0]]||[]).some(row=>usable(row,data)));
-    const order=['display','player','quality','music','clusterMedia','sidebar','home','language','google','data','logs','about'];
+    const order=['display','player','tubehausAdvanced','quality','music','clusterMedia','sidebar','home','language','google','data','playbackTests','logs','about'];
     const ordered=available.filter(r=>order.includes(r[0])).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
     ordered.forEach((r,i)=>add('settings-'+r[0],246+i%3*444,150+Math.floor(i/3)*103,428,91,pt()?r[1]:r[2],'',()=>{category=r[0];settingsPage=0;focusId=clusterFocus=category==='about'?'option-userManual':null;if(category==='clusterMedia')moveClusterPage(0);if(o.setting)o.setting(r[0]);},false,(descriptions[r[0]]||['',''])[pt()?0:1]));
    }
@@ -154,7 +157,7 @@ function createScreen(o){
     pageRows.forEach((r,i)=>{
      const account=data.googleAccount||{};
      const accountLabels={unconfigured:pt()?'Configuração OAuth necessária':'OAuth configuration required','signed-out':pt()?'Sem sessão':'Signed out',requesting:pt()?'A solicitar código':'Requesting code',waiting:pt()?'Autorizar no telemóvel':'Authorize on phone',connected:account.channel||(pt()?'Conta ligada':'Connected'),expired:pt()?'Código expirado':'Code expired',denied:pt()?'Autorização recusada':'Authorization denied',error:pt()?'Erro de autenticação':'Authentication error','account-error':pt()?'Acesso API não confirmado':'API access unverified','revoke-error':pt()?'Sessão local limpa; revogação por confirmar':'Local sign-out; revocation unverified'};
-     const value=r[0]==='googleStatus'?(accountLabels[account.state]||''):r[0]==='googleSignIn'?(account.state==='unconfigured'?(pt()?'Não configurado':'Not configured'):''):r[0]==='mguDiagnostics'?(data.diagnostic|| (pt()?'Verificar':'Check')):r[0]==='audioProbe'?(pt()?'Reproduzir':'Play'):(r[0]==='userManual'||r[0]==='mediaPalette')?(pt()?'Abrir':'Open'):r[0]==='kombiPreview'?(data.kombiPreview?(pt()?'Ocultar exemplo':'Hide sample'):(pt()?'Mostrar exemplo':'Show sample')):r[0]==='hudAlignment'?(data.hudAlignment?(pt()?'Desligar imagem':'Turn image off'):(pt()?'Mostrar (carro parado)':'Show (parked)')):optionValue(r[0],prefs);
+     const value=r[0]==='sabrPlayerInfo'?(data.sabrPlayerReady?'1.0 · OK':'1.0 · '+(pt()?'Instalar':'Install')):r[0]==='sabrStats'?(data.sabrStats|| (pt()?'Ver logs':'View logs')):r[0]==='sabrClearCache'||r[0]==='sabrReset'?(pt()?'Executar':'Run'):r[0]==='googleStatus'?(accountLabels[account.state]||''):r[0]==='googleSignIn'?(account.state==='unconfigured'?(pt()?'Não configurado':'Not configured'):''):r[0]==='mguDiagnostics'?(data.diagnostic|| (pt()?'Verificar':'Check')):r[0]==='audioProbe'?(pt()?'Reproduzir':'Play'):(r[0]==='userManual'||r[0]==='mediaPalette')?(pt()?'Abrir':'Open'):r[0]==='kombiPreview'?(data.kombiPreview?(pt()?'Ocultar exemplo':'Hide sample'):(pt()?'Mostrar exemplo':'Show sample')):r[0]==='hudAlignment'?(data.hudAlignment?(pt()?'Desligar imagem':'Turn image off'):(pt()?'Mostrar (carro parado)':'Show (parked)')):optionValue(r[0],prefs);
      const stepper=cluster&&/^(kombiShade(?:Transparency|Width|Height|X|Y|Diagonal)|hudMedia(?:Width|Height|X|Y|Diagonal|Text|Visibility)|hudShadeTransparency)$/.test(r[0]);
      const compact=cluster&&(settingsPage===2||settingsPage===4),yy=(category==='about'?242:154)+i*(compact?59:73),hh=compact?53:62;
      if(stepper){

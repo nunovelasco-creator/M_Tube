@@ -16,7 +16,7 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  function nativeMetadata(item){return {title:item.title,artist:item.author,cover:artwork.get(item.id)};}
  const images=thumb.create({record:record,fetch:(id,allowed)=>thumbnailSource.thumbnail(id,allowed,undefined,thumbnailURLs.get(id),jpeg=>cacheCover(id,jpeg)),visible:()=>isVisible()&&!closed&&!panic,redraw:dirty,drop:dropImage});
  function searchSource(q,allowed,prefs){
-  const h=metadata.search(q,allowed,undefined,prefs.language,prefs.region);
+  const h=require('./stream-engine-mode').search(q,allowed,prefs);
   return {cancel:h.cancel,promise:h.promise.then(rows=>{
    if(allowed())for(const row of rows){if(row.thumbnail) thumbnailURLs.set(row.id,row.thumbnail);}
    while(thumbnailURLs.size>160)thumbnailURLs.delete(thumbnailURLs.keys().next().value);
@@ -25,8 +25,9 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
  }
  uplink.configure(ctx.dataDir);
  function trace(stage,code,level){if(app&&app.log)app.log(stage,code,level);}
- function streamEngine(){try{return app.data().prefs.streamEngine==='local-direct'?'local-direct':'current';}catch(e){return 'current';}}
- function resolveSource(id,kind,opts,mode){return mode==='local-direct'?require('./local-direct-source').start(id,kind,opts):playerSource.start(id,kind,opts);}
+ const modes=require('./stream-engine-mode');
+ function streamEngine(){try{const p=app.data().prefs;return modes.route(p.streamEngine)+(modes.route(p.streamEngine)==='tubehaus-server'?':'+p.tubehausServer:'');}catch(e){return 'bube';}}
+ function resolveSource(id,kind,opts,mode){const prefs=app.data().prefs;return modes.resolve(id,kind,opts,prefs);}
  const nextTrack=require('./next-track-prebuffer').create({root:fs.realpathSync(os.tmpdir()),resolve:(item,kind,opts,allowed)=>resolveSource(item.id,kind==='video'?'av':'audio',{root:ctx.dataDir,allowed,quality:[360,480].includes(Number(opts.quality))?Number(opts.quality):720,log:trace,bubeApi:true,preferMuxed:false},opts.streamEngine),transfer:q=>require('./audio-spool').start(q),validate:f=>aac.infoFile(f,true),log:(code,level)=>trace('ENGINE',code,level)});
  function prepareNext(item,kind,opts){if(!audioAllowed()||!resolver.ready()||app.data().prefs.pcmProgressive==='on')return;nextTrack.prepare(item,kind,{...opts,streamEngine:streamEngine(),allowed:()=>audioAllowed()&&opts.allowed()===true});}
  function progressiveOap(){try{return app.data().prefs.oapProgressive==='on';}catch(e){return false;}}
@@ -44,8 +45,8 @@ function start(ctx,record,presentationPort,clusterPorts,browserPorts,musicFocusP
   if(item.localProbe===true)return aac.startProbe({root:fs.realpathSync(os.tmpdir()),allowed:allowed,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:0})});
   const direct=permit=>metadata.resolveAudio(item.id,permit);
   const mode=streamEngine(),primary=resolver.ready();trace('ENGINE',primary?'DIRECT_READY':'DEPENDENCIES_MISSING',primary?'INFO':'ERROR');
-  return audioSource.start({allowed:allowed,resolve:mode==='local-direct'?permit=>resolveSource(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace},mode):primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace,bubeApi:true}):direct,
-   fallback:mode==='local-direct'?null:primary?direct:null,
+  return audioSource.start({allowed:allowed,resolve:mode!=='bube'?permit=>resolveSource(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace},mode):primary?permit=>playerSource.start(item.id,'audio',{allowed:permit,root:ctx.dataDir,log:trace,bubeApi:true}):direct,
+   fallback:mode!=='bube'?null:primary?direct:null,
    open:(source,permit)=>{sourceMetrics(source);trace('AUDIO','TRANSFER_START','INFO');return aac.start({root:fs.realpathSync(os.tmpdir()),url:source.audioUrl,bytes:source.bytes,userAgent:source.userAgent,client:audioClient(),sourceDuration:source.duration,progressive:progressiveOap(),muxed:source.muxed===true,nativeMetadata:nativeMetadata(item),ffmpeg:resolver.dependencies().ffmpeg,log:(code,level)=>trace('AUDIO',code,level),onProgress:dirty,position:o.position,allowed:permit,open:q=>nativeAudio.startNativeAudio({log:(code,level)=>trace('AUDIO',code,level),sig:sig,root:q.root,file:q.file,audioOnly:q.audioOnly,allowed:q.allowed,position:q.position})});}});
  }
  // An explicit qualified runtime may use the documented ID7 PCM port. Never

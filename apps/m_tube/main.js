@@ -7,8 +7,8 @@ mgu.run({async start(ctx){
  const modes=require('./stream-engine-mode');
  const preferences=()=>app?app.data().prefs:{};
  const selected=()=>modes.route(preferences().streamEngine);
- const resolve=(id,kind,opts)=>modes.resolve(id,kind,opts,preferences());
- const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false,resolve});
+ const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false});
+ const tubehausEngine=()=>{const p=Object.assign({},preferences());if(!['tubehaus-direct','tubehaus-server'].includes(modes.route(p.streamEngine)))return null;return require('./bube-installed-engine').create({root:ctx.dataDir,continuous:false,resolve:(id,kind,opts)=>modes.resolve(id,kind,opts,p)});};
  const permitted=()=>!!(app&&selected()==='bube'&&app.data().prefs.pcmProgressive==='on');
  // Explicit experimental selection is not evidence of physical qualification.
  // The existing AudioManager must accept the request for a currently free route.
@@ -18,5 +18,5 @@ mgu.run({async start(ctx){
   audioHelper:'/var/opt/m-tube-player/current/m-tube-ytaudio',
   audioRoute:route});
  const progressive=Object.assign({},candidate,{available:()=>permitted()&&candidate.available()});
- app=host.start(ctx,record,display,cluster,null,null,engine,progressive);
+ app=host.start(ctx,record,display,cluster,null,null,engine,progressive,tubehausEngine);
 }});

@@ -40,13 +40,15 @@ function fetchBytes(o){
  watch=setInterval(()=>{if(!allowed())finish(Error('Authorization lost'));},100);
  try{
   const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};
+  if(o.tubehausServer===true){const auth=require('./tubehaus-server-account').headerFor(u.href);if(auth)headers.Authorization=auth;}
   const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
   const post=o.body!==undefined;
   if(post){
    const sabr=o.sabr===true&&/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)&&u.pathname==='/videoplayback'&&!u.port&&Buffer.isBuffer(o.body)&&o.body.length>0&&o.body.length<=65536;
    const search=u.hostname==='www.youtube.com'&&u.pathname==='/youtubei/v1/search'&&typeof o.body==='string'&&Buffer.byteLength(o.body)<=8192;
    const tubehaus=o.tubehausWeb===true&&u.hostname==='www.youtube.com'&&u.pathname==='/youtubei/v1/player'&&typeof o.body==='string'&&Buffer.byteLength(o.body)<=8192;
-   if(!sabr&&!search&&!tubehaus)throw Error('Unsupported request');
+   const pair=o.tubehausPair===true&&u.pathname==='/api/p/auth/app/start'&&!u.search&&o.body===JSON.stringify({name:'M_Tube'});
+   if(!sabr&&!search&&!tubehaus&&!pair)throw Error('Unsupported request');
    headers['Content-Type']=sabr?'application/x-protobuf':'application/json';headers['Content-Length']=Buffer.byteLength(o.body);
   }
   const options=uplink.addTrustedCA({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,rejectUnauthorized:true,agent:false,lookup:uplink.lookup,headers:headers,method:post?'POST':'GET'});

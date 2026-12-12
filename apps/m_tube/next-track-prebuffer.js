@@ -6,7 +6,7 @@ function create(o){
  let job=null;
  const clock=o.now||Date.now;
  const trace=(code,level)=>{if(o.log)try{o.log(code,level||'INFO');}catch(e){}};
- function key(item,kind,opts){return [item.id,kind,String(opts.quality||'auto'),opts.preferMuxed===true].join(':');}
+ function key(item,kind,opts){return [item.id,kind,String(opts.quality||'auto'),opts.preferMuxed===true,opts.streamEngine||'current'].join(':');}
  function cancel(){const j=job;job=null;if(!j)return;j.cancelled=true;if(j.req)try{j.req.cancel();}catch(e){}if(j.transfer)try{j.transfer.cancel();}catch(e){}if(j.timer)clearTimeout(j.timer);j.source=null;j.audio=null;}
  function prepare(item,kind,opts){
   if(!item||item.localProbe||!['audio','video'].includes(kind)||opts.preferMuxed||typeof opts.allowed!=='function'||!opts.allowed())return;

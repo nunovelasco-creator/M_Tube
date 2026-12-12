@@ -14,7 +14,7 @@ function create(o){
  async function open(spec){
   if(busy||!available()||!spec||!/^[-_A-Za-z0-9]{11}$/.test(spec.id)||typeof spec.allowed!=='function'||spec.allowed()!==true)throw Error('bube-runtime-unavailable');
   busy=true;
-  let dir,file,socket,descriptor,child,request,transfer,audioTransfer,muxedCache,lease,monitor,closed=false,exited=false,cleanup;
+  let dir,file,socket,descriptor,child,request,transfer,audioTransfer,muxedCache,sabrPort,lease,monitor,closed=false,exited=false,cleanup;
   const allowed=()=>{try{return !closed&&spec.allowed()===true;}catch(e){return false;}};
   const check=()=>{if(!allowed())throw Error('bube-authorization-lost');};
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -23,6 +23,7 @@ function create(o){
    if(cleanup)return cleanup;closed=true;clearInterval(monitor);
    if(request)try{request.cancel();}catch(e){}
    if(transfer)try{transfer.stop();}catch(e){}
+   if(sabrPort)try{sabrPort.session.stop();}catch(e){}
    if(audioTransfer)try{audioTransfer.stop();}catch(e){}
    cleanup=(async()=>{
     if(muxedCache)try{await muxedCache.stop();}catch(e){}
@@ -61,7 +62,8 @@ function create(o){
    metric('AUDIO_SOURCE','SOURCE_BITRATE_KBPS_',media.audioBitrate);
    metric('AUDIO_SOURCE','SOURCE_SIZE_KB_',media.bytes/1024);
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
-   resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);
+   sabrPort=media.sabrLive===true?require('./sabr-direct-live').port(media):null;
+   if(sabrPort){if(continuous||preferMuxed)throw Error('sabr-player-mode-invalid');}else{resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);}
    // Notify the existing OAP adapter immediately after validated source metadata.
    // Its transfer can overlap video relay setup and decoder startup. The muxed
    // experiment must wait for its local cache and uses the existing late path.
@@ -76,7 +78,8 @@ function create(o){
     metric('VIDEO_SOURCE','MUXED_HEIGHT_',media.height);
     muxedCache=require('./muxed-local-cache').start({root,url:media.url,bytes:media.muxedBytes,userAgent:media.userAgent,allowed,transport:o.transport,onProgress:spec.onProgress,log:(code,level)=>trace('AUDIO_SOURCE',code,level)});
     url=await muxedCache.ready;check();media.muxedLocalUrl=url;
-   }else{
+   }else if(sabrPort){transfer=sabrPort.session;url=sabrPort.url;check();}
+   else{
     transfer=relay.start({url:media.url,allowed,transport:o.transport,userAgent:media.userAgent,measure:true,log:(code,level)=>trace('VIDEO_SOURCE',code,level)});url=await transfer.ready;check();
    }
    let audioUrl;

@@ -18,7 +18,7 @@ const {Canvas}=require('../kit/runtime/canvas');
  function press(id){app.draw(cv);assert(app.activate(id),id);}
  const hud=()=>[...live.values()].find(x=>x.t==='hud');
  try{
-  press('rail-settings');press('settings-clusterMedia');press('settings-next');press('settings-next');
+  press('rail-settings');press('settings-hudSettings');press('settings-next');
   assert.equal(app.data().hudAlignment,false);assert.equal(live.size,0);
   press('option-hudAlignment');assert.equal(app.data().hudAlignment,true);assert(hud());
   assert.equal(live.size,1,'HUD only without playback, even with display mode off');

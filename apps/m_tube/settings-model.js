@@ -876,7 +876,7 @@ rows.tubehausAdvanced=[
  ['sabrTransport','Transporte SABR (experimental)','SABR transport (experimental)',['off','on'],'off'],
  ['tubehausStartupQuality','Qualidade de arranque','Startup quality',['auto','360','480','720'],'auto'],
  ['tubehausMaxQuality','Qualidade máxima','Maximum quality',['auto','360','480','720','1080','1440','2160'],'auto'],
- ['tubehausCodec','Codec de vídeo','Video codec',['auto','h264'],'auto'],
+ ['tubehausCodec','Codec de vídeo','Video codec',['auto','h264','vp9','av1'],'auto'],
  ['tubehausAudioQuality','Qualidade de áudio','Audio quality',['auto','high'],'auto'],
  ['tubehausAdaptive','Qualidade adaptativa','Adaptive quality',['on','off'],'on'],
  ['tubehausPrefetch','Pré-carregamento seguinte','Next track prefetch',['on','off'],'on'],

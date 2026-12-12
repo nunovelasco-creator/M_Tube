@@ -22,6 +22,23 @@ function get(url,range){return new Promise((ok,no)=>{const q=http.get(url,{heade
   release();await port.session.done;assert.equal(windows,6);assert.equal(port.session.progress().seconds,6);
   const audioFile=path.join(root,'audio-test.mp4'),t=port.session.transfer({file:audioFile,allowed:()=>true});await t.promise;assert.equal(fs.statSync(audioFile).size,112);fs.unlinkSync(audioFile);
   port.session.stop();port=null;assert.deepStrictEqual(fs.readdirSync(root),[]);
+  // Prepare a second track without occupying the native audio session.
+  let warmWindows=0,warmMeta=0,oldPermit=true,newPermit=true;
+  const next=req('next-track-prebuffer').create({root,resolve:(_item,_kind,_opts,allowed)=>req('stream-engine-mode').resolve(id,'av',{root,allowed,quality:360,prefetch:true,fetch:o=>{warmMeta++;return fetch(o);},fetchWindow:o=>{const seq=warmWindows++;return {promise:Promise.resolve(window(seq)),cancel(){}};}},{streamEngine:'tubehaus-direct',sabrTransport:'on',sabrStartupSeconds:'2'}),transfer(){throw Error('must not use ordinary audio spool');},validate(){throw Error('must not validate full audio during warming');}});
+  try{
+   const item={id},opts={quality:360,streamEngine:'tubehaus-direct:sabr',allowed:()=>oldPermit};
+   next.prepare(item,'video',opts);
+   for(let i=0;i<100&&warmWindows<2;i++)await new Promise(r=>setTimeout(r,10));
+   await new Promise(r=>setTimeout(r,200));assert.equal(warmWindows,2);assert.equal(warmMeta,1);
+   const warmed=next.take(item,'video',opts);assert(warmed);port=req('sabr-direct-live').port(warmed);assert(port);assert.equal(port.session.progress().seconds,2);
+   oldPermit=false;next.cancel();assert(port.claim(()=>newPermit));await port.session.done;assert.equal(warmWindows,6);assert.equal(warmMeta,1);
+   const result=await get(port.url,'bytes=0-31');assert.equal(result.status,206);assert(result.body.equals(Buffer.concat([init,part])));
+   port.session.stop();port=null;assert.deepStrictEqual(fs.readdirSync(root),[]);
+   oldPermit=true;warmWindows=0;next.prepare(item,'video',opts);
+   for(let i=0;i<100&&warmWindows<2;i++)await new Promise(r=>setTimeout(r,10));
+   next.cancel();await new Promise(r=>setTimeout(r,150));assert.deepStrictEqual(fs.readdirSync(root),[]);
+   console.log(edition+' SABR next-track bounded warming, ownership transfer, no second metadata request, cancellation passed');
+  }finally{next.cancel();}
   let forbidden=0;await assert.rejects(req('stream-engine-mode').resolve(id,'av',{root,allowed:()=>true,fetch:()=>({promise:Promise.resolve(Buffer.from(JSON.stringify({...payload,playabilityStatus:{status:'LOGIN_REQUIRED'}}))),cancel(){}}),fetchWindow:()=>{forbidden++;throw Error('unexpected');}},{streamEngine:'tubehaus-direct',sabrTransport:'on'}).promise,/playback-denied/);assert.equal(forbidden,0);
   console.log(edition+' direct SABR six-window fixture, progressive range, audio staging and refusal passed');
  }finally{if(port)port.session.stop();fs.rmSync(root,{recursive:true,force:true});}

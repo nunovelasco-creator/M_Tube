@@ -1,7 +1,7 @@
 name: M_Tube standard + Google — paired qualification and release
 on:
   push:
-    branches: ['candidate/standard-*', 'candidate/tubehaus-direct-originals']
+    branches: ['candidate/standard-*', 'candidate/tubehaus-direct-originals', 'candidate/tubehaus-upstream-engine']
   workflow_dispatch:
     inputs:
       publish:
@@ -31,6 +31,7 @@ jobs:
           echo "version=$(python3 -c 'import json;print(json.load(open("apps/m_tube/app.json"))["version"])')" >> "$GITHUB_OUTPUT"
       - name: Build both editions from the same source
         run: |
+          if [ "${{ steps.version.outputs.version }}" = 1.7.0 ]; then node tools/make-v17-launcher-icon.js apps/m_tube/icon.png; fi
           python3 kit/tools/build.py --sdk-free m_tube
           python3 tools/build-google-edition.py
       - name: Validate shared functionality and Google-specific authorization UI
@@ -54,6 +55,7 @@ jobs:
           node tests/track-controls-v153.js
           node tests/google-edition-v16g.js
           node tests/local-direct-originals.js
+          node tests/video-timeline-v17.js
           python3 tools/verify-paired-editions.py
       - name: Stage matched packages
         env:

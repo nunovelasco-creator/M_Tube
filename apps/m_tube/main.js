@@ -4,8 +4,10 @@ mgu.run({async start(ctx){
  const cluster=require('./cluster-service-ports').ports(ctx);
  const display=require('./native-display-port').create(ctx);
  let app=null;
- const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false});
- const permitted=()=>!!(app&&app.data().prefs.pcmProgressive==='on');
+ const localDirect=()=>!!(app&&app.data().prefs.streamEngine==='local-direct');
+ const resolve=(id,kind,opts)=>localDirect()?require('./local-direct-source').start(id,kind,opts):require('./player-source').start(id,kind,opts);
+ const engine=require('./bube-installed-engine').create({root:ctx.dataDir,bubeApi:true,continuous:false,resolve});
+ const permitted=()=>!!(app&&!localDirect()&&app.data().prefs.pcmProgressive==='on');
  // Explicit experimental selection is not evidence of physical qualification.
  // The existing AudioManager must accept the request for a currently free route.
  const route=require('./carlife-pcm-lease').create({experimental:true,permitted,sig:ctx.signals});

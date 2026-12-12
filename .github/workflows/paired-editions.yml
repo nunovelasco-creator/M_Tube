@@ -65,6 +65,7 @@ jobs:
           node tests/tubehaus-picture-switch-v17.js
           node tests/sabr-continuation-request.js
           node tests/sabr-direct-live-v17.js
+          node tests/sabr-progressive-audio-v17.js
           if [ "${{ steps.version.outputs.version }}" = 1.7.0 ]; then python3 tools/test-sabr-player-package.py; fi
           python3 tools/verify-paired-editions.py
       - name: Stage matched packages

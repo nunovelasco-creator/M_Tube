@@ -17,17 +17,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const progress=()=>({received,total:data.length,percent:Math.round(received*100/data.length),bytesPerSecond:0});
     append=end=>{fs.appendFileSync(o.file,data.subarray(received,end));received=end;if(o.onProgress)o.onProgress(progress());};
     finishTransfer=()=>{append(data.length);complete=true;resolve({bytes:received});};
-    append(Math.floor(data.length*.28));
+    append(Math.floor(data.length*.15));
     return {promise,progress,cancel:()=>reject(Error('audio-cancelled'))};
    };
-   const h=aac.start({root,bytes:data.length,sourceDuration:45,progressive:true,transferFactory,allowed:()=>true,ffmpeg:'ffmpeg',beforePlay:async()=>{before++;},log:c=>logs.push(c),open:o=>{
+   const h=aac.start({root,bytes:data.length,sourceDuration:45,progressive:true,sabrProgressive:true,transferFactory,allowed:()=>true,ffmpeg:'ffmpeg',beforePlay:async()=>{before++;},log:c=>logs.push(c),open:o=>{
     const info=aac.infoFile(o.file);assert(o.audioOnly(o.file));opened.push({file:o.file,seconds:info.seconds,complete});
     let pos=o.position||2;
     return {done:new Promise(r=>{stopNative=r;}),stop:r=>stopNative({reason:r}),position:()=>pos,ownsAudioFocus:()=>true,replaceFile:async n=>{assert(n.audioOnly(n.file));replacements.push({file:n.file,seconds:aac.infoFile(n.file).seconds});pos=n.position;return true;}};
    }});
    try{
     for(let i=0;i<100&&!opened.length;i++)await wait(50);
-    assert.equal(opened.length,1);assert(!opened[0].complete);assert(opened[0].seconds>=8&&opened[0].seconds<45);assert.equal(before,1);assert.equal(transferCount,1);
+    assert.equal(opened.length,1);assert(!opened[0].complete);assert(opened[0].seconds>=4&&opened[0].seconds<8);assert.equal(before,1);assert.equal(transferCount,1);
     append(Math.floor(data.length*.8));
     for(let i=0;i<100&&!replacements.length;i++)await wait(50);
     assert(replacements.length>=1);assert(replacements[0].seconds>opened[0].seconds);assert(!complete);

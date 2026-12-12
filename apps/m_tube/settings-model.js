@@ -867,6 +867,25 @@ rows.logs=[];
 rows.google=[['googleStatus','Estado da conta','Account status',null,null,'googleAccount'],['googleSignIn','Iniciar sessão Google','Sign in with Google',null,null,'googleAccount'],['googleSignOut','Terminar sessão / cancelar','Sign out / cancel',null,null,'googleAccount']];
 // Consolidate home and feed controls without changing persisted preference keys.
 rows.home=rows.home.concat(rows.focus);rows.focus=[];
+// Group ordinary playback, TubeHaus controls and experimental diagnostics.
+categories.push(['tubehausAdvanced','TubeHaus / SABR','TubeHaus / SABR'],['playbackTests','Testes de reprodução','Playback tests']);
+rows.playbackTests=rows.player.filter(r=>['oapProgressive','audioTransport','pcmProgressive','muxedTrial'].includes(r[0]));
+rows.player=rows.player.filter(r=>!['oapProgressive','audioTransport','pcmProgressive','muxedTrial','sabrTransport'].includes(r[0]));
+rows.tubehausAdvanced=[
+ ['sabrPlayerInfo','Player instalado','Installed player',null,null,'info'],
+ ['sabrTransport','Transporte SABR (experimental)','SABR transport (experimental)',['off','on'],'off'],
+ ['tubehausStartupQuality','Qualidade de arranque','Startup quality',['auto','360','480','720'],'auto'],
+ ['tubehausMaxQuality','Qualidade máxima','Maximum quality',['auto','360','480','720','1080','1440','2160'],'auto'],
+ ['tubehausCodec','Codec de vídeo','Video codec',['auto','h264'],'auto'],
+ ['tubehausAudioQuality','Qualidade de áudio','Audio quality',['auto','high'],'auto'],
+ ['tubehausAdaptive','Qualidade adaptativa','Adaptive quality',['on','off'],'on'],
+ ['tubehausPrefetch','Pré-carregamento seguinte','Next track prefetch',['on','off'],'on'],
+ ['sabrStartupSeconds','Buffer inicial de áudio','Initial audio buffer',['2','3','4','8'],'4'],
+ ['sabrDiskMB','Limite de vídeo em disco','Video disk limit',['256','512','1024','2048'],'512'],
+ ['sabrStats','Estatísticas de streaming','Streaming statistics',null,null,'info'],
+ ['sabrClearCache','Limpar cache inativa','Clear inactive cache',null,null,'info'],
+ ['sabrReset','Repor configurações SABR','Reset SABR settings',null,null,'info']
+];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
 const defaults={tubehausServer:''};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}

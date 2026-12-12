@@ -45,7 +45,7 @@ function createApplication(o){
  }
  const change=()=>{if(hudAlignment&&!alignmentActive()){hudAlignment=false;hudDraft=null;}if(kombiPreview&&!previewActive())kombiPreview=false;if(shadeDraft&&!shadeActive())shadeDraft=null;refreshCluster();if(o.redraw)o.redraw();};
  const prefs=settings.createSettings({dir:o.dir,capabilities:o.capabilities||{},change:change,error:e=>{error='preferences-error';change();}});
- const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,preserveAudioOnFocusLoss:true,prepareNext:o.prepareNext,takePrepared:o.takePrepared,cancelPrepared:o.cancelPrepared,videoQuality:()=>prefs.get('quality'),videoCache:()=>prefs.get('videoCacheFrames'),preferMuxed:()=>prefs.get('muxedTrial')==='on',change:change,log:log,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p,kind,completed)=>{if(!v.localProbe&&prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now(),kind,completed);}catch(e){error='library-save-error';change();}}});
+ const media=session.createSession({openAudio:o.openAudio,nativePresentation:o.nativePresentation,preserveAudioOnFocusLoss:true,prepareNext:o.prepareNext,takePrepared:o.takePrepared,cancelPrepared:o.cancelPrepared,videoQuality:()=>prefs.get('quality'),videoCache:()=>prefs.get('videoCacheFrames'),preferMuxed:()=>prefs.get('muxedTrial')==='on',change:change,log:log,autoplay:()=>prefs.get('autoplay')==='on'&&prefs.get('calm')!=='on',record:(v,p,kind,completed)=>{if(!v.localProbe&&kind==='video'&&nav.current().route==='library'&&!lib.snapshot().selectedVideos.some(x=>x.id===v.id))try{lib.addSelected(v);}catch(e){}if(!v.localProbe&&prefs.get('historyOff')!=='on')try{lib.recordPlayback(v,p,Date.now(),kind,completed);}catch(e){error='library-save-error';change();}}});
  const controls=wheel.createWheel({owns:media.ownsAudioFocus,verify:media.verifyAudioFocus,identity:media.wheelIdentity,step:d=>media.step(d),pressFallbackMs:400,log:(c,l)=>log('WHEEL',c,l)});
  let videoDrawn=false;
  renderer=screen.createScreen({navigation:nav,language:()=>prefs.get('language'),record:o.record,dropImage:o.dropImage,search:search,searchQuery:searchQuery,clearSearchHistory:()=>{recent.clear();query='';change();},shutdown:powerOff,setting:change,option:option,setPreference:setPreference,beginHudEditor:beginHudEditor,endHudEditor:endHudEditor,hudPosition:hudPosition,shadePosition:shadePosition,endShadeEditor:endShadeEditor,clearLogs:()=>{routeEpoch++;routeBusy=false;journal.clear();change();},inspectAudio:inspectAudio,resetSidebar:()=>{require('./settings-model').rows.sidebar.forEach(r=>prefs.set(r[0],'on'));change();},video:choose,audio:audio,selectQueued:id=>media.selectQueued(id),skip:d=>media.skip(d),seekVideo:d=>media.seekRelative(d),toggleFavorite:toggleFavorite,togglePlaylist:togglePlaylist,drawVideo:(cv,r)=>{const drawn=media.drawVideo(cv,r);videoDrawn=videoDrawn||drawn;return drawn;},drawThumbnail:o.drawThumbnail,loadThumbnails:o.loadThumbnails});
@@ -53,7 +53,7 @@ function createApplication(o){
   if(r.route==='search')return results;
   if(r.route==='resume'||r.route==='history')return d.history;
   if(r.route==='music')return d.musicHistory;
-  if(r.route==='library'){const saved=d.playlists.find(p=>p.id==='saved');return saved?saved.items:[];}
+  if(r.route==='library')return d.selectedVideos;
   if(r.route==='playlist'){const p=d.playlists.find(x=>x.id===r.id);return p?p.items:[];}
   if(r.route==='playlists')return d.playlists;
   if(r.route==='favorites')return d.favorites;
@@ -126,6 +126,7 @@ function createApplication(o){
   error=null;const d=lib.snapshot(),kind=r.route==='music'||prefs.get('audio')==='on'&&v.kind==='music'?'audio':'video';
   const p=(kind==='audio'?d.musicHistory:d.history).find(x=>x.id===v.id);
   const items=queueItems(v),pos=prefs.get('resume')==='on'&&p&&!p.completed?p.position:0;
+  if(r.route==='search'){try{lib.addSelected(v);}catch(e){error='library-save-error';change();return Promise.resolve(false);}nav.open('library');nav.select(0);change();}
   // Do not silently downgrade a requested video to audio: expose a separate audio action.
   return media.play(items,v.id,kind,pos).then(ok=>{if(!ok){error=media.snapshot().error||(kind==='video'?'native-video-unavailable':'audio-unavailable');change();}return ok;});
  }

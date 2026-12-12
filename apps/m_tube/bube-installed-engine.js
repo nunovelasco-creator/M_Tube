@@ -63,7 +63,7 @@ function create(o){
    metric('AUDIO_SOURCE','SOURCE_SIZE_KB_',media.bytes/1024);
    if(media.id!==spec.id||!Number.isFinite(media.duration)||media.duration<=0||!Number.isFinite(media.height))throw Error('bube-source-metadata');
    sabrPort=media.sabrLive===true?require('./sabr-direct-live').port(media):null;
-   if(sabrPort){if(continuous||preferMuxed)throw Error('sabr-player-mode-invalid');}else{resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);}
+   if(sabrPort){if(continuous||preferMuxed||!sabrPort.claim(allowed))throw Error('sabr-player-mode-invalid');}else{resolver.streamURL(media.url);resolver.streamURL(media.audioUrl);}
    // Notify the existing OAP adapter immediately after validated source metadata.
    // Its transfer can overlap video relay setup and decoder startup. The muxed
    // experiment must wait for its local cache and uses the existing late path.

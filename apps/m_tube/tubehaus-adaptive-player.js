@@ -53,7 +53,7 @@ function start(o){
   finally{clearInterval(timer);timer=null;active=null;redraw();}
  })();
  return {done,stop,position,duration:()=>call('duration'),clusterPosition:()=>call('clusterPosition'),phase:()=>target!==null?'recovering':call('phase')||phase,
- progress:()=>Object.assign({},call('progress')||{},{quality:abr.quality(),engine:'tubehaus'}),ownsAudioFocus:()=>call('ownsAudioFocus')===true,verifyAudioFocus:()=>call('verifyAudioFocus')===true||false,canPrefetch:()=>call('canPrefetch')===true,
+ progress:()=>Object.assign({},call('progress')||{},{quality:abr.quality(),engine:'tubehaus'}),ownsAudioFocus:()=>call('ownsAudioFocus')===true,verifyAudioFocus:()=>call('verifyAudioFocus')||false,canPrefetch:()=>call('canPrefetch')===true,
  seekRelative:d=>{if(!visible()||target!==null)return false;const ok=call('seekRelative',d)===true;if(ok)seekAt=now();return ok;},
  retainAudio:()=>{const ok=call('retainAudio')===true;if(ok)retired=true;return ok;},resumeVideo:()=>{const old=retired;retired=false;const ok=call('resumeVideo')===true;if(!ok)retired=old;return ok;},
  unpresent:()=>call('unpresent'),draw:(cv,r)=>visible()&&call('draw',cv,r)===true};

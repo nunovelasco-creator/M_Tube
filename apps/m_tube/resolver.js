@@ -78,18 +78,19 @@ function chooseAV(v,id,quality){
 // Normalize the Python helper's already-selected formats with the existing
 // defensive contract. Audio-only does not require a picture. Preserve the
 // media's actual format, size, availability, and sanitized user-agent.
-function shape(payload,id,kind,quality){
+function shape(payload,id,kind,quality,options){
+ const extra=options&&Array.isArray(options.videoCodecs)?options.videoCodecs:['h264'];
  if(!payload||payload.id!==id||!Number.isFinite(payload.duration)||payload.duration<=0)throw Error('Resolver: metadata incompleta');
  if(payload.has_drm||payload.is_live||payload.live_status==='is_live'||payload.age_limit>18||payload.availability&&!['public','unlisted'].includes(payload.availability))throw Error('Restricted or unsupported media');
  const list=payload.formats;
  if(!Array.isArray(list)||list.length<1||list.length>2||list.some(f=>!f||f.has_drm||f.protocol!=='https'))throw Error('No compatible unprotected stream');
  const cap=Math.min(720,qualityLimit(quality)),limit=require('./audio-spool').MAX_BYTES;
  const aac=f=>/^(?:mp4a|aac)/.test(f.acodec||'');
- const picture=f=>f.ext==='mp4'&&codec(f)==='h264'&&Number.isFinite(f.height)&&f.height>=90&&f.height<=cap&&Number.isFinite(Number(f.fps||30))&&Number(f.fps||30)>0&&Number(f.fps||30)<=60;
+ const picture=f=>((f.ext==='mp4'&&extra.includes(codec(f)))||(f.ext==='webm'&&['vp9','av1'].includes(codec(f))&&extra.includes(codec(f))))&&Number.isFinite(f.height)&&f.height>=90&&f.height<=cap&&Number.isFinite(Number(f.fps||30))&&Number(f.fps||30)>0&&Number(f.fps||30)<=60;
  const audio=f=>f.ext==='m4a'&&f.vcodec==='none'&&aac(f)&&['filesize','filesize_approx'].every(k=>f[k]==null||Number.isFinite(f[k])&&f[k]>0&&f[k]<=limit);
- const mux=f=>picture(f)&&aac(f);
+ const mux=f=>f.ext==='mp4'&&codec(f)==='h264'&&picture(f)&&aac(f);
  const bitrate=(f,audioOnly)=>{const explicit=Number(audioOnly?f.abr:f.tbr);if(Number.isFinite(explicit)&&explicit>0)return explicit;const size=Number(f.filesize||f.filesize_approx);return Number.isFinite(size)&&size>0?size*8/payload.duration/1000:undefined;};
- const meta=(v,a)=>({id,duration:payload.duration,videoBitrate:bitrate(v,false),audioBitrate:v===a?undefined:bitrate(a,true),url:streamURL(v.url),audioUrl:streamURL(a.url),userAgent:agent(payload,v),audioUserAgent:agent(payload,a),width:Number(v.width)||0,height:v.height,fps:Number(v.fps||30),codec:'h264',container:'mp4',availableAt:availability(payload,[v,a]),muxed:v===a});
+ const meta=(v,a)=>({id,duration:payload.duration,videoBitrate:bitrate(v,false),audioBitrate:v===a?undefined:bitrate(a,true),url:streamURL(v.url),audioUrl:streamURL(a.url),userAgent:agent(payload,v),audioUserAgent:agent(payload,a),width:Number(v.width)||0,height:v.height,fps:Number(v.fps||30),codec:codec(v),container:v.ext,availableAt:availability(payload,[v,a]),muxed:v===a});
  const bytes=f=>Number.isSafeInteger(f.filesize)&&f.filesize>0?f.filesize:undefined;
  if(kind==='audio'&&list.length===1&&(audio(list[0])||mux(list[0]))){
   const f=list[0],u=streamURL(f.url);

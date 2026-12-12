@@ -29,11 +29,13 @@ function create(o){
   const blocked=g?sessionReason():reason()||'video-renderer-unavailable';
   if(blocked)throw Error(blocked);
   if(o.bubeEngine&&o.bubeEngine.audioMode==='oap-file'){
+   const dedicated=typeof o.tubehausEngine==='function'?o.tubehausEngine():null;
    const spec={
    id:item.id,engine:o.bubeEngine,presentationVerified:verified,allowed:()=>sessionReason()==='',
    audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
    position:opts.position,quality:opts.quality,videoCacheFrames:opts.videoCacheFrames,preferMuxed:opts.preferMuxed===true,preparedSource:opts.preparedSource,record:o.record,redraw:o.redraw,drop:id=>g.dropVideo(id),
    openAudio:q=>o.openTrackAudio(item,q),onPictureRetired:opts.onPictureRetired,log:o.log};
+   if(dedicated){if(!dedicated.available())throw Error('tubehaus-player-unavailable');return require('./tubehaus-adaptive-player').start({spec,engine:dedicated});}
    return require('./progressive-playback').start({spec,progressive:o.progressiveEngine,fallback:o.bubeEngine});
   }
   if(o.bubeEngine)return require('./bube-session').start({

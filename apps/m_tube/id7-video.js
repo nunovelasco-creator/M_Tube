@@ -35,7 +35,7 @@ function create(o){
    audioAllowed:()=>typeof opts.sessionAllowed==='function'&&opts.sessionAllowed()===true&&o.audioAllowed()===true,
    position:opts.position,quality:opts.quality,videoCacheFrames:opts.videoCacheFrames,preferMuxed:opts.preferMuxed===true,preparedSource:opts.preparedSource,record:o.record,redraw:o.redraw,drop:id=>g.dropVideo(id),
    openAudio:q=>o.openTrackAudio(item,q),onPictureRetired:opts.onPictureRetired,log:o.log};
-   if(dedicated){if(!dedicated.available())throw Error('tubehaus-player-unavailable');return require('./tubehaus-adaptive-player').start({spec,engine:dedicated});}
+   if(dedicated){if(!dedicated.available())throw Error('tubehaus-player-unavailable');const p=typeof dedicated.player==='function'?dedicated.player():require('./tubehaus-adaptive-player');return p.start({spec,engine:dedicated});}
    return require('./progressive-playback').start({spec,progressive:o.progressiveEngine,fallback:o.bubeEngine});
   }
   if(o.bubeEngine)return require('./bube-session').start({

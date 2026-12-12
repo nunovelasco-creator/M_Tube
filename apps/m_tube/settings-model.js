@@ -801,7 +801,7 @@ const rows={
 };
 rows.quality.unshift(['videoCacheFrames','Cache adaptativa de vídeo','Adaptive video cache',['12','24','36','48'],'24','videoQuality']);
 rows.player.push(['fullscreenZoom','Zoom em ecrã inteiro','Fullscreen zoom',['off','on'],'off']);
-rows.player.unshift(['streamEngine','Motor de streaming','Streaming engine',['current','local-direct'],'current']);
+rows.player.unshift(['streamEngine','Motor de streaming','Streaming engine',require('./stream-engine-mode').modes,'auto']);
 rows.player.splice(5,0,['fullscreenBarTransparency','Fullscreen: transparência da barra','Fullscreen: bar transparency',Array.from({length:21},(_,i)=>i*5+'%'),'25%']);
 rows.player.unshift(['muxedTrial','Fonte MP4 combinada (teste)','Combined MP4 source (test)',['off','on'],'off']);
 rows.player.unshift(['pcmProgressive','PCM CarLife (teste experimental)','CarLife PCM (experimental test)',['off','on'],'off']);
@@ -867,9 +867,9 @@ rows.google=[['googleStatus','Estado da conta','Account status',null,null,'googl
 // Consolidate home and feed controls without changing persisted preference keys.
 rows.home=rows.home.concat(rows.focus);rows.focus=[];
 const all=Object.keys(rows).reduce((a,k)=>a.concat(rows[k]),[]);
-const defaults={};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
+const defaults={tubehausServer:''};all.forEach(r=>{if(r[3])defaults[r[0]]=r[4];});
 function find(key){return all.find(r=>r[0]===key);}
-function valid(key,v){const r=find(key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
-function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];if(input&&input.hudProgress==='off'){if(!valid('hudTitle',input.hudTitle))p.hudTitle='off';if(!valid('hudArtist',input.hudArtist))p.hudArtist='off';}return p;}
-function available(key,capabilities){const r=find(key);return !!(r&&(!r[5]||r[5]==='info'||capabilities&&capabilities[r[5]]===true));}
+function valid(key,v){if(key==='tubehausServer')return v===''||require('./tubehaus-external').validOrigin(v);const r=find(key);return !!(r&&r[3]&&r[3].indexOf(v)>=0);}
+function values(input){const p=Object.assign({},defaults);for(const k of Object.keys(defaults))if(input&&valid(k,input[k]))p[k]=input[k];if(input&&input.streamEngine)p.streamEngine=require('./stream-engine-mode').normalize(input.streamEngine);if(input&&input.hudProgress==='off'){if(!valid('hudTitle',input.hudTitle))p.hudTitle='off';if(!valid('hudArtist',input.hudArtist))p.hudArtist='off';}return p;}
+function available(key,capabilities){if(key==='tubehausServer')return true;const r=find(key);return !!(r&&(!r[5]||r[5]==='info'||capabilities&&capabilities[r[5]]===true));}
 module.exports={categories:categories,rows:rows,values:values,valid:valid,find:find,available:available};

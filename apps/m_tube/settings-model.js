@@ -801,6 +801,7 @@ const rows={
 };
 rows.quality.unshift(['videoCacheFrames','Cache adaptativa de vídeo','Adaptive video cache',['12','24','36','48'],'24','videoQuality']);
 rows.player.push(['fullscreenZoom','Zoom em ecrã inteiro','Fullscreen zoom',['off','on'],'off']);
+rows.player.unshift(['fullscreenBarTransparency','Fullscreen: transparência da barra','Fullscreen: bar transparency',Array.from({length:21},(_,i)=>i*5+'%'),'25%']);
 rows.player.unshift(['streamEngine','Motor de streaming','Streaming engine',['current','local-direct'],'current']);
 rows.player.unshift(['muxedTrial','Fonte MP4 combinada (teste)','Combined MP4 source (test)',['off','on'],'off']);
 rows.player.unshift(['pcmProgressive','PCM CarLife (teste experimental)','CarLife PCM (experimental test)',['off','on'],'off']);

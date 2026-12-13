@@ -5,7 +5,7 @@ var origin='https://tube.example:8443',id='DemoVideo01',calls=[],destroyed=0;
 function reply(status,body,encoding){
  return {get:function(opts,cb){
   calls.push(opts);var request=new events.EventEmitter();request.destroy=function(){destroyed++;};
-  setImmediate(function(){var r=new stream.PassThrough(),aborted=false,oldDestroy=r.destroy;r.destroy=function(){aborted=true;return oldDestroy.apply(r,arguments);};r.statusCode=status;r.headers={'content-type':'application/json','content-encoding':encoding||'identity','content-length':String(body.length)};cb(r);if(!aborted)r.end(body);});return request;
+  setImmediate(function(){var r=new stream.PassThrough(),aborted=false,oldDestroy=r.destroy;r.destroy=function(){aborted=true;return oldDestroy.apply(r,arguments);};r.statusCode=status;r.headers={'content-type':'application/json','content-encoding':encoding||'identity','content-length':String(body.length)};if(status===302)r.headers.location='https://outside.example/redirect';cb(r);if(!aborted)r.end(body);});return request;
  }};
 }
 function request(transport,limit){return host.request({server:origin,url:origin+'/api/p/health',allowed:function(){return true;},transport:transport,limit:limit});}
@@ -18,7 +18,7 @@ async function reject(p,code){try{await p;assert.fail('expected '+code);}catch(e
   assert.strictEqual(calls[0].agent,calls[1].agent);
   assert.strictEqual(calls[0].rejectUnauthorized,true);
   assert.equal(calls[0].headers['Accept-Encoding'],'gzip, identity');
-  var before=calls.length;await reject(request(reply(302,body)).promise,'HTTP_302');assert.equal(calls.length,before+1);
+  var before=calls.length;await reject(request(reply(302,body)).promise,'HTTP_302');assert.equal(calls.length,before+1);console.log('FIXTURE redirect Location=https://outside.example/redirect -> HTTP_302; requests=1');
   await reject(request(reply(200,zlib.gzipSync(Buffer.alloc(4096,65)),'gzip'),1024).promise,'RESPONSE_FORMAT');
   assert.throws(function(){host.request({server:origin,url:'https://other.example/api/p/health',allowed:function(){return true;}});},/SERVER_PATH_INVALID/);
   var pending=request({get:function(){var r=new events.EventEmitter();r.destroy=function(){destroyed++;};return r;}});
@@ -42,6 +42,23 @@ async function reject(p,code){try{await p;assert.fail('expected '+code);}catch(e
   payload.playabilityStatus={status:'UNPLAYABLE'};
   await reject(modes.resolve(id,'av',opts,p).promise,'tubehaus-server-playback-denied');assert.equal(count,2);
   assert.equal(modes.route('auto'),'bube');
+  var direct=require('../apps/m_tube/tubehaus-direct-engine'),sabr=require('../apps/m_tube/sabr-direct-live'),original=provider.create,seen=[];
+  provider.create=function(b){seen.push(b.start===direct.start?'direct':b.start===sabr.start?'sabr':'external');return original(b);};
+  try{
+   var d={streamEngine:'tubehaus-direct',tubehausServer:'',sabrTransport:'off'};
+   var fs=require('fs'),os=require('os'),path=require('path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-audit-'));
+   try{
+    var journal=require('../apps/m_tube/technical-log').create({dir:dir});
+    var testOpts={allowed:function(){return true;},quality:720,log:function(stage,code,level){journal.add(stage,code,level);},fetch:function(){return {promise:Promise.resolve(Buffer.from(JSON.stringify({playabilityStatus:{status:'UNPLAYABLE',reason:'Unknown fixture'}}))),cancel:function(){}};}};
+    await reject(modes.resolve(id,'av',testOpts,d).promise,'tubehaus-playback-denied-unplayable');
+    d.sabrTransport='on';await reject(modes.resolve(id,'av',testOpts,d).promise,'tubehaus-playback-denied-unplayable');
+    assert.deepStrictEqual(seen,['direct','sabr']);console.log('FIXTURE empty server: provider selected direct and sabr, both propagate denial');
+    var rows=journal.entries();assert(rows.some(function(x){return x.code==='PLAYER_CLIENT_WEB';}));assert(rows.some(function(x){return x.code==='PLAYER_REASON_UNSPECIFIED';}));
+    console.log('FIXTURE technical journal: '+JSON.stringify(rows.slice(0,5)));
+   }finally{fs.readdirSync(dir).forEach(function(f){fs.unlinkSync(path.join(dir,f));});fs.rmdirSync(dir);assert(!fs.existsSync(dir));}
+  }finally{provider.create=original;}
+  var activeRequest=request({get:function(){var r=new events.EventEmitter();r.destroy=function(){destroyed++;};return r;}});
+  before=destroyed;host.close();await reject(activeRequest.promise,'CANCELLED');assert.equal(destroyed,before+1);console.log('FIXTURE host.close: active request cancelled; journal temp directory removed');
   console.log('Node '+process.version+': authorized HTTPS pool, bounded gzip, redirect rejection, cancellation, provider contract and explicit external selection passed');
  }finally{host.close();}
 })().catch(function(e){console.error(e);process.exitCode=1;});

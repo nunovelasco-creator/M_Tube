@@ -33,7 +33,7 @@ jobs:
               echo 'exit=0'
             done < <(git diff --name-only --diff-filter=ACM 7cf52e823c39e98d4bc7a752cacf349ce80352fd HEAD -- '*.js')
           } | tee audit-node8.txt
-      - name: Prepare existing V12 core for offline refusal fixture
+      - name: Prepare existing V13 core for offline refusal fixture
         run: |
           python3 tools/prepare-tubehaus-core.py
           echo '$ node --check apps/m_tube/tubehaus-core.js'
@@ -42,6 +42,7 @@ jobs:
       - name: Offline transport and provider contract
         run: |
           set -o pipefail
+          node tests/tubehaus-playback-chain.js | tee audit-playback-chain.txt
           node tests/tubehaus-provider-foundation.js | tee audit-fixtures.txt
           node tests/tubehaus-p1-diagnostics.js | tee audit-p1-offline.txt
       - name: P1 single live metadata diagnostic (no media download)

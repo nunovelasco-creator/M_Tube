@@ -42,6 +42,7 @@ function fetchBytes(o){
   const headers={Accept:o.mime.join(', '),'Accept-Encoding':'identity'};
   if(o.tubehausServer===true){const auth=require('./tubehaus-server-account').headerFor(u.href);if(auth)headers.Authorization=auth;}
   const agent=uplink.userAgent(o.userAgent);if(agent)headers['User-Agent']=agent;
+  if(o.tubehausWeb===true&&u.hostname==='www.youtube.com'&&['/youtubei/v1/search','/youtubei/v1/player'].includes(u.pathname)&&/^[a-z]{2}(?:-[A-Z]{2})?$/.test(o.language||''))headers['Accept-Language']=o.language;
   const post=o.body!==undefined;
   if(post){
    const sabr=o.sabr===true&&/^(?:[a-z0-9-]+\.)+googlevideo\.com$/i.test(u.hostname)&&u.pathname==='/videoplayback'&&!u.port&&Buffer.isBuffer(o.body)&&o.body.length>0&&o.body.length<=65536;

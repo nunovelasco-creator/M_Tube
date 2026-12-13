@@ -53,6 +53,19 @@ async function reject(p,code){try{await p;assert.fail('expected '+code);}catch(e
     await reject(modes.resolve(id,'av',testOpts,d).promise,'tubehaus-playback-denied-unplayable');
     d.sabrTransport='on';await reject(modes.resolve(id,'av',testOpts,d).promise,'tubehaus-playback-denied-unplayable');
     assert.deepStrictEqual(seen,['direct','sabr']);console.log('FIXTURE empty server: provider selected direct and sabr, both propagate denial');
+    var external=require('../apps/m_tube/tubehaus-external'),originalExternal=external.start,player=require('../apps/m_tube/player-source'),originalPlayer=player.start,autoCalls=0,externalCalls=0;
+    var stub={id:id,availableAt:0};
+    try{
+     external.start=function(){externalCalls++;return {promise:Promise.resolve(stub),cancel:function(){}};};
+     player.start=function(){autoCalls++;return {promise:Promise.resolve(stub),cancel:function(){}};};
+     assert.strictEqual(await modes.resolve(id,'av',testOpts,{streamEngine:'tubehaus-server',tubehausServer:origin}).promise,stub);
+     assert.deepStrictEqual(seen,['direct','sabr','external']);assert.equal(externalCalls,1);
+     assert.strictEqual(await modes.resolve(id,'av',testOpts,{streamEngine:'auto',tubehausServer:''}).promise,stub);
+     assert.equal(autoCalls,1);assert.equal(seen.length,3);assert.equal(externalCalls,1);
+     console.log('OFFLINE B1 external: explicit external provider selected; external calls=1');
+     console.log('OFFLINE B1 automatic: player-source selected; TubeHaus provider calls=0');
+    }finally{external.start=originalExternal;player.start=originalPlayer;}
+
     var rows=journal.entries();assert(rows.some(function(x){return x.code==='PLAYER_CLIENT_WEB';}));assert(rows.some(function(x){return x.code==='PLAYER_REASON_UNSPECIFIED';}));
     console.log('FIXTURE technical journal: '+JSON.stringify(rows.slice(0,5)));
    }finally{fs.readdirSync(dir).forEach(function(f){fs.unlinkSync(path.join(dir,f));});fs.rmdirSync(dir);assert(!fs.existsSync(dir));}

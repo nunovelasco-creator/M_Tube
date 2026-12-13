@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as d:
     pcm={'id':'m_tube_pcm','version':'1.6.9','requires':{'m-tube-player':'1.2.0'}}
     player={'id':'m-tube-player','kind':'tool','version':'1.2.0','requires':{},'artifact':{'name':'unchanged'}}
     old={'schema':2,'components':[pcm,player]+[{'id':i,'version':'1.6.14','requires':{'m-tube-player':'1.2.0'}} for i in ('m_tube','m_tube_g')]}
-    if version in ('1.7.1','1.7.2'):
+    if version in ('1.7.1','1.7.2','1.7.3'):
         existing={'id':'m-tube-sabr-player','version':'1.0.0','requires':{'m-tube-player':'1.2.0'},'artifact':{'name':'existing-player','sha256':'preserved'}}
         old['components'].append(existing)
         for entry in old['components']:
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as d:
     assert entries['m_tube_pcm']==pcm and entries['m-tube-player']==player
     for app in ('m_tube','m_tube_g'):assert entries[app]['requires']['m-tube-sabr-player']=='1.0.0'
     assert entries['m-tube-sabr-player']['requires']=={'m-tube-player':'1.2.0'}
-    if version in ('1.7.1','1.7.2'):
+    if version in ('1.7.1','1.7.2','1.7.3'):
         assert entries['m-tube-sabr-player']==existing
         assert not list(out.glob('m-tube-sabr-player*.tgz'))
         assert all(entries[i]['version']==version for i in ('m_tube','m_tube_g'))

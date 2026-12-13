@@ -29,7 +29,7 @@ for app in ('m_tube','m_tube_g'):
         m=json.load(t.extractfile('package/package.json'));assert m['name']==app and m['version']==version and m['license']=='GPL-3.0-only'
     entry=next(x for x in c['components'] if x['id']==app)
     assert entry['requires']['m-tube-player']=='1.2.0'
-    if version in ('1.7.0','1.7.1','1.7.2'):entry['requires']['m-tube-sabr-player']='1.0.0'
+    if version in ('1.7.0','1.7.1','1.7.2','1.7.3'):entry['requires']['m-tube-sabr-player']='1.0.0'
     if entry['version']==version:
         # Never overwrite an already published version. The current standard V1.6.7 predates the shared Google QR additions.
         continue

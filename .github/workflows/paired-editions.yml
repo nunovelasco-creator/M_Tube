@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir paired
           cp "dist/m_tube@$VERSION.tgz" "dist/m_tube_g@$VERSION.tgz" paired/
-          if [ "$VERSION" = 1.7.0 ]; then cp dist/m-tube-sabr-player@1.0.0.tgz paired/; fi
+          if [ -f dist/m-tube-sabr-player@1.0.0.tgz ]; then cp dist/m-tube-sabr-player@1.0.0.tgz paired/; fi
           (cd paired && sha256sum *.tgz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

@@ -68,6 +68,7 @@ jobs:
           node tests/tubehaus-engines-v17.js
           node tests/tubehaus-diagnostics-v171.js
           node tests/tubehaus-diagnostics-v172.js
+          node tests/tubehaus-response-detail-v173.js
           node tests/tubehaus-codecs-v17.js
           node tests/tubehaus-adaptive-player-v17.js
           node tests/tubehaus-picture-switch-v17.js

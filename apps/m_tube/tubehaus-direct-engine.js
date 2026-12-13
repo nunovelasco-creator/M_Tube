@@ -6,6 +6,21 @@ const ID=/^[A-Za-z0-9_-]{11}$/;
 function fail(code){return Object.assign(Error(code),{code,mediaResponse:true});}
 function trace(o,code,level){if(typeof o.log==='function')try{o.log('TUBEHAUS_V12',code,level||'INFO');}catch(e){}}
 function reject(o,code){trace(o,code,'ERROR');throw fail(code);}
+// Classify provider explanations locally; never persist raw text or follow links.
+function reasonCategory(p){
+ const renderer=p&&p.errorScreen&&p.errorScreen.playerErrorMessageRenderer||{};
+ function plain(v){if(typeof v==='string')return v.slice(0,512);if(!v||typeof v!=='object')return '';if(typeof v.simpleText==='string')return v.simpleText.slice(0,512);return Array.isArray(v.runs)?v.runs.slice(0,12).map(x=>x&&typeof x.text==='string'?x.text.slice(0,128):'').join('').slice(0,512):'';}
+ const t=[plain(p&&p.reason),plain(renderer.reason),plain(renderer.subreason)].join(' ').toLowerCase();
+ if(/sign in|log in|login required|iniciar sessão|inicia sessão|autentica|confirme que não é um robô|not a bot/.test(t))return 'AUTH_REQUIRED';
+ if(/\bage[- ]restricted\b|verify your age|age verification|idade|over 18/.test(t))return 'AGE_RESTRICTED';
+ if(/private video|video is private|vídeo privado/.test(t))return 'PRIVATE';
+ if(/not available in your country|not available in your region|blocked in your country|indisponível no teu país|indisponível no seu país|não está disponível no teu país|não está disponível no seu país/.test(t))return 'REGION_RESTRICTED';
+ if(/copyright|direitos de autor|rights holder/.test(t))return 'RIGHTS_RESTRICTED';
+ if(/not available on this (app|device|client)|not supported on this (app|device)|watch on youtube|watch this video on youtube|assiste no youtube|ver no youtube|nesta aplicação|neste dispositivo/.test(t))return 'CLIENT_UNSUPPORTED';
+ if(/members.only|members only|join this channel|só para membros|apenas para membros|premium|purchase|rent this/.test(t))return 'ENTITLEMENT_REQUIRED';
+ if(/removed|deleted|eliminado|removido/.test(t))return 'REMOVED';
+ return 'UNSPECIFIED';
+}
 function verifyPlayer(data,id,o){
  const p=data&&data.playabilityStatus,v=data&&data.videoDetails||{},d=data&&data.streamingData||{};
  const known=['OK','LOGIN_REQUIRED','AGE_CHECK_REQUIRED','CONTENT_CHECK_REQUIRED','UNPLAYABLE','ERROR','LIVE_STREAM_OFFLINE','UNAVAILABLE'];
@@ -15,6 +30,8 @@ function verifyPlayer(data,id,o){
  const reason=typeof (p&&p.reason)==='string'?p.reason.slice(0,512):'';
  if(!status)reject(o,'tubehaus-player-status-missing');
  if(status!=='OK'){
+  const category=reasonCategory(p);trace(o,'PLAYER_REASON_'+category);
+  if(status==='UNPLAYABLE'&&category!=='UNSPECIFIED')reject(o,'tubehaus-playback-denied-'+category.toLowerCase().replace(/_/g,'-'));
   if(status==='AGE_CHECK_REQUIRED'||status==='CONTENT_CHECK_REQUIRED'||status==='LOGIN_REQUIRED'&&/\bage\b|\bidade\b|\b18\b/i.test(reason))reject(o,'tubehaus-playback-denied-age');
   if(status==='LOGIN_REQUIRED')reject(o,'tubehaus-playback-denied-login');
   if(status==='LIVE_STREAM_OFFLINE')reject(o,'tubehaus-playback-denied-live-offline');
@@ -109,4 +126,4 @@ function select(v,id,kind,quality,maxQuality,options){
 }
 function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>{try{const source=select(v,id,kind,o.quality,o.maxQuality,o);trace(o,'DIRECT_SOURCE_READY');return source;}catch(e){if(e&&e.mediaResponse===true)reject(o,e.code);reject(o,'tubehaus-source-invalid');}})};}
 function search(q,o){const h=execute('search',[String(q).slice(0,120)],o);return {cancel:h.cancel,promise:h.promise.then(rows)};}
-module.exports={start,search,select,execute};
+module.exports={start,search,select,execute,reasonCategory};

@@ -1,4 +1,4 @@
-name: TubeHaus provider foundation — Node 8
+name: TubeHaus provider foundation — Node 8 audit
 on:
   push:
     branches: ['candidate/tubehaus-v13-provider-foundation']
@@ -8,23 +8,41 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['8.17.0', '22']
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
-      - name: Parse new provider modules
+          node-version: '8.17.0'
+      - name: Audit source calls and all changed JavaScript
         run: |
-          node --version
-          node --check apps/m_tube/tubehaus-host.js
-          node --check apps/m_tube/tubehaus-provider.js
-          node --check apps/m_tube/stream-engine-mode.js
-          node --check apps/m_tube/tubehaus-external.js
+          set -eo pipefail
+          {
+            node --version
+            echo '$ git grep -n -F vendor/tubehaus -- apps/m_tube/'
+            git grep -n -F vendor/tubehaus -- apps/m_tube/ || test "$?" -eq 1
+            echo '$ git grep -n -E "tubehaus-core|tubehaus-direct-engine|tubehaus-provider" -- apps/m_tube/'
+            git grep -n -E "tubehaus-core|tubehaus-direct-engine|tubehaus-provider" -- apps/m_tube/
+            echo '$ git diff --name-only 7cf52e823c39e98d4bc7a752cacf349ce80352fd HEAD -- "*.js"'
+            git diff --name-only 7cf52e823c39e98d4bc7a752cacf349ce80352fd HEAD -- '*.js'
+            while IFS= read -r f; do
+              echo "\$ node --check $f"
+              node --check "$f"
+              echo 'exit=0'
+            done < <(git diff --name-only --diff-filter=ACM 7cf52e823c39e98d4bc7a752cacf349ce80352fd HEAD -- '*.js')
+          } | tee audit-node8.txt
+      - name: Prepare existing V12 core for offline refusal fixture
+        run: |
+          python3 tools/prepare-tubehaus-core.py
+          echo '$ node --check apps/m_tube/tubehaus-core.js'
+          node --check apps/m_tube/tubehaus-core.js
+          echo 'exit=0'
       - name: Offline transport and provider contract
-        run: node tests/tubehaus-provider-foundation.js
+        run: node tests/tubehaus-provider-foundation.js | tee audit-fixtures.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: node8-audit
+          path: audit-*.txt

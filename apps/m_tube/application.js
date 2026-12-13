@@ -99,8 +99,8 @@ function createApplication(o){
    return Promise.resolve(o.spell('Servidor HTTPS')).then(v=>{if(closed||!visible||spelling!==token||typeof v!=='string')return false;const value=v.trim().replace(/\/$/,'');if(!prefs.set('tubehausServer',value)){error='tubehaus-server-address-invalid';change();return false;}if(o.cancelPrepared)o.cancelPrepared();serverStatus='';error=null;change();return true;},()=>false).then(v=>{if(spelling===token)spelling=false;return v;},()=>{if(spelling===token)spelling=false;return false;});
   }
   if(k==='tubehausServerTest'){
-   const server=prefs.get('tubehausServer');let h;try{h=require('./tubehaus-external').health({server,allowed:()=>!closed&&visible&&prefs.get('tubehausServer')===server});}catch(e){error='tubehaus-server-not-configured';change();return false;}
-   serverStatus='testing';change();return h.promise.then(()=>{if(prefs.get('tubehausServer')!==server)return false;error=null;serverStatus='ok';change();return true;},()=>{if(prefs.get('tubehausServer')!==server)return false;serverStatus='error';error='tubehaus-server-unavailable';change();return false;});
+   const server=prefs.get('tubehausServer');let h;try{h=require('./tubehaus-external').health({server,allowed:()=>!closed&&visible&&prefs.get('tubehausServer')===server,log});}catch(e){error='tubehaus-server-not-configured';change();return false;}
+   serverStatus='testing';change();return h.promise.then(()=>{if(prefs.get('tubehausServer')!==server)return false;error=null;serverStatus='ok';change();return true;},e=>{if(prefs.get('tubehausServer')!==server)return false;serverStatus='error';error=e&&e.mediaResponse===true?e.code:'tubehaus-server-unavailable';change();return false;});
   }
   if(k==='tubehausServerAuth'){
    if(closed||!visible||serverBusy)return false;const account=require('./tubehaus-server-account'),server=prefs.get('tubehausServer'),state=account.view(server).state;

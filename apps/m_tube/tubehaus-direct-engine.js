@@ -4,6 +4,32 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),net=require('./online-audio'),resolver=require('./resolver');
 const ID=/^[A-Za-z0-9_-]{11}$/;
 function fail(code){return Object.assign(Error(code),{code,mediaResponse:true});}
+function trace(o,code,level){if(typeof o.log==='function')try{o.log('TUBEHAUS_V12',code,level||'INFO');}catch(e){}}
+function reject(o,code){trace(o,code,'ERROR');throw fail(code);}
+function verifyPlayer(data,id,o){
+ const p=data&&data.playabilityStatus,v=data&&data.videoDetails||{},d=data&&data.streamingData||{};
+ const known=['OK','LOGIN_REQUIRED','AGE_CHECK_REQUIRED','CONTENT_CHECK_REQUIRED','UNPLAYABLE','ERROR','LIVE_STREAM_OFFLINE','UNAVAILABLE'];
+ const status=p&&typeof p.status==='string'?p.status:null;
+ trace(o,'PLAYER_STATUS_'+(known.includes(status)?status:status?'OTHER':'MISSING'));
+ // Never log arbitrary provider text, video URLs, account data or tokens.
+ const reason=typeof (p&&p.reason)==='string'?p.reason.slice(0,512):'';
+ if(!status)reject(o,'tubehaus-player-status-missing');
+ if(status!=='OK'){
+  if(status==='AGE_CHECK_REQUIRED'||status==='CONTENT_CHECK_REQUIRED'||status==='LOGIN_REQUIRED'&&/\bage\b|\bidade\b|\b18\b/i.test(reason))reject(o,'tubehaus-playback-denied-age');
+  if(status==='LOGIN_REQUIRED')reject(o,'tubehaus-playback-denied-login');
+  if(status==='LIVE_STREAM_OFFLINE')reject(o,'tubehaus-playback-denied-live-offline');
+  if(status==='UNPLAYABLE')reject(o,'tubehaus-playback-denied-unplayable');
+  if(status==='ERROR')reject(o,'tubehaus-playback-denied-provider-error');
+  reject(o,'tubehaus-playback-denied-unavailable');
+ }
+ if(v.videoId!==id)reject(o,v.videoId?'tubehaus-video-id-mismatch':'tubehaus-video-id-missing');
+ if(v.isPrivate===true)reject(o,'tubehaus-playback-denied-private');
+ if(v.isLiveContent===true||v.isLive===true||v.isUpcoming===true)reject(o,'tubehaus-playback-denied-live');
+ if(d.drmFamilies||d.licenseInfos)reject(o,'tubehaus-playback-denied-protected');
+ if(!data.streamingData)reject(o,'tubehaus-streaming-data-missing');
+ trace(o,'PLAYER_AUTHORIZED');
+ return d;
+}
 function execute(op,args,o){
  if(!o||typeof o.allowed!=='function'||!o.allowed())throw fail('tubehaus-cancelled');
  const source=fs.readFileSync(path.join(__dirname,'tubehaus-core.js'),'utf8');
@@ -13,10 +39,10 @@ function execute(op,args,o){
  let closed=false,active=null;
  const allowed=()=>!closed&&o.allowed()===true;
  c.ENV={hl,gl,players:[c.WEB]};let task;
- // Call the original stream orchestration for the permitted WEB path.
- // The host aborts on refusals and never services alternate identities or a solver.
+ // Call the original single WEB player function, not the multi-client retry orchestration.
+ // A valid authorized response is parsed by the upstream parser; never try another identity.
  if(op==='search')task=c.OPS.search(args[0],null);
- else if(op==='stream'||op==='sabr')task=c.stream(args[0]);
+ else if(op==='stream'||op==='sabr'){trace(o,'PLAYER_REQUEST_'+(op==='sabr'?'SABR':'DIRECT'));task=c.player(args[0],c.WEB);}
  else throw fail('tubehaus-operation-unavailable');
  const promise=(async()=>{
   let settled=false,value,error;Promise.resolve(task).then(v=>{settled=true;value=v;},e=>{settled=true;error=e;});
@@ -31,13 +57,20 @@ function execute(op,args,o){
      const payload=JSON.parse(q.body);if(!payload.context||!payload.context.client||payload.context.client.clientName!=='WEB')throw fail('tubehaus-client-denied');
      delete payload.contentCheckOk;delete payload.racyCheckOk;
      active=(o.fetch||net.fetchBytes)({url:q.url,mime:['application/json'],limit:4*1024*1024,timeout:12000,allowed,transport:o.transport,userAgent:q.headers['User-Agent'],body:JSON.stringify(payload),tubehausWeb:true});
-     let raw;try{raw=await active.promise;}finally{active=null;}
-     const data=JSON.parse(raw.toString('utf8'));
+     let raw;try{raw=await active.promise;}catch(e){if(!allowed())throw fail('tubehaus-cancelled');const code=e&&e.code;if(typeof code==='string'&&/^HTTP_[1-5][0-9]{2}$/.test(code))reject(o,'tubehaus-http-'+code.slice(5));reject(o,code==='RESPONSE_FORMAT'?'tubehaus-response-format':'tubehaus-network-error');}finally{active=null;}
+     let data;try{data=JSON.parse(raw.toString('utf8'));}catch(e){reject(o,'tubehaus-response-json-invalid');}
+     if(!data||typeof data!=='object'||Array.isArray(data))reject(o,'tubehaus-response-json-invalid');
      if(q.url.indexOf('/player?')>=0){
-      const v=data.videoDetails||{},d=data.streamingData||{};
-      if(!data.playabilityStatus||data.playabilityStatus.status!=='OK'||v.videoId!==args[0]||v.isPrivate===true||v.isLiveContent===true||v.isLive===true||v.isUpcoming===true||d.drmFamilies||d.licenseInfos)throw fail('tubehaus-playback-denied');
-      if(op==='sabr')return require('./sabr-network').selectPlayer(data,args[0],o.quality,o.audioQuality,o);
+      const d=verifyPlayer(data,args[0],o);
+      if(op==='sabr'){
+       try{const selected=require('./sabr-network').selectPlayer(data,args[0],o.quality,o.audioQuality,o);trace(o,'SABR_SOURCE_READY');return selected;}
+       catch(e){const codes={'SABR endpoint unavailable':'tubehaus-sabr-endpoint-missing','Invalid SABR endpoint':'tubehaus-sabr-endpoint-invalid','SABR configuration unavailable':'tubehaus-sabr-config-missing','Empty SABR configuration':'tubehaus-sabr-config-invalid','No compatible SABR picture and sound tracks':'tubehaus-sabr-format-unavailable'};reject(o,codes[e&&e.message]||'tubehaus-sabr-source-invalid');}
+      }
+      const supplied=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.length:0;
       for(const k of ['adaptiveFormats','formats'])if(Array.isArray(d[k]))d[k]=d[k].filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm);
+      const admitted=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.length:0;
+      trace(o,'FORMATS_SUPPLIED_'+Math.min(999,supplied)+'_CLEAR_'+Math.min(999,admitted));
+      if(!admitted)reject(o,'tubehaus-format-unavailable');
      }
      reply={status:200,body:JSON.stringify(data)};
     }else throw fail('tubehaus-host-operation-denied');
@@ -45,8 +78,9 @@ function execute(op,args,o){
    }
    if(!settled)await new Promise(r=>setImmediate(r));
   }
-  if(!allowed()||!settled)throw fail('tubehaus-cancelled');
-  if(error)throw fail(error.kind==='LOGIN'||error.kind==='AGE'?'tubehaus-playback-denied':'tubehaus-unavailable');
+  if(!allowed())throw fail('tubehaus-cancelled');
+  if(!settled)reject(o,'tubehaus-engine-timeout');
+  if(error)reject(o,error.kind==='LOGIN'?'tubehaus-playback-denied-login':error.kind==='AGE'?'tubehaus-playback-denied-age':'tubehaus-engine-parse-error');
   return value;
  })();
  return {promise,cancel:()=>{closed=true;if(active)active.cancel();}};
@@ -73,6 +107,6 @@ function select(v,id,kind,quality,maxQuality,options){
  for(const h of [360,480,720]){const f=videos.find(x=>x.height===h);if(f)variants.push(shape(f));}
  return Object.assign(primary,{variants});
 }
-function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>select(v,id,kind,o.quality,o.maxQuality,o))};}
+function start(id,kind,o){if(!ID.test(id)||!['audio','av'].includes(kind))throw fail('tubehaus-invalid-id');const h=execute('stream',[id],o);return {cancel:h.cancel,promise:h.promise.then(v=>{try{const source=select(v,id,kind,o.quality,o.maxQuality,o);trace(o,'DIRECT_SOURCE_READY');return source;}catch(e){if(e&&e.mediaResponse===true)reject(o,e.code);reject(o,'tubehaus-source-invalid');}})};}
 function search(q,o){const h=execute('search',[String(q).slice(0,120)],o);return {cancel:h.cancel,promise:h.promise.then(rows)};}
 module.exports={start,search,select,execute};

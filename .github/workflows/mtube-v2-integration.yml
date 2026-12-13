@@ -1,0 +1,68 @@
+name: M_Tube V2 isolated integration candidate
+on:
+  push:
+    branches: [main]
+    paths: ['v2/**', '.github/workflows/mtube-v2-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6269279a6d66193dde5194a4ac3a6180f92bec07
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.17.0'
+      - name: Validate core and UI adapter
+        run: |
+          node v2/tests/core.test.js
+          node v2/tests/mgu-display-adapter.test.js
+      - name: Prepare disposable V2 variants
+        run: |
+          python3 v2/tools/stage-candidates.py candidate
+          for app in m_tube_v2 m_tube_v2_g; do
+            for f in candidate/apps/$app/*.js; do node --check "$f"; done
+            node v2/tests/mgu-display-adapter.test.js candidate/apps/$app
+          done
+      - name: Validate unchanged V1 reference
+        working-directory: candidate
+        run: |
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          node tests/cluster-settings-navigation.js
+          node tests/session-regression.js
+      - name: Prepare vendor core using existing pinned build procedure
+        working-directory: candidate
+        run: |
+          python3 tools/prepare-tubehaus-core.py
+          python3 tools/stamp-engine-version.py
+          for app in m_tube_v2 m_tube_v2_g; do
+            cp apps/m_tube/tubehaus-core.js apps/$app/
+            cp apps/m_tube/NOTICE apps/$app/
+          done
+      - name: Build unpublished qualification packages
+        working-directory: candidate
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube_v2 m_tube_v2_g
+          mkdir qualification
+          for app in m_tube_v2 m_tube_v2_g; do
+            cp "dist/$app@2.0.0-alpha.3.tgz" qualification/
+          done
+          (cd qualification && sha256sum *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-alpha3-unqualified-packages
+          path: candidate/qualification/
+          if-no-files-found: error

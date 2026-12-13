@@ -59,7 +59,7 @@ function execute(op,args,o){
  // Call the original single WEB player function, not the multi-client retry orchestration.
  // A valid authorized response is parsed by the upstream parser; never try another identity.
  if(op==='search')task=c.OPS.search(args[0],null);
- else if(op==='stream'||op==='sabr'){trace(o,'PLAYER_REQUEST_'+(op==='sabr'?'SABR':'DIRECT'));task=c.player(args[0],c.WEB);}
+ else if(op==='stream'||op==='sabr'){trace(o,'PLAYER_REQUEST_'+(op==='sabr'?'SABR':'DIRECT'));trace(o,'PLAYER_CLIENT_WEB');task=c.player(args[0],c.WEB);}
  else throw fail('tubehaus-operation-unavailable');
  const promise=(async()=>{
   let settled=false,value,error;Promise.resolve(task).then(v=>{settled=true;value=v;},e=>{settled=true;error=e;});

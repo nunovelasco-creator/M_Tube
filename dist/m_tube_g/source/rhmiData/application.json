@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.3.0",
+  "application": {
+    "uuid": "f3a37718-5177-54ba-8981-b17e99fa062f",
+    "type": "OnlineApp",
+    "name": "m_tube_g",
+    "vendor": "custom",
+    "version": "1.7.3",
+    "defaultLanguage": "en_GB",
+    "stringBundleUuid": "1697a941-c2d1-5b2a-8605-372f7b0a9b2d",
+    "resourceBundleUuid": "3fabe7ba-738f-58cc-b63e-105caa8e1493",
+    "entryPoints": [
+      {
+        "name": "M_TUBE_G_ENTRY",
+        "uuid": "7f5c1487-29e2-580a-9310-788a44163889",
+        "textId": "SID_M_TUBE_G_TITLE",
+        "icon": "m_tube_g_icon.png",
+        "insertionStateId": 20974,
+        "insertionFocusId": 2,
+        "insertionMode": "INSERT_BELOW",
+        "insertionOrder": 0,
+        "insertionPriority": 0,
+        "previewType": "NONE",
+        "bookmarkable": true,
+        "private": false,
+        "appearance": "DEFAULT",
+        "isGroupHeader": false,
+        "insertionGroup": 0
+      }
+    ],
+    "uiDescriptions": [
+      {
+        "applicationFilePath": "./uiDescriptions/ID7/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+        "hmi": [
+          "ID7"
+        ]
+      },
+      {
+        "applicationFilePath": "./uiDescriptions/ID8/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID8/uiDescription.json",
+        "hmi": [
+          "ID8"
+        ]
+      }
+    ],
+    "variantGroups": [
+      {
+        "stringsPath": "./variantGroups/Common/texts",
+        "resourcesPath": "./variantGroups/Common/images",
+        "hmi": [
+          "ID7",
+          "ID8"
+        ],
+        "brands": [
+          "BMW"
+        ]
+      }
+    ]
+  }
+}

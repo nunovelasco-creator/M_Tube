@@ -12,7 +12,7 @@ function get(url,range){return new Promise((ok,no)=>{const q=http.get(url,{heade
  const req=n=>require(path.resolve('dist',edition,'source/javascript',n)),root=fs.mkdtempSync(path.join(os.tmpdir(),'mtube-live-test-'));
  const payload={videoDetails:{videoId:id,lengthSeconds:'6'},playabilityStatus:{status:'OK'},playerConfig:{mediaCommonConfig:{mediaUstreamerRequestConfig:{videoPlaybackUstreamerConfig:'Y29uZmln'}}},streamingData:{serverAbrStreamingUrl:'https://test.googlevideo.com/videoplayback',adaptiveFormats:[{itag:v,width:640,height:360,fps:25,contentLength:'112',mimeType:'video/mp4; codecs="avc1.42001e"'},{itag:a,contentLength:'112',mimeType:'audio/mp4; codecs="mp4a.40.2"'}]}};
  let metaCalls=0,windows=0,release,port;
- const fetch=o=>{metaCalls++;assert.equal(JSON.parse(o.body).context.client.clientName,'WEB');return {promise:Promise.resolve(Buffer.from(JSON.stringify(payload))),cancel(){}};};
+ const fetch=o=>{metaCalls++;assert(['WEB','VISIONOS','ANDROID_VR'].includes(JSON.parse(o.body).context.client.clientName));return {promise:Promise.resolve(Buffer.from(JSON.stringify(payload))),cancel(){}};};
  const fetchWindow=o=>{assert.equal(o.url,payload.streamingData.serverAbrStreamingUrl);assert(o.sabr);const seq=windows++;return {promise:seq===1?new Promise(r=>{release=()=>r(window(seq));}):Promise.resolve(window(seq)),cancel(){}};};
  try{
   const h=req('stream-engine-mode').resolve(id,'av',{root,allowed:()=>true,quality:360,fetch,fetchWindow},{streamEngine:'tubehaus-direct',sabrTransport:'on'});

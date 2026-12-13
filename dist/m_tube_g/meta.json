@@ -1,0 +1,25 @@
+{
+ "id": "m_tube_g",
+ "version": "1.7.3",
+ "title": "M_Tube G",
+ "native": [
+  "certmgr",
+  "codings",
+  "ecu",
+  "nare_logging",
+  "necemapaths",
+  "personalization",
+  "smrf-native-cpp",
+  "someip",
+  "wscpp-client"
+ ],
+ "kit": 1,
+ "optional": {
+  "de.bmw.infotainment.navigation.guiding.Guidance": "HUD media card yields to BMW navigation",
+  "de.bmw.infotainment.a4a.carplay.CarPlayManager": "HUD media card yields to CarPlay guidance",
+  "de.bmw.infotainment.sdi.aap.androidautoprojectedmanager.AndroidAutoProjectedManager": "HUD media card yields to Android Auto guidance",
+  "org.genivi.am.commandinterface.CommandControl": "native audio playback, own connection only",
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": "native audio playback",
+  "de.bmw.infotainment.controlelements.SteeringWheelPushButton": "optional read-only media next/previous input; never playback permission"
+ }
+}

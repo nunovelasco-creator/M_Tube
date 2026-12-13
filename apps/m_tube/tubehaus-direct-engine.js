@@ -44,11 +44,11 @@ function inspectPlayer(data,id,o,op){
  var clearCount=offered.filter(clear).length;
  trace(o,'FORMATS_SUPPLIED_'+Math.min(999,offered.length)+'_CLEAR_'+Math.min(999,clearCount));
  trace(o,'FORMATS_CIPHERED_'+Math.min(999,ciphered));
- if(status&&status!=='OK')trace(o,'PLAYER_REASON_'+reasonCategory(p));
+ if(!status)reject(o,'tubehaus-player-status-missing');
  
  if(v.isPrivate===true)reject(o,'tubehaus-playback-denied-private');if(v.isLiveContent===true||v.isLive===true||v.isUpcoming===true){trace(o,'PLAYER_LIVE_1');if(op==='sabr')reject(o,'tubehaus-playback-denied-live');}if(status==='LIVE_STREAM_OFFLINE')reject(o,'tubehaus-playback-denied-live-offline');if(d.drmFamilies||d.licenseInfos)reject(o,'tubehaus-playback-denied-protected');
- if(status!=='OK'&&/private/i.test(String(p&&p.reason||'')))reject(o,'tubehaus-playback-denied-private');if(status==='LOGIN_REQUIRED'&&/\bage\b|\bidade\b|\b18\b/i.test(String(p&&p.reason||'')))reject(o,'tubehaus-playback-denied-age');if(status!=='OK'){trace(o,'PLAYER_NOT_ADMITTED');return d;}if(!data.streamingData)reject(o,'tubehaus-streaming-data-missing');if(v.videoId!==id)reject(o,v.videoId?'tubehaus-video-id-mismatch':'tubehaus-video-id-missing');
- for(var i=0;i<2;i++){var k=i?'formats':'adaptiveFormats';if(Array.isArray(d[k]))d[k]=d[k].filter(clear);}
+ if(status!=='OK'&&/private/i.test(String(p&&p.reason||'')))reject(o,'tubehaus-playback-denied-private');if(status==='LOGIN_REQUIRED'&&/\bage\b|\bidade\b|\b18\b/i.test(String(p&&p.reason||'')))reject(o,'tubehaus-playback-denied-age');if(status!=='OK'){var category=reasonCategory(p);trace(o,'PLAYER_REASON_'+category);if(status==='UNPLAYABLE'&&category!=='UNSPECIFIED')reject(o,'tubehaus-playback-denied-'+category.toLowerCase().replace(/_/g,'-'));if(status==='AGE_CHECK_REQUIRED'||status==='CONTENT_CHECK_REQUIRED')reject(o,'tubehaus-playback-denied-age');if(status==='ERROR')reject(o,'tubehaus-playback-denied-provider-error');trace(o,'PLAYER_NOT_ADMITTED');return d;}if(!data.streamingData)reject(o,'tubehaus-streaming-data-missing');if(v.videoId!==id)reject(o,v.videoId?'tubehaus-video-id-mismatch':'tubehaus-video-id-missing');
+ if(op!=='sabr')for(var i=0;i<2;i++){var k=i?'formats':'adaptiveFormats';if(Array.isArray(d[k]))d[k]=d[k].filter(clear);}
  if(!clearCount&&ciphered>0){trace(o,'PLAYER_CIPHERED_ONLY');reject(o,'tubehaus-format-ciphered-only');}trace(o,'PLAYER_AUTHORIZED');
  return d;
 }
@@ -113,8 +113,8 @@ function execute(op,args,o){
       var details=data.videoDetails||{};
       liveSource=details.isLiveContent===true||details.isLive===true||details.isUpcoming===true;
       if(op==='sabr'){
-       var st=data.playabilityStatus&&data.playabilityStatus.status;
-       if(st&&st!=='OK'){c.__reply(q.rid,JSON.stringify({status:200,body:JSON.stringify(data)}));reject(o,'tubehaus-playback-denied-unplayable');}
+       var st=data.playabilityStatus&&data.playabilityStatus.status;if(terminal)reject(o,terminal);
+       if(st&&st!=='OK'){c.__reply(q.rid,JSON.stringify({status:200,body:JSON.stringify(data)}));reject(o,st==='LOGIN_REQUIRED'?'tubehaus-playback-denied-login':st==='AGE_CHECK_REQUIRED'||st==='CONTENT_CHECK_REQUIRED'?'tubehaus-playback-denied-age':st==='ERROR'?'tubehaus-playback-denied-provider-error':st==='LIVE_STREAM_OFFLINE'?'tubehaus-playback-denied-live-offline':'tubehaus-playback-denied-unplayable');}
        if(terminal)reject(o,terminal);var selected;
        try{selected=require('./sabr-network').selectPlayer(data,args[0],o.quality,o.audioQuality,o);}
        catch(e){

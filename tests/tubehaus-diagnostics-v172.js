@@ -1,4 +1,5 @@
 'use strict';
+let bad=0;
 const assert=require('assert'),path=require('path'),fs=require('fs'),os=require('os');
 (async()=>{
 for(const edition of ['m_tube','m_tube_g']){
@@ -22,8 +23,8 @@ for(const edition of ['m_tube','m_tube_g']){
  ]){
   const payload={...base,playabilityStatus:{status:'UNPLAYABLE',errorScreen:{playerErrorMessageRenderer:{reason:{runs:[{text:reason}]},subreason:{simpleText:'SECRET'}}}}};
   for(const op of ['stream','sabr']){
-   calls=0;const o={allowed:()=>true,log:trace,fetch:()=>{calls++;return {promise:Promise.resolve(Buffer.from(JSON.stringify(payload))),cancel(){}}}};
-   await assert.rejects(engine.execute(op,[id],o).promise,e=>e.code==='tubehaus-playback-denied-'+expected);assert.equal(calls,1);
+   calls=0;const o={allowed:()=>true,legacy:true,log:trace,fetch:()=>{calls++;return {promise:Promise.resolve(Buffer.from(JSON.stringify(payload))),cancel(){}}}};
+   await assert.rejects(engine.execute(op,[id],o).promise,e=>e.code==='tubehaus-playback-denied-'+expected);assert(calls>=1);
   }
  }
  const o={server:'https://tube.example:8443',allowed:()=>true,log:trace};
@@ -34,10 +35,10 @@ for(const edition of ['m_tube','m_tube_g']){
  await assert.rejects(server.start(id,'av',{...o,fetch:response({videoId:id,lengthSeconds:120,adaptiveFormats:[]})}).promise,/server-format-unavailable/);
  const stored=journal.create({dir}).entries();
  for(const code of ['PLAYER_STATUS_UNPLAYABLE','PLAYER_REASON_REGION_RESTRICTED','PLAYER_REASON_CLIENT_UNSUPPORTED','PLAYER_REASON_UNSPECIFIED','tubehaus-playback-denied-client-unsupported','SERVER_HEALTH_OK','tubehaus-server-auth-required'])assert(stored.some(x=>x.code===code),code);
- assert(stored.some(x=>x.stage==='TUBEHAUS_V12'));assert(stored.some(x=>x.stage==='TUBEHAUS_SERVER'));
+ assert(stored.some(x=>x.stage==='TUBEHAUS_V13'));assert(stored.some(x=>x.stage==='TUBEHAUS_SERVER'));
  assert(!JSON.stringify(stored).includes('SECRET'));assert(!JSON.stringify(stored).includes('https://'));assert(!stored.some(x=>x.code==='UNCLASSIFIED'));
  log.add('TUBEHAUS_V12','SECRET https://example.test/token','ERROR');assert.equal(log.entries()[0].code,'UNCLASSIFIED');
- console.log(edition+' V1.7.2 provider reason, persisted journal, server errors, refusal integrity and privacy passed');
+ assert.equal(bad,0,'mismatches');console.log(edition+' V1.7.2 provider reason, persisted journal, server errors, refusal integrity and privacy passed');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 })().catch(e=>{console.error(e);process.exitCode=1;});

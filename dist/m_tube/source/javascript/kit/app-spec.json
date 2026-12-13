@@ -1,0 +1,24 @@
+{
+ "id": "m_tube",
+ "title": "M_Tube",
+ "version": "1.7.3",
+ "screens": [
+  {
+   "name": "MAIN",
+   "kind": "canvas",
+   "title": "M_Tube",
+   "buttons": [],
+   "bar": false,
+   "chrome": true,
+   "immersiveId7": true,
+   "fill": true
+  }
+ ],
+ "settings": [],
+ "config": null,
+ "startWidget": null,
+ "readClusterClock": false,
+ "stateIds": {
+  "MAIN": 1
+ }
+}

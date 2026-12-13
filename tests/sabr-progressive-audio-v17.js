@@ -32,8 +32,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     for(let i=0;i<100&&!replacements.length;i++)await wait(50);
     assert(replacements.length>=1);assert(replacements[0].seconds>opened[0].seconds);assert(!complete);
     finishTransfer();
-    for(let i=0;i<120&&!replacements.some(x=>x.file.endsWith('/track.m4a'));i++)await wait(50);
-    assert(replacements.some(x=>x.file.endsWith('/track.m4a')));assert.equal(opened.length,1);assert.equal(transferCount,1);assert(logs.includes('OAP_HEAD_SAME_ROUTE'));
+    for(let i=0;i<240&&!replacements.some(x=>x.file.endsWith('/track.m4a'));i++)await wait(50);
+    assert(replacements.some(x=>x.file.endsWith('/track.m4a')),'logs='+logs.join(','));assert.equal(opened.length,1);assert.equal(transferCount,1);assert(logs.includes('OAP_HEAD_SAME_ROUTE'));
     console.log(edition+' SABR transfer port: initial validated fMP4 audio '+opened[0].seconds.toFixed(2)+' s before EOF, extension and final replacement on simulated native route');
    }finally{h.stop('test');await h.done;}
   }

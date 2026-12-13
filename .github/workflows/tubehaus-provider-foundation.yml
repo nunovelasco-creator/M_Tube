@@ -36,6 +36,7 @@ jobs:
       - name: Prepare existing V13 core for offline refusal fixture
         run: |
           python3 tools/prepare-tubehaus-core.py
+          python3 tools/stamp-engine-version.py
           echo '$ node --check apps/m_tube/tubehaus-core.js'
           node --check apps/m_tube/tubehaus-core.js
           echo 'exit=0'

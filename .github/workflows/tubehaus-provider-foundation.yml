@@ -45,12 +45,16 @@ jobs:
           node tests/tubehaus-provider-foundation.js | tee audit-fixtures.txt
           node tests/tubehaus-p1-diagnostics.js | tee audit-p1-offline.txt
       - name: P1 single live metadata diagnostic (no media download)
+        if: startsWith(github.event.head_commit.message, 'P1 only:')
         env:
           NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
         run: |
           set -o pipefail
           node tests/tubehaus-p1-live-diagnostic.js | tee audit-p1-live.txt
+      - name: Scope audit
+        run: |
           git diff --stat ae5092f3348753f44bc671e47931182b93fa5867 HEAD
+          git diff --exit-code ae5092f3348753f44bc671e47931182b93fa5867 HEAD -- apps/m_tube/sabr-direct-live.js apps/m_tube/sabr-input.js apps/m_tube/sabr-network.js apps/m_tube/stream-engine-mode.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:

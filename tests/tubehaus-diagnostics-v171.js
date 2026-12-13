@@ -25,10 +25,11 @@ for(const edition of ['m_tube','m_tube_g']){
  await run({...base,videoDetails:{lengthSeconds:'120'}},'tubehaus-video-id-missing');
  await run({...base,videoDetails:{...base.videoDetails,videoId:'Different01'}},'tubehaus-video-id-mismatch');
  await run({...base,videoDetails:{...base.videoDetails,isPrivate:true}},'tubehaus-playback-denied-private');
- await run({...base,videoDetails:{...base.videoDetails,isLive:true}},'tubehaus-playback-denied-live');
+ await run({...base,videoDetails:{...base.videoDetails,isLive:true}},'tubehaus-live-playback-unsupported');
+ await run({...base,videoDetails:{...base.videoDetails,isLive:true}},'tubehaus-playback-denied-live','sabr');
  await run({...base,streamingData:{...base.streamingData,drmFamilies:['protected']}},'tubehaus-playback-denied-protected');
  await run({...base,streamingData:undefined},'tubehaus-streaming-data-missing');
- await run({...base,streamingData:{adaptiveFormats:[{...a,signatureCipher:'SECRET'}]}},'tubehaus-format-unavailable');
+ await run({...base,streamingData:{adaptiveFormats:[{...a,signatureCipher:'SECRET'}]}},'tubehaus-format-ciphered-only');
  await run(base,'tubehaus-sabr-endpoint-missing','sabr');
  await run('not JSON SECRET','tubehaus-response-json-invalid');
  await run(base,'tubehaus-http-403','stream',Object.assign(Error('SECRET'),{code:'HTTP_403'}));

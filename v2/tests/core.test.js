@@ -16,4 +16,5 @@ async function run(){
  var resolve;var slow={resolve:function(){return {promise:new Promise(function(r){resolve=r;}),cancel:function(){}};}};var obsolete=s.start(slow,'a','audio',o);s.stop();resolve({id:'a'});try{await obsolete.promise;assert.fail('obsolete accepted');}catch(e){assert.equal(e.code,'authorization-lost');}
  allow=false;assert.throws(function(){s.start(p,'a','audio',o);},/authorization-lost/);console.log('PASS provider boundary, prefetch handoff, denial and cancellation');
 }
+require('./dkombi.test');
 run().catch(function(e){console.error(e);process.exitCode=1;});

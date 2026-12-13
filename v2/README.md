@@ -12,6 +12,9 @@ Alpha de componentes testáveis, não uma aplicação MGU instalável. Não incl
 - Pré-carregamento: uma próxima fonte explicitamente autorizada; cancelamento e transferência de propriedade.
 - Diagnóstico: métricas agregadas e eventos sem texto livre, URLs, credenciais ou identificadores de vídeo.
 
+## DKOMBI V2
+Preferências próprias persistentes, modelo de menu PT e renderer por porta injetada: tamanho individual de título, autor e tempo (px de referência para cartão 520×300), largura e espessura da barra, visibilidade independente de título/autor/barra/tempo, ajuste automático com escala mínima ou reticências, limites de caracteres. A geometria é limitada à área concedida pelo compositor; não altera HUD ou prioridade OEM. Testes usam medição de fonte e porta simuladas. Ainda falta ligar o menu e a porta ao MGU real.
+
 ## Próximos marcos
 1. Portas de reprodução BMW e integração UI com identidade independente m_tube_v2 / m_tube_v2_g.
 2. Cache em disco com limite global, recuperação de rede autorizada e testes de transferência real.

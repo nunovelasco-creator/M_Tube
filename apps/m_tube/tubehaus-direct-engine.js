@@ -16,7 +16,7 @@ function reasonCategory(p){
  if(/private video|video is private|vídeo privado/.test(t))return 'PRIVATE';
  if(/not available in your country|not available in your region|blocked in your country|indisponível no teu país|indisponível no seu país|não está disponível no teu país|não está disponível no seu país/.test(t))return 'REGION_RESTRICTED';
  if(/copyright|direitos de autor|rights holder/.test(t))return 'RIGHTS_RESTRICTED';
- if(/not available on this (app|device|client)|not supported on this (app|device)|watch on youtube|watch this video on youtube|assiste no youtube|ver no youtube|nesta aplicação|neste dispositivo/.test(t))return 'CLIENT_UNSUPPORTED';
+ if(/(?:not available|unavailable) on this (app|device|client)|not supported on this (app|device)|watch on youtube|watch this video on youtube|assiste no youtube|ver no youtube|nesta aplicação|neste dispositivo/.test(t))return 'CLIENT_UNSUPPORTED';
  if(/members.only|members only|join this channel|só para membros|apenas para membros|premium|purchase|rent this/.test(t))return 'ENTITLEMENT_REQUIRED';
  if(/removed|deleted|eliminado|removido/.test(t))return 'REMOVED';
  return 'UNSPECIFIED';

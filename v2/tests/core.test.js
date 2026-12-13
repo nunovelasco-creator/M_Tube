@@ -17,4 +17,5 @@ async function run(){
  allow=false;assert.throws(function(){s.start(p,'a','audio',o);},/authorization-lost/);console.log('PASS provider boundary, prefetch handoff, denial and cancellation');
 }
 require('./dkombi.test');
+require('./display-visibility.test');
 run().catch(function(e){console.error(e);process.exitCode=1;});

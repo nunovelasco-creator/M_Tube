@@ -15,6 +15,9 @@ Alpha de componentes testáveis, não uma aplicação MGU instalável. Não incl
 ## DKOMBI V2
 Preferências próprias persistentes, modelo de menu PT e renderer por porta injetada: tamanho individual de título, autor e tempo (px de referência para cartão 520×300), largura e espessura da barra, visibilidade independente de título/autor/barra/tempo, ajuste automático com escala mínima ou reticências, limites de caracteres. A geometria é limitada à área concedida pelo compositor; não altera HUD ou prioridade OEM. Testes usam medição de fonte e porta simuladas. Ainda falta ligar o menu e a porta ao MGU real.
 
+## Visibilidade DKOMBI e HUD
+Interruptor geral e interruptores independentes persistentes (geral desligado por defeito, seguindo a V1.7.3). Desligar conserva todos os ajustes individuais. O controlador impede novas apresentações e pede libertação de todas as camadas da M_Tube, incluindo fundo, capa e pré-visualização, mesmo com reprodução ativa. Se a porta não confirmar a libertação, indica release-pending e volta a tentar na atualização seguinte. Não controla instrumentos originais BMW nem a alimentação do HUD. A porta de apresentação/libertação real e o menu físico continuam por integrar; testes usam porta simulada.
+
 ## Próximos marcos
 1. Portas de reprodução BMW e integração UI com identidade independente m_tube_v2 / m_tube_v2_g.
 2. Cache em disco com limite global, recuperação de rede autorizada e testes de transferência real.

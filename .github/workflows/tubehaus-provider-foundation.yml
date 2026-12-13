@@ -1,0 +1,30 @@
+name: TubeHaus provider foundation — Node 8
+on:
+  push:
+    branches: ['candidate/tubehaus-v13-provider-foundation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['8.17.0', '22']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Parse new provider modules
+        run: |
+          node --version
+          node --check apps/m_tube/tubehaus-host.js
+          node --check apps/m_tube/tubehaus-provider.js
+          node --check apps/m_tube/stream-engine-mode.js
+          node --check apps/m_tube/tubehaus-external.js
+      - name: Offline transport and provider contract
+        run: node tests/tubehaus-provider-foundation.js

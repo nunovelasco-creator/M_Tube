@@ -1,0 +1,56 @@
+name: Publish M_Tube Alpha 3 experimental test release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mtube-v2-alpha3-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mtube-catalog-publication
+  cancel-in-progress: false
+jobs:
+  publish-experimental:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release V2 Alpha 3 test:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+      QUALIFIED_SHA: b86374714bcd38b30983fcd5b57f5ebc431e1844
+      QUALIFIED_RUN: '49179376027'
+      TAG: v2.0.0-alpha.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the exact qualified packages
+        run: |
+          set -euo pipefail
+          gh run view "$QUALIFIED_RUN" --json headSha,conclusion,status,workflowName > run.json
+          python3 -c 'import json,os; r=json.load(open("run.json")); assert r["headSha"]==os.environ["QUALIFIED_SHA"] and r["conclusion"]=="success" and r["status"]=="completed" and r["workflowName"]=="M_Tube V2 isolated integration candidate"'
+          mkdir staged previous
+          gh run download "$QUALIFIED_RUN" --name v2-alpha3-unqualified-packages --dir staged
+          (cd staged && sha256sum --strict -c SHA256SUMS)
+          printf '%s  %s\n' 07200d0e9a858a4c453958eac5deb79c759bb4758ce266b8a2a6e9cfd22c5e01 staged/m_tube_v2@2.0.0-alpha.3.tgz dd90b842cbe29f4e585360be4434473c13294c9816dc0263625f2a778be2b6a5 staged/m_tube_v2_g@2.0.0-alpha.3.tgz | sha256sum --strict -c
+          python3 v2/tools/verify-packages.py staged
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 v2/tools/stage-experimental-catalog.py previous/catalog.json staged
+      - name: Publish separate experimental GitHub release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing Alpha 3 release.'
+            exit 1
+          fi
+          gh release create "$TAG" staged/*.tgz staged/SHA256SUMS staged/catalog-experimental.json --target "$QUALIFIED_SHA" --prerelease --title "M_Tube V2.0 / V2.0G Alpha 3 — experimental" --notes-file v2/ALPHA3-TEST.md
+          mkdir served
+          gh release download "$TAG" --dir served
+          for f in staged/*; do cmp "$f" "served/$(basename "$f")"; done
+          gh release download catalog --pattern catalog.json --dir served
+          cmp previous/catalog.json served/catalog.json
+          echo "Experimental prerelease published; live Store catalog preserved." >> "$GITHUB_STEP_SUMMARY"

@@ -24,7 +24,7 @@ function request(o){
  function permitted(){try{return o.allowed()===true;}catch(e){return false;}}
  function finish(e){
   if(closed)return;closed=true;clearTimeout(timer);clearInterval(watch);
-  if(e){if(decoder&&decoder!==res)decoder.destroy();if(res)res.destroy();if(req)req.destroy();chunks=[];no(e);}
+  if(e){if(decoder&&decoder!==res){if(res)res.unpipe(decoder);decoder.destroy();}if(res)res.destroy();if(req)req.destroy();chunks=[];no(e);}
   else{var b=Buffer.concat(chunks,size);chunks=[];yes(b);}
  }
  timer=setTimeout(function(){finish(fault('TIMEOUT'));},12000);
@@ -34,12 +34,11 @@ function request(o){
   var auth=require('./tubehaus-server-account').headerFor(u.href);if(auth)headers.Authorization=auth;
   var options=uplink.addTrustedCA({hostname:u.hostname,port:u.port||443,path:u.pathname+u.search,method:'GET',headers:headers,agent:agentFor(key),lookup:uplink.lookup,rejectUnauthorized:true});
   req=(o.transport||https).get(options,function(r){
-   res=r;if(closed||!permitted()){r.destroy();finish(fault('CANCELLED'));return;}
+   res=r;r.on('error',function(){finish(fault('NETWORK'));});r.on('aborted',function(){finish(fault('INCOMPLETE'));});if(closed||!permitted()){r.destroy();finish(fault('CANCELLED'));return;}
    var status=r.statusCode,mime=String(r.headers['content-type']||'').split(';')[0].trim().toLowerCase(),encoding=String(r.headers['content-encoding']||'identity').toLowerCase(),declared=r.headers['content-length'];
    if(status!==200){finish(fault(Number.isInteger(status)&&status>=100&&status<=599?'HTTP_'+status:'RESPONSE_FORMAT'));return;}
    if(mime!=='application/json'||['identity','gzip'].indexOf(encoding)<0||(declared!==undefined&&(!/^\d+$/.test(String(declared))||Number(declared)>limit))){finish(fault('RESPONSE_FORMAT'));return;}
    r.on('data',function(b){wire+=b.length;if(wire>limit||!permitted())finish(fault(!permitted()?'CANCELLED':'RESPONSE_FORMAT'));});
-   r.on('aborted',function(){finish(fault('INCOMPLETE'));});r.on('error',function(){finish(fault('NETWORK'));});
    decoder=encoding==='gzip'?zlib.createGunzip():r;
    decoder.on('error',function(){finish(fault('RESPONSE_FORMAT'));});
    decoder.on('data',function(b){if(closed)return;size+=b.length;if(size>limit||!permitted()){finish(fault(!permitted()?'CANCELLED':'RESPONSE_FORMAT'));return;}chunks.push(b);});

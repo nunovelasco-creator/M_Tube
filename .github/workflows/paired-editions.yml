@@ -1,7 +1,7 @@
 name: M_Tube standard + Google — paired qualification and release
 on:
   push:
-    branches: ['candidate/standard-*', 'candidate/tubehaus-direct-originals', 'candidate/tubehaus-upstream-engine']
+    branches: ['candidate/standard-*', 'candidate/tubehaus-direct-originals', 'candidate/tubehaus-upstream-engine', 'candidate/tubehaus-v13-provider-foundation']
   workflow_dispatch:
     inputs:
       publish:
@@ -31,15 +31,16 @@ jobs:
           echo "version=$(python3 -c 'import json;print(json.load(open("apps/m_tube/app.json"))["version"])')" >> "$GITHUB_OUTPUT"
       - name: Build both editions from the same source
         run: |
-          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 ]]; then
+          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 || "${{ steps.version.outputs.version }}" == 1.7.3 ]]; then
             node tools/make-v17-launcher-icon.js apps/m_tube/icon.png
             python3 tools/prepare-tubehaus-core.py
+            python3 tools/stamp-engine-version.py
           fi
           python3 kit/tools/build.py --sdk-free m_tube
           python3 tools/build-google-edition.py
-          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 ]]; then python3 tools/build-sabr-player.py; fi
+          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 || "${{ steps.version.outputs.version }}" == 1.7.3 ]]; then python3 tools/build-sabr-player.py; fi
       - name: Install host FFmpeg for progressive AAC fixtures
-        if: steps.version.outputs.version == '1.7.0' || steps.version.outputs.version == '1.7.1' || steps.version.outputs.version == '1.7.2'
+        if: steps.version.outputs.version == '1.7.0' || steps.version.outputs.version == '1.7.1' || steps.version.outputs.version == '1.7.2' || steps.version.outputs.version == '1.7.3'
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; fi
       - name: Validate shared functionality and Google-specific authorization UI
@@ -74,7 +75,7 @@ jobs:
           node tests/sabr-continuation-request.js
           node tests/sabr-direct-live-v17.js
           node tests/sabr-progressive-audio-v17.js
-          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 ]]; then python3 tools/test-sabr-player-package.py; fi
+          if [[ "${{ steps.version.outputs.version }}" == 1.7.0 || "${{ steps.version.outputs.version }}" == 1.7.1 || "${{ steps.version.outputs.version }}" == 1.7.2 || "${{ steps.version.outputs.version }}" == 1.7.3 ]]; then python3 tools/test-sabr-player-package.py; fi
           python3 tools/verify-paired-editions.py
       - name: Stage matched packages
         env:
@@ -91,7 +92,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: qualify
-    if: needs.qualify.result == 'success' && ((github.event_name == 'push' && (github.ref == 'refs/heads/candidate/standard-v1612' || (github.ref == 'refs/heads/candidate/tubehaus-direct-originals' && needs.qualify.outputs.version == '1.6.14') || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.0' && startsWith(github.event.head_commit.message, 'Release V1.7 paired:')) || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.1' && startsWith(github.event.head_commit.message, 'Release V1.7.1 paired:')) || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.2' && startsWith(github.event.head_commit.message, 'Release V1.7.2 paired:')))) || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+    if: needs.qualify.result == 'success' && ((github.event_name == 'push' && (github.ref == 'refs/heads/candidate/standard-v1612' || (github.ref == 'refs/heads/candidate/tubehaus-direct-originals' && needs.qualify.outputs.version == '1.6.14') || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.0' && startsWith(github.event.head_commit.message, 'Release V1.7 paired:')) || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.1' && startsWith(github.event.head_commit.message, 'Release V1.7.1 paired:')) || (github.ref == 'refs/heads/candidate/tubehaus-upstream-engine' && needs.qualify.outputs.version == '1.7.2' || steps.version.outputs.version == '1.7.3' && startsWith(github.event.head_commit.message, 'Release V1.7.2 paired:')))) || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
     runs-on: ubuntu-latest
     concurrency:
       group: mtube-catalog-publication

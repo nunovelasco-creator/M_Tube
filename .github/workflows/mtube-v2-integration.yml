@@ -36,6 +36,7 @@ jobs:
           for app in m_tube_v2 m_tube_v2_g; do
             for f in candidate/apps/$app/*.js; do node --check "$f"; done
             node v2/tests/mgu-display-adapter.test.js candidate/apps/$app
+            node v2/tests/candidate-regression.test.js candidate/apps/$app candidate
           done
       - name: Validate unchanged V1 reference
         working-directory: candidate
@@ -61,6 +62,7 @@ jobs:
           for app in m_tube_v2 m_tube_v2_g; do
             cp "dist/$app@2.0.0-alpha.3.tgz" qualification/
           done
+          python3 ../v2/tools/verify-packages.py qualification
           (cd qualification && sha256sum *.tgz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

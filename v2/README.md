@@ -31,3 +31,5 @@ Executar: node v2/tests/core.test.js (Node 8.17.0 ou posterior). Sem dependênci
 
 ## Integração experimental Alpha 3
 A camada de integração chama-se **M_Tube Playback Engine 2.0**. TubeHaus Engine V13 mantém o nome, versão e código técnico original. A preparação usa o commit V1.7.3 fixado, num checkout descartável; os dois IDs V2 têm preferências e pacotes próprios. Inclui ligação dos parâmetros DKOMBI/HUD ao menu e controlador existentes, cache privada transitória do próximo AAC (8 MiB; 60 segundos), recuperação de falhas de áudio transitórias com limite de três tentativas e sem mudança de provider, e recolha da diferença A/V através do relógio existente. A política adaptativa V2 e a cache global de segmentos de vídeo continuam por integrar; a validação física e a publicação na Store permanecem pendentes. Os artefactos de Actions são candidatos de qualificação, não releases públicas.
+
+Os pacotes de qualificação são verificados quanto à identidade, versão, licenças, presença dos módulos e ausência de credenciais Google. Testar apenas com o BMW estacionado; manter a V1.7.3 instalada. Não existe garantia de compatibilidade física até à validação no veículo.

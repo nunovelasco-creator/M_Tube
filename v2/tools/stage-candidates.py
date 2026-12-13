@@ -17,11 +17,11 @@ for app_id,google in [('m_tube_v2',False),('m_tube_v2_g',True)]:
     dest=root/'apps'/app_id
     if dest.exists():raise RuntimeError('candidate already exists')
     shutil.copytree(source,dest)
-    for name in ['dkombi-settings.js','dkombi-layout.js','display-visibility.js','mgu-display-adapter.js']:
+    for name in ['dkombi-settings.js','dkombi-layout.js','display-visibility.js','mgu-display-adapter.js','next-audio-cache.js','playback-policy.js','recovery-adapter.js','metrics.js']:
         shutil.copyfile(core/'src'/name,dest/name)
     spec=json.loads((dest/'app.json').read_text())
     title='M_Tube V2 G Alpha 3' if google else 'M_Tube V2 Alpha 3'
-    spec.update(id=app_id, title=title, version='2.0.0-alpha.3', loggingId='MT2G' if google else 'MTV2', description='Experimental V2 candidate; physical qualification pending.')
+    spec.update(id=app_id, title=title, version='2.0.0-alpha.3', loggingId='MT2G' if google else 'MTV2', description='M_Tube Playback Engine 2.0; existing TubeHaus V13 provider unchanged; experimental candidate; physical qualification pending.')
     for screen in spec['screens']:screen['title']=title
     (dest/'app.json').write_text(json.dumps(spec,indent=2)+'\n')
     (dest/'version.js').write_text("'use strict';\nmodule.exports="+json.dumps(title.replace('M_Tube ',''))+";\n")
@@ -47,8 +47,29 @@ for app_id,google in [('m_tube_v2',False),('m_tube_v2_g',True)]:
     p=dest/'cluster-media-card.js'
     replace(p,"(titleOn||artistOn||track.progress)","(titleOn||artistOn||track.progress||track.showTime)")
     replace(p,"  function centered(value,n,y,color){","  if(track.v2Metadata){require('./mgu-display-adapter').draw(cv,w,h,track,size,white,dim,require('./m-progress'));return cv;}\n  function centered(value,n,y,color){")
+    p=dest/'application.js'
+    replace(p,"return Object.assign(prefs.snapshot(),alignmentActive()&&hudDraft||{},shadeActive()&&shadeDraft||{});","return require('./mgu-display-adapter').effective(Object.assign(prefs.snapshot(),alignmentActive()&&hudDraft||{},shadeActive()&&shadeDraft||{}));")
+    replace(p,"cluster.wantsArtwork(prefs.snapshot(),snap","cluster.wantsArtwork(effectivePrefs(),snap")
+    replace(p,"openAudio:o.openAudio,nativePresentation:o.nativePresentation,","openAudio:o.openAudio,nativePresentation:o.nativePresentation,retryIdentity:()=>JSON.stringify([prefs.get('streamEngine'),prefs.get('tubehausServer'),prefs.get('sabrTransport'),prefs.get('audioTransport'),prefs.get('oapProgressive'),prefs.get('pcmProgressive'),prefs.get('quality')]),")
+    p=dest/'cluster-installed-host.js'
+    replace(p,"new ClusterRender('m_tube')","new ClusterRender("+json.dumps(app_id)+")")
+    p=dest/'screen.js'
+    replace(p,"label(version,1352,pageY(198),20,quiet);","label(version,1352,pageY(198),20,quiet);label('M_Tube Playback Engine 2.0',650,pageY(198),20,quiet);")
+    p=dest/'native-host.js'
+    replace(p,"const nextTrack=require('./next-track-prebuffer').create({root:","let nextDisk=null;try{nextDisk=require('./next-audio-cache').create(ctx.dataDir,8*1024*1024);}catch(e){}\\n const nextTrack=require('./next-track-prebuffer').create({disk:nextDisk,root:")
+    replace(p,"nextTrack.take(item,kind,{...opts,streamEngine:streamEngine()})","nextTrack.take(item,kind,{...opts,streamEngine:streamEngine(),allowed:audioAllowed})")
+    p=dest/'next-track-prebuffer.js'
+    replace(p,"j.source=null;j.audio=null;","j.source=null;j.audio=null;if(o.disk)try{o.disk.clear();}catch(e){}")
+    replace(p,"j.audio=fs.readFileSync(file);trace('NEXT_AUDIO_READY');","const bytes=fs.readFileSync(file);if(o.disk){try{j.audio=o.disk.put(j.key,bytes,allowed)?true:null;}catch(e){j.audio=null;}}else j.audio=bytes;trace(j.audio?'NEXT_AUDIO_READY':'NEXT_AUDIO_CACHE_UNAVAILABLE');")
+    replace(p,"const source=Object.assign({},j.source,j.audio?{preparedAudio:j.audio}:{});trace(j.audio?'NEXT_AUDIO_REUSED':'NEXT_SOURCE_REUSED');","let audio=j.audio;if(o.disk&&audio===true)try{audio=o.disk.get(j.key,opts.allowed);}catch(e){audio=null;}const source=Object.assign({},j.source,Buffer.isBuffer(audio)?{preparedAudio:audio}:{});trace(Buffer.isBuffer(audio)?'NEXT_AUDIO_REUSED':'NEXT_SOURCE_REUSED');")
+    p=dest/'session.js'
+    replace(p,"retried:retrying===true,","retryCount:Number.isInteger(retrying)?retrying:0,retryIdentity:typeof o.retryIdentity==='function'?o.retryIdentity():null,")
+    replace(p,"if(!a.retried&&!a.item.localProbe&&r&&RETRYABLE_AUDIO.has(r.reason)&&permitted(a.kind)){\\n   const retryAt=Number.isFinite(a.lastPosition)?a.lastPosition:a.retryPosition;\\n   log('AUDIO','STREAM_RETRY_ONCE','INFO');request(a.item,a.kind,retryAt,a.historyKind,true,true).catch(()=>{});return;\\n  }","const identity=()=>typeof o.retryIdentity==='function'?o.retryIdentity():null;\\n  const delay=!a.item.localProbe&&r&&RETRYABLE_AUDIO.has(r.reason)?require('./recovery-adapter').delay(r.reason,a.retryCount,permitted(a.kind)&&identity()===a.retryIdentity):null;\\n  if(delay!==null){\\n   const retryAt=Number.isFinite(a.lastPosition)?a.lastPosition:a.retryPosition;state='opening';notify();log('AUDIO','V2_NETWORK_RETRY_'+(a.retryCount+1),'INFO');\\n   const timer=setTimeout(()=>{if(closed||revision!==a.token)return;if(!permitted(a.kind)||identity()!==a.retryIdentity){desired=null;state='error';lastError='retry-cancelled';notify();return;}request(a.item,a.kind,retryAt,a.historyKind,true,a.retryCount+1).catch(()=>{});},delay);if(timer.unref)timer.unref();return;\\n  }")
+    p=dest/'bube-native-clock.js'
+    replace(p,"const signed=snap&&snap.position!==null?p-snap.position:null,delta=signed===null?Infinity:Math.abs(signed);","const signed=snap&&snap.position!==null?p-snap.position:null,delta=signed===null?Infinity:Math.abs(signed);\\n     if(signed!==null&&Number.isFinite(signed)){const decision=require('./playback-policy').sync(p*1000,snap.position*1000);avMetrics.set('audioVideoDeltaMs',decision.deltaMs);}")
+    replace(p,"const clock=status.create(o.id);","const clock=status.create(o.id),avMetrics=require('./metrics').create();")
     # Keep every existing source/provider file byte-identical except the explicit integration files.
-    changed={'app.json','version.js','edition.js','settings-model.js','screen.js','cluster-media.js','cluster-media-controller.js','cluster-media-card.js'}
+    changed={'app.json','version.js','edition.js','settings-model.js','screen.js','cluster-media.js','cluster-media-controller.js','cluster-media-card.js','application.js','cluster-installed-host.js','native-host.js','next-track-prebuffer.js','session.js','bube-native-clock.js'}
     assert all(digest(dest/name)==sha for name,sha in original.items() if name not in changed)
 assert all(digest(source/name)==sha for name,sha in original.items())
 # Adapt the disposable packaging tool to treat both candidate IDs as the same licensed app family.

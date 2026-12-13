@@ -28,3 +28,6 @@ Interruptor geral e interruptores independentes persistentes (geral desligado po
 A referência V1.7.3 publicada está no commit 6269279a6d66193dde5194a4ac3a6180f92bec07 de candidate/tubehaus-v13-provider-foundation. Não foi copiada nem incorporada. O código original mantém-se intacto. A main anterior a esta entrega é e555b8efd5b22084c9ce332c9aa8e00b8222613a.
 
 Executar: node v2/tests/core.test.js (Node 8.17.0 ou posterior). Sem dependências runtime.
+
+## Integração experimental Alpha 3
+A camada de integração chama-se **M_Tube Playback Engine 2.0**. TubeHaus Engine V13 mantém o nome, versão e código técnico original. A preparação usa o commit V1.7.3 fixado, num checkout descartável; os dois IDs V2 têm preferências e pacotes próprios. Inclui ligação dos parâmetros DKOMBI/HUD ao menu e controlador existentes, cache privada transitória do próximo AAC (8 MiB; 60 segundos), recuperação de falhas de áudio transitórias com limite de três tentativas e sem mudança de provider, e recolha da diferença A/V através do relógio existente. A política adaptativa V2 e a cache global de segmentos de vídeo continuam por integrar; a validação física e a publicação na Store permanecem pendentes. Os artefactos de Actions são candidatos de qualificação, não releases públicas.

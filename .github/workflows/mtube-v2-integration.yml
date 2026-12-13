@@ -29,6 +29,7 @@ jobs:
         run: |
           node v2/tests/core.test.js
           node v2/tests/mgu-display-adapter.test.js
+          node v2/tests/cache-recovery.test.js
       - name: Prepare disposable V2 variants
         run: |
           python3 v2/tools/stage-candidates.py candidate

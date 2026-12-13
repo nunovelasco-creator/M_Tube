@@ -2,7 +2,7 @@
 // HTTPS transport for an explicitly configured, authorized metadata service.
 // No provider identity rotation, arbitrary proxy, challenge handling or redirects.
 var https=require('https'),zlib=require('zlib'),URL=require('url').URL,uplink=require('./uplink');
-var agents=new Map(),MAX=4*1024*1024;
+var agents=new Map(),active=new Set(),MAX=4*1024*1024;
 function fault(code){return Object.assign(Error(code),{code:code,mediaResponse:true});}
 function origin(value){
  var u=new URL(value);
@@ -23,10 +23,12 @@ function request(o){
  var promise=new Promise(function(a,b){yes=a;no=b;});
  function permitted(){try{return o.allowed()===true;}catch(e){return false;}}
  function finish(e){
-  if(closed)return;closed=true;clearTimeout(timer);clearInterval(watch);
+  if(closed)return;closed=true;active.delete(cancel);clearTimeout(timer);clearInterval(watch);
   if(e){if(decoder&&decoder!==res){if(res)res.unpipe(decoder);decoder.destroy();}if(res)res.destroy();if(req)req.destroy();chunks=[];no(e);}
   else{var b=Buffer.concat(chunks,size);chunks=[];yes(b);}
  }
+ function cancel(){finish(fault('CANCELLED'));}
+ active.add(cancel);
  timer=setTimeout(function(){finish(fault('TIMEOUT'));},12000);
  watch=setInterval(function(){if(!permitted())finish(fault('CANCELLED'));},100);
  try{
@@ -47,7 +49,7 @@ function request(o){
   });
   req.on('error',function(){finish(fault('NETWORK'));});
  }catch(e){finish(fault('NETWORK'));}
- return {promise:promise,cancel:function(){finish(fault('CANCELLED'));}};
+ return {promise:promise,cancel:cancel};
 }
-function close(){agents.forEach(function(a){a.destroy();});agents.clear();}
+function close(){active.forEach(function(cancel){cancel();});agents.forEach(function(a){a.destroy();});agents.clear();}
 module.exports={request:request,close:close};

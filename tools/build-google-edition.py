@@ -8,13 +8,13 @@ shutil.copytree(src,dest,ignore=shutil.ignore_patterns('google-oauth.json','*tok
 try:
     spec=json.loads((dest/'app.json').read_text())
     version=spec['version']
-    display='V1.7G' if version=='1.7.0' else 'V1.7.1G' if version=='1.7.1' else 'V'+version+' G'
+    display='V1.7G' if version=='1.7.0' else 'V'+version+'G' if version in ('1.7.1','1.7.2') else 'V'+version+' G'
     spec.update(id='m_tube_g',title='M_Tube G',loggingId='MTGG',iconGlyph='MTG',description=spec['description']+' Google account edition; official device authorization and local QR. Not affiliated with Google.')
     for screen in spec['screens']:screen['title']='M_Tube G'
     (dest/'app.json').write_text(json.dumps(spec,indent=2)+'\n')
     (dest/'edition.js').write_text("'use strict';\nmodule.exports=Object.freeze({google:true,title:'M_Tube G',displayVersion:"+json.dumps(display)+"});\n")
     (dest/'version.js').write_text("'use strict';\nmodule.exports="+json.dumps(display)+";\n")
-    if version in ('1.7.0','1.7.1'):
+    if version in ('1.7.0','1.7.1','1.7.2'):
         subprocess.run(['node',str(root/'tools/make-v17-launcher-icon.js'),str(dest/'icon.png'),'google'],check=True,cwd=root)
     else:
         subprocess.run(['node',str(root/'tools/make-google-edition-icon.js'),str(dest/'icon.png')],check=True,cwd=root)

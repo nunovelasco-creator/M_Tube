@@ -3,7 +3,7 @@
 import hashlib,json,os,pathlib,subprocess,tarfile,tempfile
 root=pathlib.Path(__file__).resolve().parents[1]
 version=json.loads((root/'apps/m_tube/app.json').read_text())['version']
-shared=('application.js','screen.js','settings-model.js','settings-store.js','cluster-media.js','cluster-media-card.js','cluster-media-controller.js','kombi-shade.js','kombi-shade-editor.js','native-host.js')
+shared=('application.js','screen.js','settings-model.js','settings-store.js','cluster-media.js','cluster-media-card.js','cluster-media-controller.js','kombi-shade.js','kombi-shade-editor.js','native-host.js','tubehaus-direct-engine.js')
 digests=[]
 for app,google in [('m_tube',False),('m_tube_g',True)]:
     with tempfile.TemporaryDirectory() as tmp:

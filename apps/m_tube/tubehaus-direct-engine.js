@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),net=require('./online-audio'),yt=require('./tubehaus-youtube'),resolver=require('./resolver');
 const ID=/^[A-Za-z0-9_-]{11}$/,reasonTextCode=require('./technical-log').reasonTextCode;
 function fail(code){return Object.assign(Error(code),{code,mediaResponse:true});}
-function trace(o,code,level){if(typeof o.log==='function')try{o.log('TUBEHAUS_V12',code,level||'INFO');}catch(e){}}
+function trace(o,code,level){if(typeof o.log==='function')try{o.log('TUBEHAUS_V13',code,level||'INFO');}catch(e){}}
 function reject(o,code){trace(o,code,'ERROR');throw fail(code);}
 // Classify provider explanations locally; never persist raw text or follow links.
 function reasonCategory(p){
@@ -65,7 +65,7 @@ function execute(op,args,o){
  else if(op==='stream'||op==='sabr'){
   if(typeof c.stream!=='function')throw fail('tubehaus-operation-unavailable');
   trace(o,'PLAYER_REQUEST_'+(op==='sabr'?'SABR':'DIRECT'));
-  task=op==='sabr'?c.player(args[0],(typeof c.players==='function'&&c.players()[1])||c.WEB):c.stream(args[0]);
+  task=op==='sabr'?c.player(args[0],(typeof c.players==='function'&&c.players()[1])||c.WEB):(o.legacy?c.player(args[0],c.WEB):c.stream(args[0]));
  }else throw fail('tubehaus-operation-unavailable');
  var promise=(async function(){
   var settled=false,value,error;

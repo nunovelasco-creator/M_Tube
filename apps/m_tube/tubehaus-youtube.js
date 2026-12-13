@@ -13,7 +13,7 @@ function route(method,url){
  var u=new URL(url),p=u.pathname;
  if(u.protocol!=='https:'||u.hostname!=='www.youtube.com'||u.username||u.password||u.hash)throw fault('tubehaus-route-denied');
  if(method==='POST'&&!(/^\/youtubei\/v1\/(?:search|player)$/.test(p)&&u.search==='?prettyPrint=false'))throw fault('tubehaus-route-denied');
- if(method==='GET'&&p!=='/'&&p!=='/generate_204'&&p!=='/iframe_api'&&p!=='/sw.js_data')throw fault('tubehaus-route-denied');
+ if(method==='GET'&&p!=='/'&&p!=='/generate_204'&&p!=='/iframe_api'&&p!=='/sw.js_data'&&p.indexOf('/s/player/')!==0)throw fault('tubehaus-route-denied');
  return u;
 }
 function headersFor(o,method){
@@ -62,21 +62,27 @@ var visitorId=null,visitorAt=0,stsValue=null,stsAt=0;
 function visitor(allowed,fetch){
  var ttl=visitorId?20*60*1000:60*1000;
  if(visitorAt&&Date.now()-visitorAt<ttl)return Promise.resolve(visitorId);
- return (fetch||fetchBytes)({url:'https://www.youtube.com/sw.js_data',method:'GET',headers:{'User-Agent':WEBUA,'Accept-Language':'en'},
-  cookie:'SOCS=CAI',limit:1536*1024,timeout:9000,allowed:allowed}).promise.then(function(b){
-   var t=b.toString('utf8'),i=t.indexOf('"Cgt');i=i<0?-1:i+1;var j=i<0?-1:t.indexOf('"',i);
-   visitorId=i<0?null:(j<0?t.slice(i):t.slice(i,j));visitorAt=Date.now();return visitorId;
-  },function(){visitorId=null;visitorAt=Date.now();return null;});
+ var f=fetch||fetchBytes;
+ var opts={url:"https://www.youtube.com/sw.js_data",method:"GET",headers:{"User-Agent":WEBUA,"Accept-Language":"en"},cookie:"SOCS=CAI",limit:1536*1024,timeout:9000,allowed:allowed};
+ function grab(b){var q=String.fromCharCode(34),t=b.toString("utf8"),i=t.indexOf(q+"Cgt");i=i<0?-1:i+1;var j=i<0?-1:t.indexOf(q,i);return i<0?null:(j<0?t.slice(i):t.slice(i,j));}
+ function once(){return f(opts).promise.then(grab,function(){return null;});}
+ return once().then(function(v){return v||once();}).then(function(v){visitorId=v||null;visitorAt=v?Date.now():0;return visitorId;},function(){visitorId=null;visitorAt=0;return null;});
 }
+
 function reroll(allowed,fetch){visitorId=null;visitorAt=0;return visitor(allowed,fetch);}
 function sts(allowed,fetch){
  var ttl=stsValue?30*60*1000:60*1000;
  if(stsAt&&Date.now()-stsAt<ttl)return Promise.resolve(stsValue);
- return (fetch||fetchBytes)({url:'https://www.youtube.com/',method:'GET',headers:{'User-Agent':WEBUA,'Accept-Language':'en'},
-  cookie:'SOCS=CAI',limit:1536*1024,timeout:9000,allowed:allowed}).promise.then(function(b){
-   var m=/"STS":(\d{4,9})/.exec(b.toString('utf8'));
-   stsValue=m?Number(m[1]):null;stsAt=Date.now();return stsValue;
-  },function(){stsValue=null;stsAt=Date.now();return null;});
+ var f=fetch||fetchBytes;
+ var opts={method:"GET",headers:{"User-Agent":WEBUA,"Accept-Language":"en"},cookie:"SOCS=CAI",limit:512*1024,timeout:9000,allowed:allowed};
+ function read(b){var m=/"STS":(\d{4,9})/.exec(b.toString("utf8"));stsValue=m?Number(m[1]):null;stsAt=Date.now();return stsValue;}
+ return f(Object.assign({url:"https://www.youtube.com/iframe_api"},opts)).promise.then(function(b){
+  var m=/"jsUrl":"([^"]+base\.js)"/.exec(b.toString("utf8"));
+  if(!m)return read(b);
+  var u=m[1].split("\\/").join("/");if(u.charAt(0)==="/")u="https://www.youtube.com"+u;
+  return f(Object.assign({url:u},opts)).promise.then(read,function(){return null;});
+ },function(){stsValue=null;stsAt=Date.now();return null;});
 }
+
 function close(){active.forEach(function(c){c();});if(agent)agent.destroy();agent=null;}
 module.exports={fetchBytes:fetchBytes,visitor:visitor,reroll:reroll,sts:sts,close:close};

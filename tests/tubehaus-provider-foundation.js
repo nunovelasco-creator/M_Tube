@@ -5,7 +5,7 @@ var origin='https://tube.example:8443',id='DemoVideo01',calls=[],destroyed=0;
 function reply(status,body,encoding){
  return {get:function(opts,cb){
   calls.push(opts);var request=new events.EventEmitter();request.destroy=function(){destroyed++;};
-  setImmediate(function(){var r=new stream.PassThrough();r.statusCode=status;r.headers={'content-type':'application/json','content-encoding':encoding||'identity','content-length':String(body.length)};cb(r);r.end(body);});return request;
+  setImmediate(function(){var r=new stream.PassThrough(),aborted=false,oldDestroy=r.destroy;r.destroy=function(){aborted=true;return oldDestroy.apply(r,arguments);};r.statusCode=status;r.headers={'content-type':'application/json','content-encoding':encoding||'identity','content-length':String(body.length)};cb(r);if(!aborted)r.end(body);});return request;
  }};
 }
 function request(transport,limit){return host.request({server:origin,url:origin+'/api/p/health',allowed:function(){return true;},transport:transport,limit:limit});}

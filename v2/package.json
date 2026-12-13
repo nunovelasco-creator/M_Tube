@@ -1,0 +1,12 @@
+{
+  "name": "m-tube-v2-core",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "engines": {
+    "node": ">=8.17.0"
+  },
+  "scripts": {
+    "test": "node tests/core.test.js"
+  },
+  "dependencies": {}
+}

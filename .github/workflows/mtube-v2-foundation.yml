@@ -1,0 +1,22 @@
+name: M_Tube V2 foundation (offline only)
+on:
+  push:
+    branches: [main]
+    paths: ['v2/**', '.github/workflows/mtube-v2-foundation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.17.0'
+      - run: |
+          node --version
+          for f in v2/src/*.js v2/tests/*.js; do node --check "$f"; done
+          node v2/tests/core.test.js

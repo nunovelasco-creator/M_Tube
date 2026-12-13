@@ -1,0 +1,24 @@
+# M_Tube V2.0 — fundação independente
+
+Desenvolvimento na branch main do repositório M_Tube, exclusivamente em v2/ e no workflow próprio de validação. Não modifica apps/m_tube, os providers existentes, PCM, player existente ou catálogo da Store.
+
+## Estado desta entrega
+Alpha de componentes testáveis, não uma aplicação MGU instalável. Não inclui código de motores ou acesso a serviços externos. As interfaces recebem apenas fontes autorizadas de adaptadores externos. Nenhuma seleção alternativa automática depois de recusa de autorização.
+
+- Sessão: contrato de provider injetado, cancelamento e rejeição de resultados obsoletos.
+- Buffer: intervalos temporais contíguos; cache LRU em memória com orçamento explícito e pinning.
+- Sincronismo: decisão de renderização em função do relógio do áudio.
+- Qualidade: política adaptativa sobre variantes já autorizadas, com histerese.
+- Pré-carregamento: uma próxima fonte explicitamente autorizada; cancelamento e transferência de propriedade.
+- Diagnóstico: métricas agregadas e eventos sem texto livre, URLs, credenciais ou identificadores de vídeo.
+
+## Próximos marcos
+1. Portas de reprodução BMW e integração UI com identidade independente m_tube_v2 / m_tube_v2_g.
+2. Cache em disco com limite global, recuperação de rede autorizada e testes de transferência real.
+3. Relógio OAP/FFmpeg, mudança de qualidade e pré-carregamento de segmentos com testes em bancada.
+4. Monitor visual de desempenho, exportação de relatório, validação no BMW estacionado.
+5. Empacotamento independente após qualificação; nenhuma publicação automática.
+
+A referência V1.7.3 publicada está no commit 6269279a6d66193dde5194a4ac3a6180f92bec07 de candidate/tubehaus-v13-provider-foundation. Não foi copiada nem incorporada. O código original mantém-se intacto. A main anterior a esta entrega é e555b8efd5b22084c9ce332c9aa8e00b8222613a.
+
+Executar: node v2/tests/core.test.js (Node 8.17.0 ou posterior). Sem dependências runtime.

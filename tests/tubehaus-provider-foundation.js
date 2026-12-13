@@ -66,7 +66,7 @@ async function reject(p,code){try{await p;assert.fail('expected '+code);}catch(e
      console.log('OFFLINE B1 automatic: player-source selected; TubeHaus provider calls=0');
     }finally{external.start=originalExternal;player.start=originalPlayer;}
 
-    var rows=journal.entries();assert(rows.some(function(x){return x.code==='PLAYER_CLIENT_WEB';}));assert(rows.some(function(x){return x.code==='PLAYER_REASON_UNSPECIFIED';}));
+    var rows=journal.entries();assert(rows.some(function(x){return x.code==='PLAYER_CLIENT_VISIONOS';}));assert(rows.some(function(x){return x.code==='PLAYER_REASON_UNSPECIFIED';}));
     console.log('FIXTURE technical journal: '+JSON.stringify(rows.slice(0,5)));
    }finally{fs.readdirSync(dir).forEach(function(f){fs.unlinkSync(path.join(dir,f));});fs.rmdirSync(dir);assert(!fs.existsSync(dir));}
   }finally{provider.create=original;}

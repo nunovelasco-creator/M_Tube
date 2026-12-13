@@ -2,7 +2,7 @@
 // Use the pinned original TubeHaus engine's search and player/parser functions.
 // Only the WEB client and clear authorized URLs are admitted by the host.
 const fs=require('fs'),path=require('path'),vm=require('vm'),net=require('./online-audio'),resolver=require('./resolver');
-const ID=/^[A-Za-z0-9_-]{11}$/;
+const ID=/^[A-Za-z0-9_-]{11}$/,reasonTextCode=require('./technical-log').reasonTextCode;
 function fail(code){return Object.assign(Error(code),{code,mediaResponse:true});}
 function trace(o,code,level){if(typeof o.log==='function')try{o.log('TUBEHAUS_V12',code,level||'INFO');}catch(e){}}
 function reject(o,code){trace(o,code,'ERROR');throw fail(code);}
@@ -26,8 +26,15 @@ function verifyPlayer(data,id,o){
  const known=['OK','LOGIN_REQUIRED','AGE_CHECK_REQUIRED','CONTENT_CHECK_REQUIRED','UNPLAYABLE','ERROR','LIVE_STREAM_OFFLINE','UNAVAILABLE'];
  const status=p&&typeof p.status==='string'?p.status:null;
  trace(o,'PLAYER_STATUS_'+(known.includes(status)?status:status?'OTHER':'MISSING'));
- // Never log arbitrary provider text, video URLs, account data or tokens.
+ // P1: bounded provider text, redacted before slugging.
  const reason=typeof (p&&p.reason)==='string'?p.reason.slice(0,512):'';
+ trace(o,reasonTextCode(reason));
+ trace(o,'PLAYER_ERRORSCREEN_'+(p&&p.errorScreen?'1':'0'));
+ const offered=(Array.isArray(d.adaptiveFormats)?d.adaptiveFormats:[]).concat(Array.isArray(d.formats)?d.formats:[]);
+ const clear=offered.filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm).length;
+ const ciphered=offered.filter(f=>f&&(f.signatureCipher||f.cipher)).length;
+ trace(o,'FORMATS_SUPPLIED_'+Math.min(999,offered.length)+'_CLEAR_'+Math.min(999,clear));
+ trace(o,'FORMATS_CIPHERED_'+Math.min(999,ciphered));
  if(!status)reject(o,'tubehaus-player-status-missing');
  if(status!=='OK'){
   const category=reasonCategory(p);trace(o,'PLAYER_REASON_'+category);
@@ -56,6 +63,8 @@ function execute(op,args,o){
  let closed=false,active=null;
  const allowed=()=>!closed&&o.allowed()===true;
  c.ENV={hl,gl,players:[c.WEB]};let task;
+ // Current host always replies null to visitor. Log presence, not identity.
+ trace(o,'PLAYER_VISITOR_0');
  // Call the original single WEB player function, not the multi-client retry orchestration.
  // A valid authorized response is parsed by the upstream parser; never try another identity.
  if(op==='search')task=c.OPS.search(args[0],null);
@@ -72,6 +81,10 @@ function execute(op,args,o){
     if(q.kind==='visitor')reply={value:null};
     else if(q.kind==='http'&&q.method==='POST'&&/^https:\/\/www\.youtube\.com\/youtubei\/v1\/(search|player)\?prettyPrint=false$/.test(q.url)){
      const payload=JSON.parse(q.body);if(!payload.context||!payload.context.client||payload.context.client.clientName!=='WEB')throw fail('tubehaus-client-denied');
+     if(q.url.indexOf('/player?')>=0){
+      const playback=payload.playbackContext,content=playback&&playback.contentPlaybackContext,sts=content&&content.signatureTimestamp;
+      trace(o,'PLAYER_STS_'+(Number.isSafeInteger(sts)&&sts>0&&sts<=999999999?String(sts):'none'));
+     }
      delete payload.contentCheckOk;delete payload.racyCheckOk;
      active=(o.fetch||net.fetchBytes)({url:q.url,mime:['application/json'],limit:4*1024*1024,timeout:12000,allowed,transport:o.transport,userAgent:q.headers['User-Agent'],body:JSON.stringify(payload),tubehausWeb:true});
      let raw;try{raw=await active.promise;}catch(e){if(!allowed())throw fail('tubehaus-cancelled');const code=e&&e.code;if(typeof code==='string'&&/^HTTP_[1-5][0-9]{2}$/.test(code))reject(o,'tubehaus-http-'+code.slice(5));reject(o,code==='RESPONSE_FORMAT'?'tubehaus-response-format':'tubehaus-network-error');}finally{active=null;}
@@ -83,10 +96,8 @@ function execute(op,args,o){
        try{const selected=require('./sabr-network').selectPlayer(data,args[0],o.quality,o.audioQuality,o);trace(o,'SABR_SOURCE_READY');return selected;}
        catch(e){const codes={'SABR endpoint unavailable':'tubehaus-sabr-endpoint-missing','Invalid SABR endpoint':'tubehaus-sabr-endpoint-invalid','SABR configuration unavailable':'tubehaus-sabr-config-missing','Empty SABR configuration':'tubehaus-sabr-config-invalid','No compatible SABR picture and sound tracks':'tubehaus-sabr-format-unavailable'};reject(o,codes[e&&e.message]||'tubehaus-sabr-source-invalid');}
       }
-      const supplied=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.length:0;
       for(const k of ['adaptiveFormats','formats'])if(Array.isArray(d[k]))d[k]=d[k].filter(f=>f&&f.url&&!f.signatureCipher&&!f.cipher&&!f.drmFamilies&&!f.licenseInfos&&!f.hasDrm);
       const admitted=Array.isArray(d.adaptiveFormats)?d.adaptiveFormats.length:0;
-      trace(o,'FORMATS_SUPPLIED_'+Math.min(999,supplied)+'_CLEAR_'+Math.min(999,admitted));
       if(!admitted)reject(o,'tubehaus-format-unavailable');
      }
      reply={status:200,body:JSON.stringify(data)};

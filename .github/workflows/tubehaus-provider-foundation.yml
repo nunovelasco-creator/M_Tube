@@ -40,7 +40,17 @@ jobs:
           node --check apps/m_tube/tubehaus-core.js
           echo 'exit=0'
       - name: Offline transport and provider contract
-        run: node tests/tubehaus-provider-foundation.js | tee audit-fixtures.txt
+        run: |
+          set -o pipefail
+          node tests/tubehaus-provider-foundation.js | tee audit-fixtures.txt
+          node tests/tubehaus-p1-diagnostics.js | tee audit-p1-offline.txt
+      - name: P1 single live metadata diagnostic (no media download)
+        env:
+          NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+        run: |
+          set -o pipefail
+          node tests/tubehaus-p1-live-diagnostic.js | tee audit-p1-live.txt
+          git diff --stat ae5092f3348753f44bc671e47931182b93fa5867 HEAD
       - uses: actions/upload-artifact@v4
         if: always()
         with:

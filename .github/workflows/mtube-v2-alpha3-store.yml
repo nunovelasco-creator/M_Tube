@@ -1,0 +1,126 @@
+name: M_Tube Alpha 3 Store compatibility and optional publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mtube-v2-alpha3-store.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6269279a6d66193dde5194a4ac3a6180f92bec07
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.17.0'
+      - name: Validate core and UI adapter
+        run: |
+          node v2/tests/core.test.js
+          node v2/tests/mgu-display-adapter.test.js
+          node v2/tests/cache-recovery.test.js
+      - name: Prepare disposable V2 variants
+        run: |
+          python3 v2/tools/stage-candidates.py candidate 2.0.3
+          for app in m_tube_v2 m_tube_v2_g; do
+            for f in candidate/apps/$app/*.js; do node --check "$f"; done
+            node v2/tests/mgu-display-adapter.test.js candidate/apps/$app
+            node v2/tests/candidate-regression.test.js candidate/apps/$app candidate
+          done
+      - name: Validate unchanged V1 reference
+        working-directory: candidate
+        run: |
+          node tests/cluster-media-controller.js
+          node tests/cluster-media-settings.js
+          node tests/cluster-settings-navigation.js
+          node tests/session-regression.js
+      - name: Prepare vendor core using existing pinned build procedure
+        working-directory: candidate
+        run: |
+          python3 tools/prepare-tubehaus-core.py
+          python3 tools/stamp-engine-version.py
+          for app in m_tube_v2 m_tube_v2_g; do
+            cp apps/m_tube/tubehaus-core.js apps/$app/
+            cp apps/m_tube/NOTICE apps/$app/
+          done
+      - name: Build unpublished qualification packages
+        working-directory: candidate
+        run: |
+          python3 kit/tools/build.py --sdk-free m_tube_v2 m_tube_v2_g
+          mkdir qualification
+          for app in m_tube_v2 m_tube_v2_g; do
+            cp "dist/$app@2.0.3.tgz" qualification/
+          done
+          python3 ../v2/tools/verify-packages.py qualification 2.0.3
+          (cd qualification && sha256sum *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha3-store-compatible-packages
+          path: candidate/qualification/
+          if-no-files-found: error
+  publish:
+    needs: integration
+    if: needs.integration.result == 'success' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release Alpha 3 Store:'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mtube-catalog-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: nunovelasco-creator/M_Tube
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: robertnisipeanu/mgu-store
+          ref: a6abb1931d86c056f12e15f208ddf20c5f905c49
+          path: store-validator
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '8.17.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpha3-store-compatible-packages
+          path: candidate
+      - name: Validate and publish optional Alpha 3 entries
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          python3 v2/tools/verify-packages.py candidate 2.0.3
+          mkdir previous staged served
+          gh release download catalog --pattern catalog.json --dir previous
+          python3 v2/tools/stage-alpha3-store.py previous/catalog.json candidate staged
+          node v2/tests/store-alpha3.test.js store-validator/native/mgu-updater/js/catalog.js previous/catalog.json staged/catalog.json
+          for f in candidate/*.tgz staged/catalog-before-alpha3-2.0.3.json; do
+            base=$(basename "$f")
+            if ! gh release view catalog --json assets --jq '.assets[].name' | grep -Fx "$base"; then
+              gh release upload catalog "$f"
+            fi
+            gh release download catalog --pattern "$base" --dir served
+            cmp "$f" "served/$base"
+          done
+          gh release download catalog --pattern catalog.json --dir served
+          cmp previous/catalog.json served/catalog.json
+          gh release upload catalog staged/catalog.json --clobber
+          rm served/catalog.json
+          gh release download catalog --pattern catalog.json --dir served
+          cmp staged/catalog.json served/catalog.json
+          node v2/tests/store-alpha3.test.js store-validator/native/mgu-updater/js/catalog.js previous/catalog.json served/catalog.json
+          echo 'Both optional Alpha 3 editions published as 2.0.3; existing catalog entries preserved.' >> "$GITHUB_STEP_SUMMARY"

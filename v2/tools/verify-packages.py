@@ -3,11 +3,13 @@
 import json,sys,tarfile,pathlib,hashlib
 root=pathlib.Path(sys.argv[1])
 ids=['m_tube_v2','m_tube_v2_g']
+version=sys.argv[2] if len(sys.argv)>2 else '2.0.0-alpha.3'
+assert version in ('2.0.0-alpha.3','2.0.3')
 for app in ids:
-    p=root/(app+'@2.0.0-alpha.3.tgz')
+    p=root/(app+'@'+version+'.tgz')
     with tarfile.open(p) as t:
         m=json.load(t.extractfile('package/package.json'))
-        assert m['name']==app and m['version']=='2.0.0-alpha.3'
+        assert m['name']==app and m['version']==version
         assert m['license']=='GPL-3.0-only'
         assert not m.get('mguAppStartType')
         names=t.getnames()

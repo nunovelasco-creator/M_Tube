@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const validator=require(path.resolve(process.argv[2]));
+const old=JSON.parse(fs.readFileSync(process.argv[3],'utf8')),raw=fs.readFileSync(process.argv[4],'utf8'),next=JSON.parse(raw);
+assert.deepStrictEqual(next.components.slice(0,old.components.length),old.components);
+assert.equal(next.components.length,old.components.length+2);
+Object.keys(old).filter(k=>k!=='components').forEach(k=>assert.deepStrictEqual(next[k],old[k]));
+assert(!validator.SEMVER.test('2.0.0-alpha.3'));
+const parsed=validator.parse(raw);
+const ids=['m_tube_v2','m_tube_v2_g'];
+const candidate=parsed.components.filter(x=>ids.includes(x.id));
+assert.equal(candidate.length,2);
+candidate.forEach(c=>{assert.equal(c.version,'2.0.3');assert(c.optional);assert(c.uninstallable);assert(c.title.includes('Alpha 3'));});
+const plan=validator.plan(parsed.components.map(entry=>({entry,source:'test'})),[{id:'m_tube',version:'1.7.3'},{id:'m_tube_g',version:'1.7.3'}]);
+ids.forEach(id=>assert.equal(plan.find(x=>x.id===id).status,'available'));
+console.log('PASS official MGU Store parser; both numeric Alpha 3 entries available, not updates; all existing catalog entries preserved.');

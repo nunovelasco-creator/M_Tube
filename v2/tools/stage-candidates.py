@@ -6,6 +6,8 @@ import json,pathlib,shutil,sys,hashlib
 core=pathlib.Path(__file__).resolve().parents[1]
 root=pathlib.Path(sys.argv[1]).resolve()
 source=root/'apps/m_tube'
+version=sys.argv[2] if len(sys.argv)>2 else '2.0.0-alpha.3'
+assert version in ('2.0.0-alpha.3','2.0.3')
 assert json.loads((source/'app.json').read_text())['version']=='1.7.3'
 def replace(p,old,new):
     s=p.read_text(encoding='utf-8-sig')
@@ -21,7 +23,7 @@ for app_id,google in [('m_tube_v2',False),('m_tube_v2_g',True)]:
         shutil.copyfile(core/'src'/name,dest/name)
     spec=json.loads((dest/'app.json').read_text())
     title='M_Tube V2 G Alpha 3' if google else 'M_Tube V2 Alpha 3'
-    spec.update(id=app_id, title=title, version='2.0.0-alpha.3', loggingId='MT2G' if google else 'MTV2', description='M_Tube Playback Engine 2.0; existing TubeHaus V13 provider unchanged; experimental candidate; physical qualification pending.')
+    spec.update(id=app_id, title=title, version=version, loggingId='MT2G' if google else 'MTV2', description='M_Tube Playback Engine 2.0; existing TubeHaus V13 provider unchanged; experimental candidate; physical qualification pending.')
     for screen in spec['screens']:screen['title']=title
     (dest/'app.json').write_text(json.dumps(spec,indent=2)+'\n')
     (dest/'version.js').write_text("'use strict';\nmodule.exports="+json.dumps(title.replace('M_Tube ',''))+";\n")

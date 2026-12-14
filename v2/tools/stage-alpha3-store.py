@@ -13,7 +13,10 @@ for original,app,title in [('m_tube','m_tube_v2','M_Tube V2.0 Alpha 3'),('m_tube
     entry=copy.deepcopy(by_id[original])
     assert entry['requires']['m-tube-player']=='1.2.0'
     assert entry['requires']['m-tube-sabr-player']=='1.0.0'
-    assert all(k in by_id and by_id[k]['version']==v for k,v in entry['requires'].items())
+    # Shared tools can be resolved by the Store from other configured sources.
+    for dep in ('m-tube-player','m-tube-sabr-player'):
+        assert by_id[dep]['version']==entry['requires'][dep]
+    print(app, 'preserving original dependencies:', entry['requires'])
     p=packages/(app+'@2.0.3.tgz')
     description='Experimental Alpha 3. Independent optional install; M_Tube Playback Engine 2.0. BMW stationary testing only; physical qualification pending.'
     entry.update(id=app,version='2.0.3',title=title,description=description,optional=True,uninstallable=True,

@@ -99,7 +99,7 @@ jobs:
         with:
           name: alpha3-store-compatible-packages
           path: candidate
-      - name: Validate and publish optional Alpha 3 entries
+      - name: Validate dependencies across sources and publish optional Alpha 3 entries
         run: |
           set -euo pipefail
           (cd candidate && sha256sum --strict -c SHA256SUMS)

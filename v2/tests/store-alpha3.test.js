@@ -10,7 +10,7 @@ const parsed=validator.parse(raw);
 const ids=['m_tube_v2','m_tube_v2_g'];
 const candidate=parsed.components.filter(x=>ids.includes(x.id));
 assert.equal(candidate.length,2);
-candidate.forEach(c=>{assert.equal(c.version,'2.0.3');assert(c.optional);assert(c.uninstallable);assert(c.title.includes('Alpha 3'));});
+candidate.forEach(c=>{const original=old.components.find(x=>x.id===(c.id==='m_tube_v2'?'m_tube':'m_tube_g'));assert.deepStrictEqual(c.requires,original.requires);assert.equal(c.version,'2.0.3');assert(c.optional);assert(c.uninstallable);assert(c.title.includes('Alpha 3'));});
 const plan=validator.plan(parsed.components.map(entry=>({entry,source:'test'})),[{id:'m_tube',version:'1.7.3'},{id:'m_tube_g',version:'1.7.3'}]);
 ids.forEach(id=>assert.equal(plan.find(x=>x.id===id).status,'available'));
 console.log('PASS official MGU Store parser; both numeric Alpha 3 entries available, not updates; all existing catalog entries preserved.');

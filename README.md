@@ -1,5 +1,41 @@
 # M_Tube · BMW iDrive 7
 
+<!-- M-DOCS:BEGIN -->
+## Estado atual / Current status
+
+> Secção gerada automaticamente a partir do código, releases e catálogo. Não implica validação física no MGU. As secções descritivas abaixo mantêm o histórico do projeto.
+
+- **Última alteração na main:** [fcd924f6](https://github.com/nunovelasco-creator/M_Tube/commit/fcd924f6746e88de5f8fa826e873f5fc621f8eee) — 2026-12-16
+- **Código e histórico:** [Commits](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases) · [Testes / Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
+
+### Versões no código / Source versions
+
+| Componente | Versão | Fonte |
+|---|---|---|
+| M&#95;Tube | 1.0.0 | [Manifesto](https://github.com/nunovelasco-creator/M_Tube/blob/main/apps/m_tube/app.json) |
+| m-tube-v2-core | 2.0.0-alpha.3 | [Manifesto](https://github.com/nunovelasco-creator/M_Tube/blob/main/v2/package.json) |
+
+### Publicações recentes / Recent releases
+
+- [v2.0.0-alpha.3](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v2.0.0-alpha.3) — 2026-12-13 · pré-release
+- [v1.7.3-experimental](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v1.7.3-experimental) — 2026-12-13 · pré-release
+- [integration/bube-continuous-v1](https://github.com/nunovelasco-creator/M_Tube/releases/tag/integration%2Fbube-continuous-v1) — 2026-12-07
+- [Catálogo de instalação](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
+- [Consultar versões efetivamente disponíveis na M_STORE](https://github.com/nunovelasco-creator/M_STORE#estado-atual--current-status)
+
+### Histórico recente / Recent changes
+
+- [fcd924f6](https://github.com/nunovelasco-creator/M_Tube/commit/fcd924f6746e88de5f8fa826e873f5fc621f8eee) · 2026-12-16 — Automate README status and project homepage after changes and releases
+- [6dc1528a](https://github.com/nunovelasco-creator/M_Tube/commit/6dc1528aeb37508d36b2b52cca01aaa32f970624) · 2026-12-14 — V2: measure AAC transfer phases and classify SABR format rejections
+- [72c08000](https://github.com/nunovelasco-creator/M_Tube/commit/72c08000d38f280657e9ad015ca8a50d90bd496b) · 2026-12-14 — V2: accept SABR metadata from both TubeHaus format lists
+- [ab4957bc](https://github.com/nunovelasco-creator/M_Tube/commit/ab4957bce62540cec649b3b25c87a4e3f8592403) · 2026-12-14 — Release Alpha 3 Store: preserve cross-source dependencies and validate the bundled players
+- [e4c35d98](https://github.com/nunovelasco-creator/M_Tube/commit/e4c35d98fad7ccceba092ec93be53bb343f5e74d) · 2026-12-14 — Release Alpha 3 Store: build numeric 2.0.3 and publish independent optional editions after official parser validation
+- [b2a90ae9](https://github.com/nunovelasco-creator/M_Tube/commit/b2a90ae9020aa1e70b7894300c6d967be6d44398) · 2026-12-13 — Release V2 Alpha 3 test: publish exact qualified pair as independent experimental prerelease
+- [b8637471](https://github.com/nunovelasco-creator/M_Tube/commit/b86374714bcd38b30983fcd5b57f5ebc431e1844) · 2026-12-13 — V2 alpha.3: correct staging newlines and qualify integrated candidates and package identities
+- [b7782298](https://github.com/nunovelasco-creator/M_Tube/commit/b7782298c46e59205e95a3a6258660bce6c36654) · 2026-12-13 — V2 alpha.3: M&#95;Tube Playback Engine 2.0 branding, private prefetch disk cache and bounded recovery
+
+<!-- M-DOCS:END -->
+
 **Independent multimedia application for BMW MGU / iDrive 7.** M-inspired design, multiple streaming engines, progressive media playback, local media collections, and customizable HUD and DKOMBI media cards.
 
 [![MGU Store](https://img.shields.io/badge/MGU_Store-V1.7_%2B_V1.7G-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![SABR Player](https://img.shields.io/badge/SABR_Player-1.0-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)

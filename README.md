@@ -1,13 +1,13 @@
 # M_Tube · BMW iDrive 7
 
 <!-- M-DISTRIBUTION:BEGIN -->
-## Distribuição M_STORE / M_STORE distribution
+## M_STORE distribution
 
-**Estado verificado em 17-12-2026:** A única edição autorizada para instalação pela M_STORE é **V2.0 Alpha 3 (2.0.3)** standard. As restantes edições ficam no histórico; a baseline e os hashes aceites permanecem congelados. A qualificação física geral não está concluída.
+**Status checked on 2026-12-17:** Only **V2.0 Alpha 3 (2.0.3)** standard is approved for M_STORE distribution. Other editions remain in release history; the approved baseline and package hashes are frozen. General physical qualification remains pending.
 
-[Catálogo atual](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) · [Estado da sincronização](https://github.com/nunovelasco-creator/M_STORE/blob/main/status.json) · [Política de integração e documentação](https://github.com/nunovelasco-creator/M_STORE/blob/main/UPSTREAM_POLICY.md)
+[Current catalog](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) · [Sync status](https://github.com/nunovelasco-creator/M_STORE/blob/main/status.json) · [Integration policy](https://github.com/nunovelasco-creator/M_STORE/blob/main/UPSTREAM_POLICY.md)
 
-O catálogo atual prevalece sobre este registo datado. A inclusão no catálogo não constitui validação física no MGU.
+The live catalog takes precedence over this dated snapshot. Catalog inclusion does not establish physical MGU validation.
 <!-- M-DISTRIBUTION:END -->
 
 <!-- M-DOCS:BEGIN -->
@@ -56,7 +56,7 @@ O catálogo atual prevalece sobre este registo datado. A inclusão no catálogo 
 
 ## Installation and compatibility
 
-Open the [MGU Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog), refresh the component list, and install or update both required player components and your preferred edition using the Store's supported installation process.
+Open the [MGU Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog), refresh the component list, and install or update both required player components and the approved Alpha 3 standard edition through M_STORE. Other source releases are historical or experimental, not authorized for central distribution.
 
 | Component | Version | Role |
 | --- | --- | --- |

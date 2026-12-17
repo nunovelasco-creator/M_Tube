@@ -15,7 +15,7 @@ The live catalog takes precedence over this dated snapshot. Catalog inclusion do
 
 > Automatically generated from source, releases and catalog. This does not imply physical MGU validation. The descriptive sections below preserve project history.
 
-- **Latest change on main:** [e60cb134](https://github.com/nunovelasco-creator/M_Tube/commit/e60cb134dc86717c0301bf6aa83dd47238199686) — 2026-12-17
+- **Latest change on main:** [2ba65307](https://github.com/nunovelasco-creator/M_Tube/commit/2ba653074f7864955bb8c99fc76c9667e839d7f0) — 2026-12-17
 - **Code and history:** [Commits](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases) · [Tests / Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
 
 ### Source versions
@@ -35,6 +35,7 @@ The live catalog takes precedence over this dated snapshot. Catalog inclusion do
 
 ### Recent changes
 
+- [2ba65307](https://github.com/nunovelasco-creator/M_Tube/commit/2ba653074f7864955bb8c99fc76c9667e839d7f0) · 2026-12-17 — Integrate approved M&#95;STORE HD 352px launcher icon
 - [e60cb134](https://github.com/nunovelasco-creator/M_Tube/commit/e60cb134dc86717c0301bf6aa83dd47238199686) · 2026-12-17 — docs: complete English-only README translation
 - [a76e40a9](https://github.com/nunovelasco-creator/M_Tube/commit/a76e40a92aa4320af7627d923603f7afc522f59f) · 2026-12-17 — docs: use English-only README content and templates
 - [a5d63fd9](https://github.com/nunovelasco-creator/M_Tube/commit/a5d63fd971aad803ba9c98018463868998162dd3) · 2026-12-17 — docs: record verified M&#95;STORE distribution status
@@ -42,7 +43,6 @@ The live catalog takes precedence over this dated snapshot. Catalog inclusion do
 - [6dc1528a](https://github.com/nunovelasco-creator/M_Tube/commit/6dc1528aeb37508d36b2b52cca01aaa32f970624) · 2026-12-14 — V2: measure AAC transfer phases and classify SABR format rejections
 - [72c08000](https://github.com/nunovelasco-creator/M_Tube/commit/72c08000d38f280657e9ad015ca8a50d90bd496b) · 2026-12-14 — V2: accept SABR metadata from both TubeHaus format lists
 - [ab4957bc](https://github.com/nunovelasco-creator/M_Tube/commit/ab4957bce62540cec649b3b25c87a4e3f8592403) · 2026-12-14 — Release Alpha 3 Store: preserve cross-source dependencies and validate the bundled players
-- [e4c35d98](https://github.com/nunovelasco-creator/M_Tube/commit/e4c35d98fad7ccceba092ec93be53bb343f5e74d) · 2026-12-14 — Release Alpha 3 Store: build numeric 2.0.3 and publish independent optional editions after official parser validation
 
 <!-- M-DOCS:END -->
 

@@ -11,30 +11,31 @@ O catálogo atual prevalece sobre este registo datado. A inclusão no catálogo 
 <!-- M-DISTRIBUTION:END -->
 
 <!-- M-DOCS:BEGIN -->
-## Estado atual / Current status
+## Current status
 
-> Secção gerada automaticamente a partir do código, releases e catálogo. Não implica validação física no MGU. As secções descritivas abaixo mantêm o histórico do projeto.
+> Automatically generated from source, releases and catalog. This does not imply physical MGU validation. The descriptive sections below preserve project history.
 
-- **Última alteração na main:** [a5d63fd9](https://github.com/nunovelasco-creator/M_Tube/commit/a5d63fd971aad803ba9c98018463868998162dd3) — 2026-12-17
-- **Código e histórico:** [Commits](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases) · [Testes / Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
+- **Latest change on main:** [a76e40a9](https://github.com/nunovelasco-creator/M_Tube/commit/a76e40a92aa4320af7627d923603f7afc522f59f) — 2026-12-17
+- **Code and history:** [Commits](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases) · [Tests / Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
 
-### Versões no código / Source versions
+### Source versions
 
-| Componente | Versão | Fonte |
+| Component | Version | Source |
 |---|---|---|
-| M&#95;Tube | 1.0.0 | [Manifesto](https://github.com/nunovelasco-creator/M_Tube/blob/main/apps/m_tube/app.json) |
-| m-tube-v2-core | 2.0.0-alpha.3 | [Manifesto](https://github.com/nunovelasco-creator/M_Tube/blob/main/v2/package.json) |
+| M&#95;Tube | 1.0.0 | [Manifest](https://github.com/nunovelasco-creator/M_Tube/blob/main/apps/m_tube/app.json) |
+| m-tube-v2-core | 2.0.0-alpha.3 | [Manifest](https://github.com/nunovelasco-creator/M_Tube/blob/main/v2/package.json) |
 
-### Publicações recentes / Recent releases
+### Recent releases
 
-- [v2.0.0-alpha.3](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v2.0.0-alpha.3) — 2026-12-13 · pré-release
-- [v1.7.3-experimental](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v1.7.3-experimental) — 2026-12-13 · pré-release
+- [v2.0.0-alpha.3](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v2.0.0-alpha.3) — 2026-12-13 · pre-release
+- [v1.7.3-experimental](https://github.com/nunovelasco-creator/M_Tube/releases/tag/v1.7.3-experimental) — 2026-12-13 · pre-release
 - [integration/bube-continuous-v1](https://github.com/nunovelasco-creator/M_Tube/releases/tag/integration%2Fbube-continuous-v1) — 2026-12-07
-- [Catálogo de instalação](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
-- [Consultar versões efetivamente disponíveis na M_STORE](https://github.com/nunovelasco-creator/M_STORE#estado-atual--current-status)
+- [Installation catalog](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog)
+- [See versions actually available in M_STORE](https://github.com/nunovelasco-creator/M_STORE#current-status)
 
-### Histórico recente / Recent changes
+### Recent changes
 
+- [a76e40a9](https://github.com/nunovelasco-creator/M_Tube/commit/a76e40a92aa4320af7627d923603f7afc522f59f) · 2026-12-17 — docs: use English-only README content and templates
 - [a5d63fd9](https://github.com/nunovelasco-creator/M_Tube/commit/a5d63fd971aad803ba9c98018463868998162dd3) · 2026-12-17 — docs: record verified M&#95;STORE distribution status
 - [fcd924f6](https://github.com/nunovelasco-creator/M_Tube/commit/fcd924f6746e88de5f8fa826e873f5fc621f8eee) · 2026-12-16 — Automate README status and project homepage after changes and releases
 - [6dc1528a](https://github.com/nunovelasco-creator/M_Tube/commit/6dc1528aeb37508d36b2b52cca01aaa32f970624) · 2026-12-14 — V2: measure AAC transfer phases and classify SABR format rejections
@@ -42,7 +43,6 @@ O catálogo atual prevalece sobre este registo datado. A inclusão no catálogo 
 - [ab4957bc](https://github.com/nunovelasco-creator/M_Tube/commit/ab4957bce62540cec649b3b25c87a4e3f8592403) · 2026-12-14 — Release Alpha 3 Store: preserve cross-source dependencies and validate the bundled players
 - [e4c35d98](https://github.com/nunovelasco-creator/M_Tube/commit/e4c35d98fad7ccceba092ec93be53bb343f5e74d) · 2026-12-14 — Release Alpha 3 Store: build numeric 2.0.3 and publish independent optional editions after official parser validation
 - [b2a90ae9](https://github.com/nunovelasco-creator/M_Tube/commit/b2a90ae9020aa1e70b7894300c6d967be6d44398) · 2026-12-13 — Release V2 Alpha 3 test: publish exact qualified pair as independent experimental prerelease
-- [b8637471](https://github.com/nunovelasco-creator/M_Tube/commit/b86374714bcd38b30983fcd5b57f5ebc431e1844) · 2026-12-13 — V2 alpha.3: correct staging newlines and qualify integrated candidates and package identities
 
 <!-- M-DOCS:END -->
 

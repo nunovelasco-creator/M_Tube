@@ -1,5 +1,15 @@
 # M_Tube · BMW iDrive 7
 
+<!-- M-DISTRIBUTION:BEGIN -->
+## Distribuição M_STORE / M_STORE distribution
+
+**Estado verificado em 17-12-2026:** A única edição autorizada para instalação pela M_STORE é **V2.0 Alpha 3 (2.0.3)** standard. As restantes edições ficam no histórico; a baseline e os hashes aceites permanecem congelados. A qualificação física geral não está concluída.
+
+[Catálogo atual](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) · [Estado da sincronização](https://github.com/nunovelasco-creator/M_STORE/blob/main/status.json) · [Política de integração e documentação](https://github.com/nunovelasco-creator/M_STORE/blob/main/UPSTREAM_POLICY.md)
+
+O catálogo atual prevalece sobre este registo datado. A inclusão no catálogo não constitui validação física no MGU.
+<!-- M-DISTRIBUTION:END -->
+
 <!-- M-DOCS:BEGIN -->
 ## Estado atual / Current status
 

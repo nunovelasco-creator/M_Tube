@@ -1,13 +1,24 @@
 # M_Tube · BMW iDrive 7
 
+<!-- M-PROJECT-UPDATE:BEGIN -->
+<img src="apps/m_tube/icon.png" alt="M_Tube launcher icon" width="144" />
+
+## Latest project update — 2026-12-18
+
+Final stable 2.0.5; approved by the owner on 2026-12-18 and frozen. Formerly V2.0 Alpha 3. Exact package, app ID, native launcher and dedicated Player 1.2.0 / SABR Player 1.0.0 are unchanged. No automatic app updates or package rebuilds.
+
+[Approved HD icon master](https://github.com/nunovelasco-creator/M_STORE/blob/main/branding/hd-352/M_Tube.png) · [Source history](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases)
+<!-- M-PROJECT-UPDATE:END -->
+
+
 <!-- M-DISTRIBUTION:BEGIN -->
 ## M_STORE distribution
 
-**Owner decision on 2026-12-18:** **M_Tube (2.0.5)** is the final stable M_STORE edition, formerly V2.0 Alpha 3. The already-distributed package and launcher are frozen without changes to the code, ID or dedicated player components. Other editions remain in release history. The owner reports stable use; this is not an independent compatibility certification for all MGU configurations.
+**Status checked on 2026-12-18:** **M_Tube 2.0.5** is the final stable edition approved by the owner (installation ID `m_tube_v2`), formerly V2.0 Alpha 3. The exact already-distributed package and launcher are frozen without changes to the code, ID or dedicated player components. Other editions remain in release history. The owner reports stable use; this is not an independent compatibility certification for all MGU configurations.
 
 [Current catalog](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) · [Sync status](https://github.com/nunovelasco-creator/M_STORE/blob/main/status.json) · [Integration policy](https://github.com/nunovelasco-creator/M_STORE/blob/main/UPSTREAM_POLICY.md)
 
-The live catalog takes precedence over this dated snapshot. Catalog inclusion does not establish physical MGU validation.
+The live catalog takes precedence over this dated snapshot.
 <!-- M-DISTRIBUTION:END -->
 
 <!-- M-DOCS:BEGIN -->
@@ -56,7 +67,7 @@ The live catalog takes precedence over this dated snapshot. Catalog inclusion do
 
 ## Installation and compatibility
 
-Open the [MGU Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog), refresh the component list, and install or update both required player components and the owner-approved final M_Tube edition through M_STORE. Other source releases are historical or experimental, not authorized for central distribution.
+Open the [M_STORE final distribution catalogue](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json), refresh the component list, and install or update both required player components and the owner-approved final M_Tube edition through M_STORE. Other source releases are historical or experimental, not authorized for central distribution.
 
 | Component | Version | Role |
 | --- | --- | --- |

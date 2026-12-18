@@ -26,7 +26,7 @@ The live catalog takes precedence over this dated snapshot.
 
 > Automatically generated from source, releases and catalog. This does not imply physical MGU validation. The descriptive sections below preserve project history.
 
-- **Latest change on main:** [09c2808d](https://github.com/nunovelasco-creator/M_Tube/commit/09c2808dc8383b6f7b8a9f7ce4484ab69fd42112) — 2026-12-18
+- **Latest change on main:** [ab0d4ca3](https://github.com/nunovelasco-creator/M_Tube/commit/ab0d4ca39b1efe4b22c44bb23407c3803ec1bb93) — 2026-12-18
 - **Code and history:** [Commits](https://github.com/nunovelasco-creator/M_Tube/commits/main) · [Releases](https://github.com/nunovelasco-creator/M_Tube/releases) · [Tests / Actions](https://github.com/nunovelasco-creator/M_Tube/actions)
 
 ### Source versions
@@ -46,6 +46,7 @@ The live catalog takes precedence over this dated snapshot.
 
 ### Recent changes
 
+- [ab0d4ca3](https://github.com/nunovelasco-creator/M_Tube/commit/ab0d4ca39b1efe4b22c44bb23407c3803ec1bb93) · 2026-12-18 — docs: refresh project status and show approved app artwork
 - [09c2808d](https://github.com/nunovelasco-creator/M_Tube/commit/09c2808dc8383b6f7b8a9f7ce4484ab69fd42112) · 2026-12-18 — Document owner-approved final M&#95;Tube distribution; preserve application source
 - [2ba65307](https://github.com/nunovelasco-creator/M_Tube/commit/2ba653074f7864955bb8c99fc76c9667e839d7f0) · 2026-12-17 — Integrate approved M&#95;STORE HD 352px launcher icon
 - [e60cb134](https://github.com/nunovelasco-creator/M_Tube/commit/e60cb134dc86717c0301bf6aa83dd47238199686) · 2026-12-17 — docs: complete English-only README translation
@@ -53,7 +54,6 @@ The live catalog takes precedence over this dated snapshot.
 - [a5d63fd9](https://github.com/nunovelasco-creator/M_Tube/commit/a5d63fd971aad803ba9c98018463868998162dd3) · 2026-12-17 — docs: record verified M&#95;STORE distribution status
 - [fcd924f6](https://github.com/nunovelasco-creator/M_Tube/commit/fcd924f6746e88de5f8fa826e873f5fc621f8eee) · 2026-12-16 — Automate README status and project homepage after changes and releases
 - [6dc1528a](https://github.com/nunovelasco-creator/M_Tube/commit/6dc1528aeb37508d36b2b52cca01aaa32f970624) · 2026-12-14 — V2: measure AAC transfer phases and classify SABR format rejections
-- [72c08000](https://github.com/nunovelasco-creator/M_Tube/commit/72c08000d38f280657e9ad015ca8a50d90bd496b) · 2026-12-14 — V2: accept SABR metadata from both TubeHaus format lists
 
 <!-- M-DOCS:END -->
 

@@ -3,7 +3,7 @@
 <!-- M-DISTRIBUTION:BEGIN -->
 ## M_STORE distribution
 
-**Status checked on 2026-12-17:** Only **V2.0 Alpha 3 (2.0.3)** standard is approved for M_STORE distribution. Other editions remain in release history; the approved baseline and package hashes are frozen. General physical qualification remains pending.
+**Owner decision on 2026-12-18:** **M_Tube (2.0.5)** is the final stable M_STORE edition, formerly V2.0 Alpha 3. The already-distributed package and launcher are frozen without changes to the code, ID or dedicated player components. Other editions remain in release history. The owner reports stable use; this is not an independent compatibility certification for all MGU configurations.
 
 [Current catalog](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) · [Sync status](https://github.com/nunovelasco-creator/M_STORE/blob/main/status.json) · [Integration policy](https://github.com/nunovelasco-creator/M_STORE/blob/main/UPSTREAM_POLICY.md)
 
@@ -48,15 +48,15 @@ The live catalog takes precedence over this dated snapshot. Catalog inclusion do
 
 **Independent multimedia application for BMW MGU / iDrive 7.** M-inspired design, multiple streaming engines, progressive media playback, local media collections, and customizable HUD and DKOMBI media cards.
 
-[![MGU Store](https://img.shields.io/badge/MGU_Store-V1.7_%2B_V1.7G-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![SABR Player](https://img.shields.io/badge/SABR_Player-1.0-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[M_STORE final distribution catalog](https://github.com/nunovelasco-creator/M_STORE/blob/main/catalog.json) [![SABR Player](https://img.shields.io/badge/SABR_Player-1.0-blue)](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog) [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **V1.7 / V1.7G — published 12 December 2026.** Both editions and the new SABR Player passed automated package qualification and were uploaded together to the MGU Store catalogue. Direct SABR, native progressive audio, VP9/AV1 performance and seamless quality transitions remain experimental until validated on physical ID7 hardware.
+> **Historical releases: V1.7 / V1.7G — published 12 December 2026.** Both editions and the new SABR Player passed automated package qualification and were uploaded together to the MGU Store catalogue. Direct SABR, native progressive audio, VP9/AV1 performance and seamless quality transitions remain experimental until validated on physical ID7 hardware.
 
 [Installation & user manual](docs/USER-GUIDE.md) · [Image gallery](docs/GALLERY.md) · [Community discussions](https://github.com/nunovelasco-creator/M_Tube/discussions) · [Report an issue](https://github.com/nunovelasco-creator/M_Tube/issues)
 
 ## Installation and compatibility
 
-Open the [MGU Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog), refresh the component list, and install or update both required player components and the approved Alpha 3 standard edition through M_STORE. Other source releases are historical or experimental, not authorized for central distribution.
+Open the [MGU Store catalogue](https://github.com/nunovelasco-creator/M_Tube/releases/tag/catalog), refresh the component list, and install or update both required player components and the owner-approved final M_Tube edition through M_STORE. Other source releases are historical or experimental, not authorized for central distribution.
 
 | Component | Version | Role |
 | --- | --- | --- |
